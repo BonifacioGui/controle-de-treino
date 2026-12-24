@@ -5,6 +5,7 @@ import { CircleHelp, Trophy } from 'lucide-react';
 const ExercisePerformanceSummary = ({
   performance,
   className = '',
+  compact = false,
   emptyText = 'Sem referência anterior',
 }) => {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -61,6 +62,19 @@ const ExercisePerformanceSummary = ({
   }
 
   const { lastSummary, lastBestIsPr, pr } = performance;
+
+  if (compact) {
+    return (
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${className}`}>
+        <span className="text-muted">Última <strong className="text-main">{lastSummary}</strong></span>
+        {pr && (
+          <span className="inline-flex items-center gap-1 font-semibold text-gold">
+            <Trophy size={13} aria-hidden="true" /> PR{!lastBestIsPr && ` ${pr.primary}`}
+          </span>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`text-muted ${className}`}>

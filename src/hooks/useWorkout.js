@@ -21,7 +21,7 @@ import {
   mergeCloudAndLocalHistory,
   sessionFingerprint,
 } from '../utils/historySync';
-import { countLoadPrs } from '../utils/progressionUtils';
+import { getLoadPrs } from '../utils/progressionUtils';
 import {
   canAutoSyncPlan,
   DEFAULT_PLAN_SYNC,
@@ -844,7 +844,8 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     const previousVolume = findPreviousComparableVolume(previousSessions);
     const overloadStatus = classifyVolumeProgress({ currentVolume: totalVolume, previousVolume });
 
-    const prsBroken = countLoadPrs(exercises, historyForMetrics);
+    const records = getLoadPrs(exercises, historyForMetrics);
+    const prsBroken = records.length;
     const exercisesSwapped = exercises
       .filter((exercise, index) => exercise.name !== workout.exercises[index].name).length;
     const existingEntry = editTarget
@@ -1055,6 +1056,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       partial,
       reportSnapshot: {
         ...reportSnapshot,
+        recordNames: records.map(({ name }) => name),
         streak: calculateStreak(finalHistory),
         level: statsAfter.level || 1,
         totalXp: statsAfter.xp,

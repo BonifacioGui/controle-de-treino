@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import logoSolo from '../assets/logo-solo.svg';
+import SoloWordmark from '../components/shared/SoloWordmark';
+import { Flame } from 'lucide-react';
 import AuthLayout from '../components/auth/AuthLayout';
 import EmailConfirmationPanel from '../components/auth/EmailConfirmationPanel';
 import CyberNav from '../components/shared/CyberNav';
@@ -211,8 +212,8 @@ const UiPreviewApp = () => {
   return (
     <div className="solo-shell relative min-h-screen overflow-x-hidden bg-page pb-28 font-sans text-main cyber-grid">
       <header className="sticky top-0 z-40 mb-4 flex h-16 items-center justify-between border-b border-border bg-page/95 px-3 backdrop-blur-md">
-        <div className="flex items-center gap-3"><img src={logoSolo} alt="SOLO" className="h-8 w-auto max-w-28" /><span className="font-cyber text-lg font-black tracking-[0.18em]">SOLO</span></div>
-        <span className="rounded-xl border border-secondary/40 bg-secondary/5 px-3 py-2 text-xs font-black text-secondary">🔥 4 dias</span>
+        <SoloWordmark />
+        <span className="flex items-center gap-1 text-sm font-semibold"><Flame size={16} className="text-secondary" /> 4 dias</span>
       </header>
       <div className="relative z-10 mx-auto min-h-[50vh] max-w-5xl px-4">
         {screen === 'history' && <HistoryView history={history} bodyHistory={bodyHistory} deleteEntry={noop} updateEntry={noop} reopenEntry={noop} setView={noop} />}
@@ -263,6 +264,7 @@ const UiPreviewApp = () => {
           sessionDuration={2880}
           sessionPoints="+312 XP"
           sessionPrs={1}
+          recordNames={['Supino reto']}
           completedSets={16}
           workoutTitle="Peito + Tríceps"
           bossEncounter={{ ...encounter, damage: 5270, remainingHp: 0, defeated: true, overkill: 270 }}

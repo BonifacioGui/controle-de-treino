@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createSessionExercise } from './sessionModel';
 import { normalizeHistory } from './historyModel';
 import { getExercisePerformance, suggestSet } from './performanceModel';
-import { countLoadPrs, getMaxCompletedLoad } from './progressionUtils';
+import { countLoadPrs, getLoadPrs, getMaxCompletedLoad } from './progressionUtils';
 
 const name = 'Supino reto (halter)';
 const plan = { name, loadMode: 'per_hand' };
@@ -56,4 +56,11 @@ it('sugere o modo na inclusão sem substituir escolhas explícitas', () => {
 it('não transforma qualquer nome contendo leg em Leg Press', () => {
   const exercises = [{ name: 'Leg Curl', loadMode: 'machine', sets: [confirmed] }];
   expect(getMaxCompletedLoad(exercises, 'Leg Press', 'machine')).toBe(0);
+});
+
+it('identifica o exercício do recorde sem contar cada série como um PR', () => {
+  const history = historyOf({ ...plan, sets: [confirmed] });
+  const sets = [22, 24].map((weight) => ({ ...confirmed, weight }));
+  expect(getLoadPrs([{ ...plan, sets }], history)).toEqual([{ name, mode: 'per_hand' }]);
+  expect(getLoadPrs([{ ...plan, sets: [confirmed] }], history)).toEqual([]);
 });

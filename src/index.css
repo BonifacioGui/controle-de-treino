@@ -1763,3 +1763,37 @@ body .text-\[10px\] {
   .training-cover h1 { font-size: 1.3rem; }
   .solo-shell:has(.solo-training) > header { margin-bottom: 0; height: 3.5rem; }
 }
+
+.solo-training .training-cover {
+  background: #030507;
+  padding-top: clamp(9rem, 25dvh, 17rem);
+}
+.solo-training .training-cover img {
+  object-position: center 18%;
+  mask-image: linear-gradient(black 25%, rgba(0,0,0,.35) 65%, transparent 96%);
+}
+.solo-training .exercise-set-row[aria-current="step"] {
+  background: color-mix(in srgb, var(--color-primary) 9%, transparent);
+  box-shadow: inset 3px 0 var(--color-primary);
+}
+.solo-training .exercise-set-row.is-complete button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-primary);
+}
+.solo-training .exercise-card:has(> button[aria-expanded="false"]) {
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  border-radius: 0;
+  background: transparent;
+}
+.solo-training .exercise-card > button[aria-expanded="false"] { padding-inline: 0; }
+@media (max-height: 700px) {
+  .solo-training .training-cover { padding-top: 5rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .solo-xp-fill { transform-origin: left; animation: solo-fill 700ms ease-out; }
+  .solo-rank { animation: solo-arrive 400ms ease-out; }
+}
+@keyframes solo-fill { from { transform: scaleX(0); } }
+@keyframes solo-arrive { from { opacity: 0; transform: translateY(8px); } }

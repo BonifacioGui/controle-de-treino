@@ -18,6 +18,10 @@ import ExerciseGuide from './ExerciseGuide';
 import ExercisePerformanceSummary from './ExercisePerformanceSummary';
 import ExerciseSearchModal from './ExerciseSearchModal';
 import WorkoutQuestSummary from './WorkoutQuestSummary';
+import pushArt from '../../assets/focus-0.webp';
+import pullArt from '../../assets/focus-1.webp';
+import legsArt from '../../assets/focus-2.webp';
+import armsArt from '../../assets/focus-3.webp';
 import trainingArt from '../../assets/training.webp';
 import { getLocalDateKey, parseLocalDateKey, daysBetweenLocalDates, formatLocalDate } from '../../utils/dateUtils';
 import { getExercisePerformance } from '../../utils/performanceModel';
@@ -27,6 +31,15 @@ import {
   SESSION_STATUS,
 } from '../../utils/sessionModel';
 import { getNextExpandedExerciseId, toggleExpandedExerciseId } from '../../utils/workoutAccordionModel';
+
+function selectCover({ title = '', focus = '' }) {
+  const name = `${title} ${focus}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (/perna|coxa|gluteo|quadriceps|inferior|lower|legs/.test(name)) return legsArt;
+  if (/peito|peitoral|push|chest|supino/.test(name)) return pushArt;
+  if (/costas|dorsal|pull|back/.test(name)) return pullArt;
+  if (/braco|biceps|triceps|arms/.test(name)) return armsArt;
+  return trainingArt;
+}
 
 const WorkoutView = ({
   activeDay,
@@ -204,7 +217,7 @@ const WorkoutView = ({
         <section className={sessionActive ? 'pb-2' : 'pb-3'}>
           {!sessionActive && (
             <div className={isTutorialDay ? '' : 'training-cover'}>
-              {!isTutorialDay && <img src={trainingArt} alt="" />}
+              {!isTutorialDay && <img src={selectCover(currentWorkout)} alt="" />}
               <div className="relative">
                 <p className="mb-1 text-xs font-bold uppercase tracking-widest text-primary">{currentWorkout.focus || 'Foco geral'}</p>
                 <h1 className="text-balance break-words text-[clamp(1.5rem,6.9vw,2.25rem)] font-bold leading-[1.1] tracking-tight">{currentWorkout.title || `Treino ${activeDay}`}</h1>
@@ -253,6 +266,7 @@ const WorkoutView = ({
                 const id = `${selectedDate}-${activeDay}-${index}`;
                 return (
                   <ExerciseCard
+                    exerciseCount={currentWorkout.exercises.length}
                     key={id}
                     id={id}
                     index={index}

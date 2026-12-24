@@ -1,3 +1,4 @@
+import SoloWordmark from '../components/shared/SoloWordmark';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -351,14 +352,7 @@ const WorkoutApp = () => {
   return (
     <div className="solo-shell relative min-h-screen overflow-x-hidden bg-page pb-28 font-sans text-main transition-colors duration-300 cyber-grid">
       <header className="sticky top-0 z-40 mb-4 flex h-16 items-center justify-between border-b border-border bg-page/92 px-3 shadow-lg backdrop-blur-md sm:px-4">
-        <div className="flex items-center gap-3">
-          <img src={logoSolo} alt="SOLO" className="h-7 w-auto max-w-28 drop-shadow-[0_0_6px_rgba(0,243,255,0.45)] sm:h-8" />
-          <div className="min-w-0">
-            <h1 className="font-cyber text-lg font-black tracking-[0.18em] text-main sm:text-xl">SOLO</h1>
-            <p className="mt-0.5 hidden text-xs text-muted md:block">System for Objective Leveling and Overload</p>
-          </div>
-        </div>
-
+        <SoloWordmark />
         <div className="flex items-center gap-2">
           <div className={`hidden min-[400px]:flex h-11 items-center gap-1.5 rounded-xl border px-2.5 ${flameStyle.shadow}`} aria-label={`Sequência de ${formatDayCount(stats?.streak || 0)}`}>
             <Flame size={18} className={flameStyle.iconClass} />
@@ -507,6 +501,7 @@ const WorkoutApp = () => {
             sessionVolume={`${Math.round(currentPendingReport.volume || 0).toLocaleString('pt-BR')} kg`}
             sessionPoints={`+${currentPendingReport.earnedXp ?? currentPendingReport.xp ?? 0} XP`}
             sessionPrs={currentPendingReport.prsBroken || 0}
+            recordNames={currentPendingReport.recordNames}
             completedSets={currentPendingReport.completedSets || 0}
             partial={currentPendingReport.partial === true}
             syncStatus={currentPendingReport.syncStatus}
@@ -546,7 +541,7 @@ const WorkoutApp = () => {
       <SidebarMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} theme={theme} setTheme={setTheme} experienceMode={experienceMode} setExperienceMode={setExperienceMode} hapticFeedback={hapticFeedback} setHapticFeedback={setHapticFeedback} restSoundEnabled={restSoundEnabled} setRestSoundEnabled={setRestSoundEnabled} restNotificationEnabled={restNotificationEnabled} setRestNotificationEnabled={setRestNotificationEnabled} restSoundVolume={restSoundVolume} setRestSoundVolume={setRestSoundVolume} restSoundType={restSoundType} setRestSoundType={setRestSoundType} setView={setters.setView} hasPendingChanges={state.hasPendingChanges} syncStatus={state.syncStatus} onSync={actions.syncPendingChanges} userId={userId} />
 
       {!isAnyModalOpen && state.timerState?.active && state.timerState.endTime && (
-        <RestTimer endTime={state.timerState.endTime} onAdjust={actions.adjustRestTimer} onSkip={actions.closeTimer} />
+        <RestTimer duration={state.timerState.duration} endTime={state.timerState.endTime} onAdjust={actions.adjustRestTimer} onSkip={actions.closeTimer} />
       )}
 
       {currentRestAlert && createPortal(

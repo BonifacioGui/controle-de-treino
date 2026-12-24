@@ -40,7 +40,7 @@ export const getCompletedLoadBenchmarks = (exercises = [], exerciseName, require
   return { bestLoad, bestRepsByLoad };
 };
 
-export const countLoadPrs = (currentExercises = [], history = []) => {
+export const getLoadPrs = (currentExercises = [], history = []) => {
   const past = history.flatMap((session) => session.exercises || []);
   const records = [];
   for (const exercise of currentExercises) {
@@ -55,5 +55,7 @@ export const countLoadPrs = (currentExercises = [], history = []) => {
       if (previous > 0 && load > previous) records.push({ name: exercise.name, mode });
     }
   }
-  return records.length;
+  return records;
 };
+
+export const countLoadPrs = (exercises, history) => getLoadPrs(exercises, history).length;

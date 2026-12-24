@@ -34,13 +34,13 @@ const SessionMetric = ({ label, value }) => (
   </div>
 );
 
-const WorkoutHighlights = ({ prs, streak, bossEncounter }) => {
+const WorkoutHighlights = ({ prs, recordNames, streak, bossEncounter }) => {
   const bossDefeated = bossEncounter?.defeated === true;
   if (prs <= 0 && streak <= 0 && !bossDefeated) return null;
 
   return (
     <div className="mx-auto mt-5 grid max-w-[420px] gap-3 text-sm font-semibold text-main">
-      {prs > 0 && <span className="flex items-center gap-3"><Trophy aria-hidden="true" size={18} className="text-gold" /> {prs} {prs === 1 ? 'novo PR' : 'novos PRs'}</span>}
+      {prs > 0 && <span className="flex items-center gap-3"><Trophy aria-hidden="true" size={18} className="text-gold" /> {prs} {prs === 1 ? 'novo PR' : 'novos PRs'}{recordNames?.length > 0 && ` · ${recordNames.join(', ')}`}</span>}
       {streak > 0 && <span className="flex items-center gap-3"><Flame aria-hidden="true" size={18} className="text-muted" /> {streak} {streak === 1 ? 'dia' : 'dias'} em sequência</span>}
       {bossDefeated && <span className="flex items-center gap-3"><Skull aria-hidden="true" size={18} className="text-secondary" /> Boss derrotado: {bossEncounter.bossName}</span>}
     </div>
@@ -53,6 +53,7 @@ const WorkoutComplete = ({
   sessionDuration = '0 min',
   sessionPoints = '+0 XP',
   sessionPrs = 0,
+  recordNames = [],
   completedSets = 0,
   partial = false,
   syncStatus = 'synced',
@@ -189,15 +190,15 @@ const WorkoutComplete = ({
   const durationLabel = formatShareDuration(sessionDuration) || '—';
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="workout-summary-title" className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 p-2 backdrop-blur-md sm:p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="workout-summary-title" className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 backdrop-blur-md sm:p-4">
       <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: '-9999px', width: '1080px', height: '1920px' }}>
         <ShareCard cardRef={cardRef} stats={{ volume: sessionVolume, duration: sessionDuration, prs: sessionPrs, sets: completedSets }} workoutTitle={workoutTitle} bossEncounter={bossEncounter} streak={numericStreak} xp={earnedXp} selfieUrl={selfieUrl} photoPosition={photoPosition} totalXp={totalXp} metricSelection={metricSelection} highlightSelection={highlightSelection} sessionDate={sessionDate} levelUp={levelUp} newBadges={newBadges} />
       </div>
 
-      <div className="workout-complete-panel max-h-[97dvh] w-full max-w-xl overflow-y-auto rounded-3xl border border-border bg-card shadow-2xl">
-        <header className="relative px-6 py-6 text-center">
+      <div className="workout-complete-panel h-dvh w-full max-w-xl overflow-y-auto bg-page sm:h-auto sm:max-h-[97dvh] sm:rounded-3xl sm:border sm:border-border shadow-2xl">
+        <header className="relative px-6 pb-1 pt-[max(2rem,env(safe-area-inset-top))] text-center">
           <div className="flex min-w-0 flex-col items-center gap-3">
-            <svg aria-hidden="true" width="92" height="74" viewBox="0 0 92 74">
+            <svg className="solo-rank" aria-hidden="true" width="92" height="74" viewBox="0 0 92 74">
               <defs>
                 <linearGradient id="rank-steel" x2="1" y2=".35">
                   <stop stopColor="#657586" /><stop offset=".49" stopColor="#f1f6ff" />
@@ -207,7 +208,7 @@ const WorkoutComplete = ({
               {[0, 26].map((offset) => (
                 <g key={offset} transform={`translate(0 ${offset})`}>
                   <path d="M5 28 46 2 87 28V45L46 19 5 45Z" fill="url(#rank-steel)" />
-                  <path d="M5 45 46 19 87 45" fill="none" stroke="currentColor" className="text-secondary" strokeWidth="2" />
+                  <path d="M5 45 46 19 87 45" fill="none" stroke="currentColor" className={levelProgress?.level >= 20 ? 'text-gold' : levelProgress?.level >= 10 ? 'text-secondary' : 'text-primary'} strokeWidth="2" />
                 </g>
               ))}
             </svg>
@@ -216,8 +217,19 @@ const WorkoutComplete = ({
               <h2 id="workout-summary-title" className="mt-0.5 text-3xl font-black text-main">{partial ? 'Treino parcial salvo' : 'Treino concluído'}</h2>
               {partial && <p className="mt-0.5 text-xs text-muted">Seu progresso foi registrado.</p>}
               <p className="mt-2 text-2xl font-black text-secondary">{sessionPoints}</p>
+              {levelProgress && (
+                <div className="mx-auto mt-3 w-full max-w-xs">
+                  <div className="flex items-center justify-between gap-4 text-xs font-medium">
+                    <span>{levelUp ? 'Novo nível' : 'Nível'} {levelProgress.level}</span>
+                    <span className="text-muted">Faltam {levelProgress.xpRemaining.toLocaleString('pt-BR')} XP</span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-input">
+                    <div className="solo-xp-fill h-full rounded-full bg-secondary" style={{ width: `${levelProgress.progress}%` }} />
+                  </div>
+                </div>
+              )}
               {nextWorkout?.title && (
-                <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-muted">
+                <p className="mt-4 flex items-start justify-center gap-1.5 text-xs leading-relaxed text-muted">
                   <ArrowRight aria-hidden="true" size={14} className="mt-0.5 shrink-0 text-primary" />
                   <span>Próximo treino: <strong className="font-black text-main">{nextWorkout.title}{nextWorkout.focus ? ` — ${nextWorkout.focus}` : ''}</strong></span>
                 </p>
@@ -227,7 +239,7 @@ const WorkoutComplete = ({
           <button type="button" onClick={onClose} aria-label="Fechar resumo" className="absolute right-3 top-3 touch-target flex shrink-0 items-center justify-center rounded-xl text-muted hover:text-main"><X /></button>
         </header>
 
-        <div className="px-4 pb-5 pt-4 sm:px-5">
+        <div className="px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 sm:px-5">
           <section aria-label="Resumo da sessão" className="grid grid-cols-3 divide-x divide-border border-y border-border py-4">
             <SessionMetric label="Duração" value={durationLabel} />
             <SessionMetric label="Séries" value={completedSets} />
@@ -235,7 +247,7 @@ const WorkoutComplete = ({
 
           </section>
 
-          <WorkoutHighlights prs={Number(sessionPrs) || 0} streak={numericStreak || 0} bossEncounter={bossEncounter} />
+          <WorkoutHighlights recordNames={recordNames} prs={Number(sessionPrs) || 0} streak={numericStreak || 0} bossEncounter={bossEncounter} />
 
           <details className="mx-auto mt-5 max-w-[420px]">
             <summary className="cursor-pointer py-3 text-center font-bold text-primary">Ver card e adicionar foto</summary>

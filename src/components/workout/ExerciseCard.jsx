@@ -5,9 +5,9 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
-  CircleHelp,
+  BookOpen,
   RefreshCcw,
-  Settings2,
+  Ellipsis, Plus,
   SkipForward,
   Trophy,
   X,
@@ -69,6 +69,7 @@ const ExerciseCard = ({
   progress,
   history,
   isCurrent,
+  exerciseCount,
   expanded,
   onToggle,
   updateSetData,
@@ -85,6 +86,7 @@ const ExerciseCard = ({
   const loadModeOption = getLoadModeOption(loadMode);
   const expectedSets = getExpectedSetCount(ex, exerciseProgress.actualSets);
   const activeSets = getActiveSessionSets(ex, exerciseProgress);
+  const nextSet = Array.from({ length: expectedSets }).findIndex((_, i) => !activeSets[i]?.completed);
   const completedSets = activeSets.filter((set) => set.completed).length;
   const isDone = isExerciseCompleted(ex, exerciseProgress);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -177,8 +179,9 @@ const ExerciseCard = ({
         className="flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <div className="min-w-0 flex-1">
+          {expanded && <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted">Exercício {index + 1} de {exerciseCount}</p>}
           <div className="flex items-center gap-2">
-            <span className="exercise-index inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-lg border border-border px-1 font-mono text-xs font-semibold">{String(index + 1).padStart(2, '0')}</span>
+            {!expanded && <span className="exercise-index inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-lg border border-border px-1 font-mono text-xs font-semibold">{String(index + 1).padStart(2, '0')}</span>}
             {isDone && <Check size={18} className="shrink-0 text-success" aria-hidden="true" />}
             <h3 className="min-w-0 break-words text-xl font-bold tracking-tight text-main">{displayName}</h3>
             {currentLoadPr && (
@@ -200,7 +203,7 @@ const ExerciseCard = ({
         <div className="space-y-3 px-3 pb-4 sm:px-4">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <ExercisePerformanceSummary performance={performance} className="text-xs leading-relaxed" />
+              <ExercisePerformanceSummary performance={performance} compact className="text-xs leading-relaxed" />
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <button
@@ -209,7 +212,7 @@ const ExerciseCard = ({
                 onClick={() => setShowGuide(true)}
                 className="touch-target inline-flex min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <CircleHelp size={18} /><span className="hidden min-[360px]:inline">Como fazer</span>
+                <BookOpen size={19} /><span className="hidden whitespace-nowrap sm:inline">Como fazer</span>
               </button>
             </div>
           </div>
@@ -233,7 +236,7 @@ const ExerciseCard = ({
               const valid = set.completed || isSetValid(set);
               const rpeLabel = rpe === null ? null : rpe >= 10 ? 'máximo' : rpe >= 9 ? 'muito alto' : rpe >= 8 ? 'alto' : rpe >= 7 ? 'moderado' : 'leve';
               return (
-                <div key={setIndex} className={`exercise-set-row rounded-xl border px-2 py-1 ${set.completed ? 'is-complete border-transparent' : 'border-transparent'}`}>
+                <div key={setIndex} aria-current={!exerciseProgress.skipped && setIndex === nextSet ? 'step' : undefined} className={`exercise-set-row rounded-xl border px-2 py-1 ${set.completed ? 'is-complete border-transparent' : 'border-transparent'}`}>
                   <div className="flex items-center gap-2">
                     <span className="w-6 shrink-0 text-center font-mono text-sm font-semibold text-muted">{setIndex + 1}</span>
                     <div className="flex min-w-0 flex-1 gap-2">{renderFields(set, setIndex)}</div>
@@ -266,32 +269,37 @@ const ExerciseCard = ({
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-xs font-medium text-muted">
-              Séries
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={2}
-                aria-label={`Quantidade de séries, de 1 a ${MAX_SETS_PER_EXERCISE}`}
-                title={`Entre 1 e ${MAX_SETS_PER_EXERCISE} séries`}
-                className="h-11 w-14 rounded-xl border border-border bg-input text-center font-mono text-base font-bold text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                value={exerciseProgress.actualSets ?? expectedSets}
-                onChange={(event) => updateSessionSets(id, normalizeSessionSetCountInput(event.target.value))}
-                onBlur={(event) => {
-                  if (normalizeSessionSetCountInput(event.target.value) === '') {
-                    updateSessionSets(id, String(expectedSets));
-                  }
-                }}
-              />
-            </label>
-            <button type="button" onClick={() => setShowAdvanced((value) => !value)} className="touch-target inline-flex items-center gap-2 rounded-xl border border-border px-3 text-xs font-semibold text-muted hover:text-primary">
-              <Settings2 size={16} /> {showAdvanced ? 'Ocultar detalhes' : 'RPE e opções'}
+            <button type="button" disabled={expectedSets >= MAX_SETS_PER_EXERCISE}
+              onClick={() => updateSessionSets(id, String(expectedSets + 1))}
+              className="touch-target inline-flex items-center gap-2 text-sm font-semibold text-primary disabled:opacity-40">
+              <Plus size={17} /> Adicionar série
+            </button>
+            <button type="button" aria-expanded={showAdvanced} aria-label="Opções de séries e esforço" onClick={() => setShowAdvanced((value) => !value)} className="touch-target inline-flex items-center gap-2 rounded-xl border border-border px-3 text-xs font-semibold text-muted hover:text-primary">
+              <Ellipsis size={20} />
             </button>
           </div>
 
           {showAdvanced && (
             <div className="space-y-3 border-t border-border pt-3">
+              <label className="flex items-center gap-2 text-xs font-medium text-muted">
+                Séries
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={2}
+                  aria-label={`Quantidade de séries, de 1 a ${MAX_SETS_PER_EXERCISE}`}
+                  title={`Entre 1 e ${MAX_SETS_PER_EXERCISE} séries`}
+                  className="h-11 w-14 rounded-xl border border-border bg-input text-center font-mono text-base font-bold text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  value={exerciseProgress.actualSets ?? expectedSets}
+                  onChange={(event) => updateSessionSets(id, normalizeSessionSetCountInput(event.target.value))}
+                  onBlur={(event) => {
+                    if (normalizeSessionSetCountInput(event.target.value) === '') {
+                      updateSessionSets(id, String(expectedSets));
+                    }
+                  }}
+                />
+              </label>
               <p className="rounded-xl bg-input px-3 py-2 text-xs text-muted">
                 <span className="font-bold text-main">Carga:</span> {loadModeOption.label}.
                 {loadMode === LOAD_MODES.perSide && ` Barra: ${Number(effectiveExercise.barWeight ?? 20).toLocaleString('pt-BR')} kg.`}
