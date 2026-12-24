@@ -1692,3 +1692,74 @@ body .text-\[10px\] {
   }
 
 }
+
+/* Training surfaces share one scrolling viewport with room for the rest dock. */
+.solo-shell:has(.solo-training) {
+  background-image: none;
+  font-variant-numeric: tabular-nums;
+}
+.solo-shell:has(.solo-training)::before { display: none; }
+.solo-shell:has(.solo-training) > header {
+  margin-bottom: .5rem;
+  border: 0;
+  box-shadow: none;
+}
+.solo-shell:has(.solo-training[data-session="active"]) {
+  min-height: 0;
+  height: calc(100dvh - var(--rest-inset, 0px));
+  overflow-y: auto;
+  scroll-padding-bottom: 1rem;
+}
+.solo-shell:has(.solo-training) .solo-bottom-nav { background: var(--bg-page); }
+.training-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: end;
+  padding: clamp(7rem, 20dvh, 13rem) 1.25rem 1.25rem;
+  background: #05080c;
+  color: white;
+  border-radius: 1.25rem;
+}
+.training-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  object-fit: cover;
+  object-position: 89% 0;
+  mask-image: linear-gradient(black 32%, transparent 94%);
+}
+.training-cover p:first-child { color: #64e9fa; }
+.solo-training .exercise-card:has(> button[aria-expanded="true"]) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  margin-inline: -.75rem;
+}
+.solo-training .exercise-card > button[aria-expanded="true"] h3 {
+  font-size: clamp(1.4rem, 6vw, 1.8rem);
+  line-height: 1.15;
+}
+.solo-training .exercise-set-row { border-color: transparent; background: transparent; }
+.solo-training .exercise-set-row.is-complete input:not(:focus) {
+  border-color: transparent;
+  background: transparent;
+}
+.solo-training .exercise-set-row button {
+  height: 2.75rem;
+  width: 2.75rem;
+  margin-inline: .125rem;
+}
+.solo-training .exercise-set-row:focus-within { scroll-margin-block: 6rem; }
+
+@media (max-height: 700px) {
+  .training-cover {
+    padding: 4.5rem 1rem 1rem;
+  }
+  .training-cover img { mask-image: linear-gradient(black 20%, transparent 90%); }
+  .training-cover h1 { font-size: 1.3rem; }
+  .solo-shell:has(.solo-training) > header { margin-bottom: 0; height: 3.5rem; }
+}

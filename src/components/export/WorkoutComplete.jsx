@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Camera,
-  ChevronsUp,
+  Flame,
   ChevronDown,
   Cloud,
   CloudOff,
@@ -27,10 +27,10 @@ import {
   waitForShareCardImages,
 } from './ShareCardUtils';
 
-const SessionMetric = ({ label, value, accent = false }) => (
-  <div className="min-w-0 py-1 text-center">
-    <p className="text-[10px] font-black uppercase tracking-[0.13em] text-muted">{label}</p>
-    <p className={`mt-1 truncate text-sm font-black sm:text-base ${accent ? 'text-primary' : 'text-main'}`}>{value}</p>
+const SessionMetric = ({ label, value }) => (
+  <div className="min-w-0 text-center">
+    <p className="break-words text-base font-bold tabular-nums tracking-tight text-main sm:text-xl">{value}</p>
+    <p className="mt-1 text-xs font-medium text-muted">{label}</p>
   </div>
 );
 
@@ -39,10 +39,10 @@ const WorkoutHighlights = ({ prs, streak, bossEncounter }) => {
   if (prs <= 0 && streak <= 0 && !bossDefeated) return null;
 
   return (
-    <div className="mt-3 flex flex-wrap justify-center gap-2 text-xs font-black">
-      {prs > 0 && <span className="inline-flex items-center gap-1.5 rounded-full bg-gold/10 px-3 py-2 text-gold"><Trophy aria-hidden="true" size={14} /> {prs} {prs === 1 ? 'novo PR' : 'novos PRs'}</span>}
-      {streak > 0 && <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 px-3 py-2 text-orange-500">🔥 {streak} {streak === 1 ? 'dia' : 'dias'} em sequência</span>}
-      {bossDefeated && <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/10 px-3 py-2 text-secondary"><Skull aria-hidden="true" size={14} /> Boss derrotado: {bossEncounter.bossName}</span>}
+    <div className="mx-auto mt-5 grid max-w-[420px] gap-3 text-sm font-semibold text-main">
+      {prs > 0 && <span className="flex items-center gap-3"><Trophy aria-hidden="true" size={18} className="text-gold" /> {prs} {prs === 1 ? 'novo PR' : 'novos PRs'}</span>}
+      {streak > 0 && <span className="flex items-center gap-3"><Flame aria-hidden="true" size={18} className="text-muted" /> {streak} {streak === 1 ? 'dia' : 'dias'} em sequência</span>}
+      {bossDefeated && <span className="flex items-center gap-3"><Skull aria-hidden="true" size={18} className="text-secondary" /> Boss derrotado: {bossEncounter.bossName}</span>}
     </div>
   );
 };
@@ -194,10 +194,23 @@ const WorkoutComplete = ({
         <ShareCard cardRef={cardRef} stats={{ volume: sessionVolume, duration: sessionDuration, prs: sessionPrs, sets: completedSets }} workoutTitle={workoutTitle} bossEncounter={bossEncounter} streak={numericStreak} xp={earnedXp} selfieUrl={selfieUrl} photoPosition={photoPosition} totalXp={totalXp} metricSelection={metricSelection} highlightSelection={highlightSelection} sessionDate={sessionDate} levelUp={levelUp} newBadges={newBadges} />
       </div>
 
-      <div className="workout-complete-panel max-h-[97dvh] w-full max-w-xl overflow-y-auto rounded-3xl border border-primary/35 bg-card shadow-2xl">
+      <div className="workout-complete-panel max-h-[97dvh] w-full max-w-xl overflow-y-auto rounded-3xl border border-border bg-card shadow-2xl">
         <header className="relative px-6 py-6 text-center">
           <div className="flex min-w-0 flex-col items-center gap-3">
-            <ChevronsUp className="text-secondary" size={68} />
+            <svg aria-hidden="true" width="92" height="74" viewBox="0 0 92 74">
+              <defs>
+                <linearGradient id="rank-steel" x2="1" y2=".35">
+                  <stop stopColor="#657586" /><stop offset=".49" stopColor="#f1f6ff" />
+                  <stop offset=".5" stopColor="#8494a8" /><stop offset="1" stopColor="#c6d3e1" />
+                </linearGradient>
+              </defs>
+              {[0, 26].map((offset) => (
+                <g key={offset} transform={`translate(0 ${offset})`}>
+                  <path d="M5 28 46 2 87 28V45L46 19 5 45Z" fill="url(#rank-steel)" />
+                  <path d="M5 45 46 19 87 45" fill="none" stroke="currentColor" className="text-secondary" strokeWidth="2" />
+                </g>
+              ))}
+            </svg>
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-primary">{workoutTitle}</p>
               <h2 id="workout-summary-title" className="mt-0.5 text-3xl font-black text-main">{partial ? 'Treino parcial salvo' : 'Treino concluído'}</h2>
@@ -215,7 +228,7 @@ const WorkoutComplete = ({
         </header>
 
         <div className="px-4 pb-5 pt-4 sm:px-5">
-          <section aria-label="Resumo da sessão" className="grid grid-cols-3 divide-x divide-border rounded-xl bg-input/55 px-2 py-2">
+          <section aria-label="Resumo da sessão" className="grid grid-cols-3 divide-x divide-border border-y border-border py-4">
             <SessionMetric label="Duração" value={durationLabel} />
             <SessionMetric label="Séries" value={completedSets} />
             <SessionMetric label="Volume" value={sessionVolume} />
@@ -275,9 +288,9 @@ const WorkoutComplete = ({
             <span>{savedInCloud ? 'Treino sincronizado' : 'Salvo neste dispositivo · aguardando sincronização'}</span>
           </div>
 
-          <div className="mx-auto mt-4 grid max-w-[420px] grid-cols-2 gap-2">
-            <button type="button" onClick={handleShare} disabled={isGenerating || !generatedImage} className="touch-target inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-sm font-black text-on-primary disabled:opacity-40"><Share2 size={17} /> Compartilhar</button>
-            <button type="button" onClick={handleDownload} disabled={isGenerating || !generatedImage} className="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-border text-sm font-black text-main disabled:opacity-40"><Download size={17} /> Baixar card</button>
+          <div className="mx-auto mt-4 grid max-w-[420px] grid-cols-[1fr_auto] gap-2">
+            <button type="button" onClick={handleShare} disabled={isGenerating || !generatedImage} className="touch-target inline-flex items-center justify-center gap-2 min-h-14 rounded-xl bg-primary text-base font-black text-on-primary disabled:opacity-40"><Share2 size={17} /> Compartilhar</button>
+            <button type="button" onClick={handleDownload} disabled={isGenerating || !generatedImage} className="touch-target inline-flex items-center justify-center gap-2 rounded-xl bg-input px-4 text-sm font-black text-main disabled:opacity-40"><Download size={17} /><span className="sr-only">Baixar card</span></button>
           </div>
           <button type="button" onClick={onClose} className="touch-target mx-auto mt-2 block w-full max-w-[420px] rounded-xl text-sm font-bold text-muted">Concluir sem compartilhar</button>
 

@@ -28,32 +28,8 @@ const CyberNav = ({ currentView, setView }) => {
               className={`nav-item touch-target relative flex min-w-16 flex-col items-center gap-1 rounded-xl px-1 outline-none tap-highlight-transparent focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card ${isActive ? 'text-primary' : 'text-muted'}`}
             >
               
-              <div className={`p-2 rounded-xl transition-all duration-300 relative z-10 ${
-                isActive 
-                  ? 'border border-primary/50 bg-primary/10 shadow-[0_0_12px_rgba(var(--primary),0.16)]'
-                  : 'border border-transparent bg-transparent'
-              }`}>
-                <Icon 
-                  size={22} 
-                  strokeWidth={isActive ? 2.5 : 2} 
-                  className={isActive ? 'text-primary' : 'text-muted'}
-                />
-              </div>
-              
-              <span className={`text-xs font-semibold transition-colors duration-300 ${
-                isActive ? 'text-primary' : 'text-muted'
-              }`}>
-                {item.label}
-              </span>
-              
-              <div className="h-1 flex items-center justify-center">
-                <div 
-                  className={`w-1 h-1 rounded-full transition-all duration-300 ${
-                    isActive ? 'scale-100 bg-primary opacity-100' : 'scale-0 opacity-0'
-                  }`} 
-                />
-              </div>
-
+              <Icon aria-hidden="true" size={22} strokeWidth={isActive ? 2.5 : 1.75} />
+              <span className="text-xs font-semibold">{item.label}</span>
             </button>
           );
         })}

@@ -1,7 +1,22 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { getRestSecondsRemaining } from '../../utils/restTimerModel';
 
 const RestTimer = ({ endTime, onAdjust, onSkip }) => {
+  const dockRef = useRef(null);
+  useEffect(() => {
+    const dock = dockRef.current;
+    const shell = dock.closest('.solo-shell');
+    if (!shell) return undefined;
+    const measure = () => shell.style.setProperty('--rest-inset', `${dock.offsetHeight}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(dock);
+    return () => {
+      observer.disconnect();
+      shell.style.removeProperty('--rest-inset');
+    };
+  }, []);
+
   const [timeLeft, setTimeLeft] = useState(() => getRestSecondsRemaining(endTime));
 
   useEffect(() => {
@@ -15,11 +30,11 @@ const RestTimer = ({ endTime, onAdjust, onSkip }) => {
   }, [endTime]);
 
   return (
-    <aside aria-label="Temporizador de descanso" className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-2 right-2 z-50 mx-auto max-w-md rounded-2xl border border-border bg-card p-2 shadow-xl">
-      <div className="flex items-center justify-between gap-1">
+    <aside ref={dockRef} aria-label="Temporizador de descanso" className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card px-3 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex max-w-md items-center justify-between gap-1">
         <div className="pl-1">
           <p className="text-xs font-bold text-muted">Descanso</p>
-          <p role="timer" className="font-mono text-xl font-bold text-primary">{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p>
+          <p role="timer" className="tabular-nums text-xl font-bold text-primary">{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p>
         </div>
         {[-15, 15].map((seconds) => (
           <button key={seconds} type="button" onClick={() => onAdjust(seconds)} className="touch-target rounded-xl bg-input px-2 text-sm font-bold text-main">{seconds > 0 ? '+' : '−'}15 s</button>

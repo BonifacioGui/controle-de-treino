@@ -42,35 +42,35 @@ const WorkoutHeader = ({
   };
 
   return (
-    <section className="relative z-10 overflow-hidden rounded-2xl border border-border bg-card p-2 shadow-sm">
+    <section className="relative z-10">
       <div className="relative z-10 space-y-2">
         {!sessionActive && <button
           type="button"
           onClick={() => setIsCalendarOpen(true)}
           disabled={sessionActive}
           aria-label={`Selecionar data. Data atual: ${formatLocalDate(selectedDate)}`}
-          className="touch-target flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-2 text-left transition-colors hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
+          className="touch-target flex min-h-11 w-full items-center justify-between gap-3 rounded-xl text-left transition-colors hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted">Data do treino</p>
-            <p className="truncate text-sm font-semibold text-main sm:text-base">
+            <p className="sr-only">Data do treino</p>
+            <p className="truncate text-lg font-bold text-main sm:text-base">
               {formatWorkoutDate(selectedDate)}
             </p>
           </div>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-input text-primary">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center text-muted">
             <Calendar size={18} />
           </span>
         </button>}
 
         {sessionActive && !isTutorialDay && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-input p-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${workoutTimer.isRunning ? 'bg-primary text-on-primary' : 'bg-card text-muted'}`}>
+              <span className={`flex shrink-0 items-center justify-center ${workoutTimer.isRunning ? 'text-primary' : 'text-muted'}`}>
                 <TimerIcon size={20} />
               </span>
               <div>
-                <p className="text-xs font-bold text-muted">Duração</p>
-                <p className="font-mono text-2xl font-bold text-main">{formatTime(workoutTimer.elapsed)}</p>
+                <p className="sr-only">Duração</p>
+                <p className="tabular-nums text-2xl font-bold text-main">{formatTime(workoutTimer.elapsed)}</p>
               </div>
             </div>
             <div className="flex gap-2">
@@ -78,7 +78,7 @@ const WorkoutHeader = ({
                 type="button"
                 onClick={onPauseResume}
                 aria-label={workoutTimer.isRunning ? 'Pausar treino' : 'Retomar treino'}
-                className="touch-target flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-main hover:text-primary"
+                className="touch-target flex h-11 w-11 items-center justify-center rounded-full bg-input text-main hover:text-primary"
               >
                 {workoutTimer.isRunning ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
               </button>
@@ -86,7 +86,7 @@ const WorkoutHeader = ({
                 type="button"
                 onClick={() => setIsAbandonModalOpen(true)}
                 aria-label="Encerrar e descartar esta sessão"
-                className="touch-target flex h-11 w-11 items-center justify-center rounded-xl border border-danger/50 bg-danger/10 text-danger"
+                className="touch-target flex h-11 w-11 items-center justify-center rounded-full text-muted"
               >
                 <Trash2 size={20} />
               </button>

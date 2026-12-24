@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
-  Circle,
   CircleHelp,
   RefreshCcw,
   Settings2,
@@ -55,7 +54,7 @@ const Field = ({ label, value, onChange, inputMode = 'decimal', placeholder }) =
         placeholder={placeholder}
         value={value ?? ''}
         onChange={onChange}
-        className={`exercise-input h-12 w-full rounded-xl border bg-input px-2 text-center font-mono text-base font-bold text-main outline-none transition focus-visible:ring-2 focus-visible:ring-primary/70 ${
+        className={`exercise-input h-12 w-full rounded-xl border bg-input px-2 text-center tabular-nums text-lg font-bold text-main outline-none transition focus-visible:ring-2 focus-visible:ring-primary/70 ${
           invalid ? 'border-danger' : 'border-border focus:border-primary'
         }`}
       />
@@ -181,7 +180,7 @@ const ExerciseCard = ({
           <div className="flex items-center gap-2">
             <span className="exercise-index inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-lg border border-border px-1 font-mono text-xs font-semibold">{String(index + 1).padStart(2, '0')}</span>
             {isDone && <Check size={18} className="shrink-0 text-success" aria-hidden="true" />}
-            <h3 className="break-words text-lg font-bold text-main">{displayName}</h3>
+            <h3 className="min-w-0 break-words text-xl font-bold tracking-tight text-main">{displayName}</h3>
             {currentLoadPr && (
               <span className="exercise-pr-badge inline-flex items-center gap-1 rounded-md border border-gold/50 bg-gold/10 px-2 py-1 text-xs font-semibold text-gold">
                 <Trophy size={12} /> PR de carga
@@ -198,25 +197,25 @@ const ExerciseCard = ({
       </button>
 
       {expanded && (
-        <div className="space-y-4 border-t border-border px-3 pb-4 pt-3 sm:px-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-3 px-3 pb-4 sm:px-4">
+          <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <ExercisePerformanceSummary performance={performance} className="text-xs leading-relaxed" />
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
+                aria-label="Como fazer"
                 onClick={() => setShowGuide(true)}
-                className="touch-target inline-flex items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="touch-target inline-flex min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <CircleHelp size={14} /> Como fazer
+                <CircleHelp size={18} /><span className="hidden min-[360px]:inline">Como fazer</span>
               </button>
             </div>
           </div>
 
-          {ex.note && <p className="rounded-xl bg-input px-3 py-2 text-sm leading-relaxed text-muted">{ex.note}</p>}
+          {ex.note && <p className="border-l-2 border-border pl-3 text-sm text-muted">{ex.note}</p>}
 
-          {previousSets.some((set) => set.completed) && <p className="text-xs text-muted">Sugestões do último treino · confirme ou edite</p>}
           <div className="space-y-2">
             <div className="flex items-center gap-2 px-2 text-center text-xs font-semibold text-muted">
               <span className="w-6">Série</span>
@@ -234,7 +233,7 @@ const ExerciseCard = ({
               const valid = set.completed || isSetValid(set);
               const rpeLabel = rpe === null ? null : rpe >= 10 ? 'máximo' : rpe >= 9 ? 'muito alto' : rpe >= 8 ? 'alto' : rpe >= 7 ? 'moderado' : 'leve';
               return (
-                <div key={setIndex} className={`exercise-set-row rounded-xl border p-2 ${set.completed ? 'is-complete border-success/40 bg-success/5' : set !== stored ? 'border-transparent opacity-80' : 'border-transparent'}`}>
+                <div key={setIndex} className={`exercise-set-row rounded-xl border px-2 py-1 ${set.completed ? 'is-complete border-transparent' : 'border-transparent'}`}>
                   <div className="flex items-center gap-2">
                     <span className="w-6 shrink-0 text-center font-mono text-sm font-semibold text-muted">{setIndex + 1}</span>
                     <div className="flex min-w-0 flex-1 gap-2">{renderFields(set, setIndex)}</div>
@@ -249,9 +248,9 @@ const ExerciseCard = ({
                         toggleSetComplete(id, setIndex, ex.restSeconds ?? 90, set);
                       }}
                       aria-label={set.completed ? `Reabrir série ${setIndex + 1}` : `Concluir série ${setIndex + 1}`}
-                      className={`touch-target flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition active:scale-95 ${set.completed ? 'border-success bg-success text-on-success' : 'border-primary/50 text-primary hover:bg-primary/10'}`}
+                      className={`touch-target flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition active:scale-95 ${set.completed ? 'border-primary bg-primary text-on-primary' : 'border-primary/50 text-primary hover:bg-primary/10'}`}
                     >
-                      {set.completed ? <Check size={24} /> : <Circle size={22} />}
+                      {set.completed ? <Check size={24} /> : null}
                     </button>
                   </div>
                   {validationSet === setIndex && !valid && <p role="alert" className="mt-2 pl-8 text-xs font-bold text-danger">Preencha valores válidos antes de concluir a série.</p>}
