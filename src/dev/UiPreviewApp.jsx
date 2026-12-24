@@ -223,7 +223,7 @@ const UiPreviewApp = () => {
         {screen === 'importer' && <Importer setWorkoutData={noop} setView={noop} setActiveDay={noop} existingWorkoutData={workouts} />}
         {!['history', 'stats', 'profile', 'manage', 'plan-conflict', 'importer', 'level'].includes(screen) && (
           <>
-            <div className="-mx-4">
+            {!active && <div className="-mx-4">
               <WorkoutSelector
                 workoutData={workouts}
                 activeDay={previewActiveDay}
@@ -231,7 +231,7 @@ const UiPreviewApp = () => {
                 workoutStatuses={{ A: { completedOnDate: true }, C: { recent: true } }}
                 onSelect={setPreviewActiveDay}
               />
-            </div>
+            </div>}
             <WorkoutView
               activeDay={previewActiveDay}
               workoutData={workouts}
@@ -255,7 +255,7 @@ const UiPreviewApp = () => {
           </>
         )}
       </div>
-      <CyberNav currentView={view} setView={noop} />
+      {!active && <CyberNav currentView={view} setView={noop} />}
       {screen === 'complete' && (
         <WorkoutComplete
           onClose={noop}

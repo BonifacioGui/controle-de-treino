@@ -16,6 +16,7 @@ export const getCanonicalName = (rawName) => {
   // 🏆 MOTOR DE REGRAS DO MVP (RULE ENGINE)
   // ==========================================
   // Ordem de prioridade: do mais específico para o mais geral.
+  const isLegPress = /\bleg\s*press\b/.test(lower) || /^leg(?: 45| unilateral)?$/.test(lower);
   const rules = [
     // --- COSTAS ---
     { check: () => has("puxada") && (has("triangulo") || hasExact("v")), name: "Puxada Triângulo" },
@@ -38,7 +39,7 @@ export const getCanonicalName = (rawName) => {
     { check: () => has("supino") && has("declinado") && (has("maquina") || has("articulado")), name: "Supino Declinado Máquina" },
     { check: () => has("supino") && has("declinado"), name: "Supino Declinado" },
     { check: () => has("supino") && (has("maquina") || has("articulado")), name: "Supino Máquina" },
-    { check: () => has("supino") && has("reto") && has("halter"), name: "Supino Reto Halteres" },
+    { check: () => has("supino") && has("halter"), name: "Supino Reto Halteres" },
     { check: () => has("supino"), name: "Supino Reto" },
 
     { check: () => has("crucifixo") && has("inverso"), name: "Crucifixo Inverso" },
@@ -77,9 +78,9 @@ export const getCanonicalName = (rawName) => {
     { check: () => has("rosca") && has("direta"), name: "Rosca Direta" },
 
     // --- PERNAS & GLÚTEOS ---
-    { check: () => has("leg") && has("45"), name: "Leg Press 45º" },
-    { check: () => has("leg") && hasExact("unilateral"), name: "Leg Press Unilateral" },
-    { check: () => has("leg"), name: "Leg Press" },
+    { check: () => isLegPress && has("45"), name: "Leg Press 45º" },
+    { check: () => isLegPress && hasExact("unilateral"), name: "Leg Press Unilateral" },
+    { check: () => isLegPress, name: "Leg Press" },
     
     { check: () => hasExact("hack") && has("reverso"), name: "Agachamento Hack Reverso" },
     { check: () => hasExact("hack"), name: "Agachamento Hack" },

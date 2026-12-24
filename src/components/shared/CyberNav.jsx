@@ -1,11 +1,11 @@
 import React from 'react';
-import { History, User, Dumbbell, ChartNoAxesColumnIncreasing } from 'lucide-react';
+import { ClipboardList, User, Dumbbell, ChartNoAxesColumnIncreasing } from 'lucide-react';
 
 const CyberNav = ({ currentView, setView }) => {
   const navItems = [
-    { id: 'workout', label: 'Treino', icon: Dumbbell },
-    { id: 'history', label: 'Histórico', icon: History },
-    { id: 'stats', label: 'Dados', icon: ChartNoAxesColumnIncreasing },
+    { id: 'workout', label: 'Treinar', icon: Dumbbell },
+    { id: 'manage', label: 'Fichas', icon: ClipboardList },
+    { id: 'stats', label: 'Evolução', icon: ChartNoAxesColumnIncreasing },
     { id: 'profile', label: 'Perfil', icon: User },
   ];
 
@@ -14,7 +14,9 @@ const CyberNav = ({ currentView, setView }) => {
       
       <div className="mx-auto flex max-w-md items-center justify-around gap-1">
         {navItems.map((item) => {
-          const isActive = currentView === item.id;
+          const isActive = currentView === item.id ||
+            (currentView === 'history' && item.id === 'stats') ||
+            (currentView === 'importer' && item.id === 'manage');
           const Icon = item.icon;
 
           return (

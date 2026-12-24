@@ -115,3 +115,8 @@ export const formatEnteredLoad = (set = {}, exercise = {}) => {
   if (mode === LOAD_MODES.assisted) return `${value.toLocaleString('pt-BR')} kg de assistência`;
   return `${value.toLocaleString('pt-BR')} kg total`;
 };
+
+export const getPerformanceLoadMode = (set = {}, exercise = {}) => {
+  if (set.loadMode || exercise.loadMode || exercise.mode) return getSetLoadMode(set, exercise);
+  return inferEquipmentLoadMode(exercise) || getSetLoadMode(set, exercise);
+};

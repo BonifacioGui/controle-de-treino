@@ -36,7 +36,7 @@ export const createSessionExercise = (exercise) => {
     sets: source.sets || '3x10',
     note: source.note || '',
     alternatives: Array.isArray(source.alternatives) ? [...source.alternatives] : [],
-    loadMode: source.loadMode || 'total',
+    loadMode: getSetLoadMode({}, { ...source, name, sets: source.sets || '3x10' }),
   };
 };
 

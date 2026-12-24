@@ -36,6 +36,7 @@ import {
   buildSessionExercises,
   calculateCompletedVolume,
   createSessionId,
+  createSessionExercise,
   getSessionCompletion,
   getSessionProgress,
   SESSION_STATUS,
@@ -709,12 +710,12 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
   const streak = useMemo(() => calculateStreak(visibleHistory), [visibleHistory]);
   const globalRPG = useMemo(() => calculateStats(visibleHistory), [visibleHistory]);
 
-  const updateSetData = useCallback((id, index, field, value) => {
+  const updateSetData = useCallback((id, index, field, value, draft) => {
     setProgress((currentProgress) => {
       const exerciseProgress = currentProgress[id] || { sets: [] };
       const sets = [...(exerciseProgress.sets || [])];
       while (sets.length <= index) sets.push(normalizeWorkoutSet());
-      sets[index] = { ...sets[index], [field]: value };
+      sets[index] = { ...sets[index], ...draft, [field]: value };
       const next = { ...currentProgress, [id]: { ...exerciseProgress, sets } };
       progressRef.current = next;
       return next;
@@ -731,14 +732,14 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     setTimerState(createRestTimerState(duration));
   }, [cancelPendingRestHaptic]);
 
-  const toggleSetComplete = useCallback((id, setIndex, restSeconds = 90) => {
+  const toggleSetComplete = useCallback((id, setIndex, restSeconds = 90, draft) => {
     const currentProgress = progressRef.current;
     const exerciseProgress = currentProgress[id] || { sets: [] };
     const sets = [...(exerciseProgress.sets || [])];
     while (sets.length <= setIndex) sets.push(normalizeWorkoutSet());
     const completed = sets[setIndex]?.completed !== true;
     sets[setIndex] = {
-      ...normalizeWorkoutSet(sets[setIndex]),
+      ...normalizeWorkoutSet(draft ?? sets[setIndex]),
       completed,
       finishedAt: completed ? Date.now() : null,
     };
@@ -1359,7 +1360,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
           ...current[day],
           exercises: [
             ...(current[day]?.exercises || []),
-            ...exercisesToAdd.map((name) => ({ name, sets: '3x10', note: '', loadMode: 'total' })),
+            ...exercisesToAdd.map(createSessionExercise).filter(Boolean),
           ],
         },
       })),

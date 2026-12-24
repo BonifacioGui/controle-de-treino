@@ -1,19 +1,15 @@
-import { getCanonicalLoad, getSetLoadMode, isCanonicalLoadMode } from './loadModel';
+import { getCanonicalLoad, getPerformanceLoadMode, isCanonicalLoadMode } from './loadModel';
 import { parsePositiveInteger } from './numberUtils';
 import { isSameExercise } from './workoutUtils';
 
-const getExerciseLoadMode = (exercise = {}) => getSetLoadMode(
-  (exercise.sets || []).find((set) => set?.loadMode || set?.weight !== undefined) || {},
-  exercise,
-);
-
 export const getMaxCompletedLoadRecord = (exercises = [], exerciseName, requiredMode = null) => exercises.reduce((best, exercise) => {
   if (!isSameExercise(exerciseName, exercise.name)) return best;
-  const mode = getExerciseLoadMode(exercise);
-  if (!isCanonicalLoadMode(mode) || (requiredMode && mode !== requiredMode)) return best;
+  if (exercise.skipped) return best;
   return (exercise.sets || []).reduce((currentBest, set) => {
     if (set.completed !== true) return currentBest;
-    const canonicalLoad = getCanonicalLoad(set, exercise);
+    const mode = getPerformanceLoadMode(set, exercise);
+    if (!isCanonicalLoadMode(mode) || (requiredMode && mode !== requiredMode)) return currentBest;
+    const canonicalLoad = getCanonicalLoad(set, { ...exercise, loadMode: mode });
     if (canonicalLoad === null || canonicalLoad <= (currentBest?.canonicalLoad || 0)) return currentBest;
     return { canonicalLoad, exercise, mode, set };
   }, best);
@@ -28,12 +24,12 @@ export const getCompletedLoadBenchmarks = (exercises = [], exerciseName, require
   let bestLoad = 0;
 
   exercises.forEach((exercise) => {
-    if (!isSameExercise(exerciseName, exercise.name)) return;
+    if (exercise.skipped || !isSameExercise(exerciseName, exercise.name)) return;
     (exercise.sets || []).forEach((set) => {
       if (set.completed !== true) return;
-      const mode = getSetLoadMode(set, exercise);
+      const mode = getPerformanceLoadMode(set, exercise);
       if (!isCanonicalLoadMode(mode) || mode !== requiredMode) return;
-      const canonicalLoad = getCanonicalLoad(set, exercise);
+      const canonicalLoad = getCanonicalLoad(set, { ...exercise, loadMode: mode });
       const reps = parsePositiveInteger(set.reps);
       if (canonicalLoad === null || canonicalLoad < 0 || reps === null) return;
       bestLoad = Math.max(bestLoad, canonicalLoad);
@@ -44,16 +40,20 @@ export const getCompletedLoadBenchmarks = (exercises = [], exerciseName, require
   return { bestLoad, bestRepsByLoad };
 };
 
-export const countLoadPrs = (currentExercises = [], history = []) => (
-  currentExercises.reduce((count, exercise) => {
-    const mode = getExerciseLoadMode(exercise);
-    if (!isCanonicalLoadMode(mode)) return count;
-    const previousMax = history
-      .reduce((best, session) => Math.max(
-        best,
-        getMaxCompletedLoad(session.exercises || [], exercise.name, mode),
-      ), 0);
-    const currentMax = getMaxCompletedLoad([exercise], exercise.name, mode);
-    return count + (previousMax > 0 && currentMax > previousMax ? 1 : 0);
-  }, 0)
-);
+export const countLoadPrs = (currentExercises = [], history = []) => {
+  const past = history.flatMap((session) => session.exercises || []);
+  const records = [];
+  for (const exercise of currentExercises) {
+    if (exercise.skipped) continue;
+    for (const set of exercise.sets || []) {
+      if (!set.completed) continue;
+      const mode = getPerformanceLoadMode(set, exercise);
+      if (!isCanonicalLoadMode(mode)) continue;
+      if (records.some((item) => item.mode === mode && isSameExercise(item.name, exercise.name))) continue;
+      const previous = getMaxCompletedLoad(past, exercise.name, mode);
+      const load = getCanonicalLoad(set, { ...exercise, loadMode: mode });
+      if (previous > 0 && load > previous) records.push({ name: exercise.name, mode });
+    }
+  }
+  return records.length;
+};

@@ -360,7 +360,7 @@ const WorkoutApp = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className={`flex h-11 items-center gap-1.5 rounded-xl border px-2.5 ${flameStyle.shadow}`} aria-label={`Sequência de ${formatDayCount(stats?.streak || 0)}`}>
+          <div className={`hidden min-[400px]:flex h-11 items-center gap-1.5 rounded-xl border px-2.5 ${flameStyle.shadow}`} aria-label={`Sequência de ${formatDayCount(stats?.streak || 0)}`}>
             <Flame size={18} className={flameStyle.iconClass} />
             <span className={`whitespace-nowrap text-xs font-black ${flameStyle.color}`}>{formatDayCount(stats?.streak || 0)}</span>
           </div>
@@ -369,9 +369,9 @@ const WorkoutApp = () => {
             onClick={() => state.hasPendingChanges && actions.syncPendingChanges()}
             disabled={!state.hasPendingChanges || state.syncStatus === 'syncing' || state.syncStatus === 'migration-required' || state.syncStatus === 'conflict'}
             aria-label={syncCopy.label}
-            className={`hidden min-h-11 items-center gap-2 rounded-xl px-3 text-xs font-bold sm:flex ${syncCopy.className}`}
+            className={`flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl sm:px-3 text-xs font-bold ${syncCopy.className}`}
           >
-            <SyncIcon size={17} className={state.syncStatus === 'syncing' ? 'animate-spin' : ''} /> {syncCopy.label}
+            <SyncIcon size={17} className={state.syncStatus === 'syncing' ? 'animate-spin' : ''} /> <span className="hidden sm:inline">{syncCopy.label}</span>
           </button>
           <button type="button" onClick={() => setIsNotificationCenterOpen(true)} aria-label={`Abrir notificações${notificationCenter.unreadCount > 0 ? `, ${notificationCenter.unreadCount} não lidas` : ''}`} className="touch-target relative flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-muted hover:text-primary">
             <Bell size={21} />
@@ -397,7 +397,7 @@ const WorkoutApp = () => {
         </div>
       )}
 
-      {state.view === 'workout' && state.workoutData && (
+      {state.view === 'workout' && !sessionActive && state.workoutData && (
         <WorkoutSelector
           workoutData={state.workoutData}
           activeDay={state.activeDay}
@@ -446,13 +446,24 @@ const WorkoutApp = () => {
           {state.view === 'manage' && (
             <ManageView activeDay={state.activeDay} workoutData={state.workoutData} setActiveDay={setters.setActiveDay} addDay={actions.manageData.addDay} removeDay={actions.manageData.removeDay} setWorkoutData={setters.setWorkoutData} addExercise={actions.manageData.add} removeExercise={actions.manageData.remove} editExerciseBase={actions.manageData.edit} setView={setters.setView} addFromCatalog={actions.manageData.addFromCatalog} sessionActive={sessionActive} recoverWorkoutPlan={state.canRecoverPersonalPlan ? actions.recoverWorkoutPlan : undefined} />
           )}
+          {['stats', 'history'].includes(state.view) && (
+            <div className="mb-4 flex gap-1 rounded-xl bg-card p-1">
+              {['stats', 'history'].map((view) => (
+                <button type="button" key={view} aria-pressed={state.view === view}
+                  onClick={() => setters.setView(view)}
+                  className="touch-target flex-1 rounded-lg font-bold text-muted aria-pressed:bg-input aria-pressed:text-primary">
+                  {view === 'stats' ? 'Evolução' : 'Histórico'}
+                </button>
+              ))}
+            </div>
+          )}
           {state.view === 'history' && <HistoryView history={state.history} bodyHistory={state.bodyHistory} deleteEntry={actions.deleteEntry} updateEntry={actions.updateHistoryEntry} reopenEntry={actions.reopenHistoryEntry} setView={setters.setView} />}
           {state.view === 'stats' && <StatsView bodyHistory={state.bodyHistory} history={state.history} workoutData={state.workoutData} setView={setters.setView} gender={authSession.user?.user_metadata?.gender} />}
           {state.view === 'profile' && <ProfileView key={userId} userId={userId} userMetadata={authSession.user?.user_metadata} setView={setters.setView} stats={stats} history={state.history} quests={readUserStoredJSON(userId, STORAGE_KEYS.quests, [])} bodyHistory={state.bodyHistory} deleteEntry={actions.deleteEntry} />}
         </Suspense>
       </div>
 
-      {!isAnyModalOpen && <CyberNav currentView={state.view} setView={setters.setView} />}
+      {!isAnyModalOpen && !(sessionActive && state.view === 'workout') && <CyberNav currentView={state.view} setView={setters.setView} />}
 
       {warningModal.isOpen && warningModal.userId === userId && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
@@ -534,7 +545,7 @@ const WorkoutApp = () => {
 
       <SidebarMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} theme={theme} setTheme={setTheme} experienceMode={experienceMode} setExperienceMode={setExperienceMode} hapticFeedback={hapticFeedback} setHapticFeedback={setHapticFeedback} restSoundEnabled={restSoundEnabled} setRestSoundEnabled={setRestSoundEnabled} restNotificationEnabled={restNotificationEnabled} setRestNotificationEnabled={setRestNotificationEnabled} restSoundVolume={restSoundVolume} setRestSoundVolume={setRestSoundVolume} restSoundType={restSoundType} setRestSoundType={setRestSoundType} setView={setters.setView} hasPendingChanges={state.hasPendingChanges} syncStatus={state.syncStatus} onSync={actions.syncPendingChanges} userId={userId} />
 
-      {state.timerState?.active && state.timerState.endTime && (
+      {!isAnyModalOpen && state.timerState?.active && state.timerState.endTime && (
         <RestTimer endTime={state.timerState.endTime} onAdjust={actions.adjustRestTimer} onSkip={actions.closeTimer} />
       )}
 

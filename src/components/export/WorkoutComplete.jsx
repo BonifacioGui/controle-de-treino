@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Camera,
-  CheckCircle2,
+  ChevronsUp,
   ChevronDown,
   Cloud,
   CloudOff,
@@ -195,13 +195,14 @@ const WorkoutComplete = ({
       </div>
 
       <div className="workout-complete-panel max-h-[97dvh] w-full max-w-xl overflow-y-auto rounded-3xl border border-primary/35 bg-card shadow-2xl">
-        <header className="flex items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-5">
-          <div className="flex min-w-0 items-start gap-3">
-            <CheckCircle2 className="mt-0.5 shrink-0 text-success drop-shadow-[0_0_10px_rgba(var(--success),0.4)]" size={31} />
+        <header className="relative px-6 py-6 text-center">
+          <div className="flex min-w-0 flex-col items-center gap-3">
+            <ChevronsUp className="text-secondary" size={68} />
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-primary">{workoutTitle}</p>
-              <h2 id="workout-summary-title" className="mt-0.5 text-xl font-bold text-main">{partial ? 'Treino parcial salvo' : 'Seu Share Card está pronto'}</h2>
-              <p className="mt-0.5 text-xs text-muted">{partial ? 'Seu progresso foi registrado.' : 'Treino concluído. Personalize se quiser antes de compartilhar.'}</p>
+              <h2 id="workout-summary-title" className="mt-0.5 text-3xl font-black text-main">{partial ? 'Treino parcial salvo' : 'Treino concluído'}</h2>
+              {partial && <p className="mt-0.5 text-xs text-muted">Seu progresso foi registrado.</p>}
+              <p className="mt-2 text-2xl font-black text-secondary">{sessionPoints}</p>
               {nextWorkout?.title && (
                 <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-muted">
                   <ArrowRight aria-hidden="true" size={14} className="mt-0.5 shrink-0 text-primary" />
@@ -210,19 +211,21 @@ const WorkoutComplete = ({
               )}
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Fechar resumo" className="touch-target flex shrink-0 items-center justify-center rounded-xl text-muted hover:text-main"><X /></button>
+          <button type="button" onClick={onClose} aria-label="Fechar resumo" className="absolute right-3 top-3 touch-target flex shrink-0 items-center justify-center rounded-xl text-muted hover:text-main"><X /></button>
         </header>
 
         <div className="px-4 pb-5 pt-4 sm:px-5">
-          <section aria-label="Resumo da sessão" className="grid grid-cols-4 divide-x divide-border rounded-xl bg-input/55 px-2 py-2">
+          <section aria-label="Resumo da sessão" className="grid grid-cols-3 divide-x divide-border rounded-xl bg-input/55 px-2 py-2">
             <SessionMetric label="Duração" value={durationLabel} />
             <SessionMetric label="Séries" value={completedSets} />
             <SessionMetric label="Volume" value={sessionVolume} />
-            <SessionMetric label="XP" value={sessionPoints} accent />
+
           </section>
 
           <WorkoutHighlights prs={Number(sessionPrs) || 0} streak={numericStreak || 0} bossEncounter={bossEncounter} />
 
+          <details className="mx-auto mt-5 max-w-[420px]">
+            <summary className="cursor-pointer py-3 text-center font-bold text-primary">Ver card e adicionar foto</summary>
           <section aria-label="Prévia do Share Card" className="mt-4">
             <div className="relative mx-auto aspect-[9/16] w-full max-w-[330px] overflow-hidden rounded-2xl border border-primary/40 bg-black shadow-[0_18px_50px_rgba(0,0,0,0.4)]">
               {isGenerating && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/65"><Loader2 className="animate-spin text-primary" /><span className="text-xs font-bold text-white/70">Atualizando card</span></div>}
@@ -266,6 +269,7 @@ const WorkoutComplete = ({
             </div>
           </section>
 
+          </details>
           <div className={`mx-auto mt-4 flex max-w-[420px] items-center justify-center gap-2 text-xs ${savedInCloud ? 'text-muted' : 'text-warning'}`}>
             {savedInCloud ? <Cloud aria-hidden="true" size={14} className="text-success" /> : <CloudOff aria-hidden="true" size={14} />}
             <span>{savedInCloud ? 'Treino sincronizado' : 'Salvo neste dispositivo · aguardando sincronização'}</span>

@@ -7,7 +7,6 @@ import {
   ChevronUp,
   Circle,
   CircleHelp,
-  Copy,
   RefreshCcw,
   Settings2,
   SkipForward,
@@ -31,7 +30,7 @@ import {
   LOAD_MODES,
 } from '../../utils/loadModel';
 import { getMaxCompletedLoad } from '../../utils/progressionUtils';
-import { getExercisePerformance } from '../../utils/performanceModel';
+import { getExercisePerformance, suggestSet } from '../../utils/performanceModel';
 import {
   getAlternativeName,
   getEffectiveExercise,
@@ -54,7 +53,7 @@ const Field = ({ label, value, onChange, inputMode = 'decimal', placeholder }) =
         aria-label={label}
         aria-invalid={invalid}
         placeholder={placeholder}
-        value={value || ''}
+        value={value ?? ''}
         onChange={onChange}
         className={`exercise-input h-12 w-full rounded-xl border bg-input px-2 text-center font-mono text-base font-bold text-main outline-none transition focus-visible:ring-2 focus-visible:ring-primary/70 ${
           invalid ? 'border-danger' : 'border-border focus:border-primary'
@@ -110,19 +109,7 @@ const ExerciseCard = ({
   const volume = calculateCompletedVolume(activeSets, effectiveExercise);
   const hasRecordedSets = hasRecordedExerciseData(exerciseProgress);
 
-  const usePreviousValues = () => {
-    const previousSets = (lastExercise?.sets || []).filter((set) => set.completed === true);
-    if (previousSets.length === 0) return;
-    Array.from({ length: expectedSets }).forEach((_, setIndex) => {
-      const previous = previousSets[setIndex] || previousSets[previousSets.length - 1];
-      if (!previous) return;
-      ['weight', 'reps', 'duration', 'distance', 'rpe'].forEach((field) => {
-        if (previous[field] !== undefined && previous[field] !== '') {
-          updateSetData(id, setIndex, field, previous[field]);
-        }
-      });
-    });
-  };
+  const previousSets = lastExercise?.sets || [];
 
   const applySwap = (scope) => {
     if (!swapChoice || swapChoice === displayName) {
@@ -159,13 +146,13 @@ const ExerciseCard = ({
 
   const renderFields = (set, setIndex) => {
     if (mode === 'duration') {
-      return <Field label={`Tempo da série ${setIndex + 1}, em segundos`} placeholder="SEG" value={set.duration} onChange={(event) => updateSetData(id, setIndex, 'duration', event.target.value)} />;
+      return <Field label={`Tempo da série ${setIndex + 1}, em segundos`} placeholder="SEG" value={set.duration} onChange={(event) => updateSetData(id, setIndex, 'duration', event.target.value, set)} />;
     }
     if (mode === 'distance') {
-      return <Field label={`Distância da série ${setIndex + 1}, em quilômetros`} placeholder="KM" value={set.distance} onChange={(event) => updateSetData(id, setIndex, 'distance', event.target.value)} />;
+      return <Field label={`Distância da série ${setIndex + 1}, em quilômetros`} placeholder="KM" value={set.distance} onChange={(event) => updateSetData(id, setIndex, 'distance', event.target.value, set)} />;
     }
     if (mode === 'bodyweight' || mode === 'reps') {
-      return <Field label={`Repetições da série ${setIndex + 1}`} placeholder="REPS" inputMode="numeric" value={set.reps} onChange={(event) => updateSetData(id, setIndex, 'reps', event.target.value)} />;
+      return <Field label={`Repetições da série ${setIndex + 1}`} placeholder="REPS" inputMode="numeric" value={set.reps} onChange={(event) => updateSetData(id, setIndex, 'reps', event.target.value, set)} />;
     }
     const loadPlaceholder = loadMode === LOAD_MODES.perSide
       ? 'LADO'
@@ -176,14 +163,14 @@ const ExerciseCard = ({
           : 'KG';
     return (
       <>
-        <Field label={`${loadModeOption.label} da série ${setIndex + 1}, em quilos`} placeholder={loadPlaceholder} value={set.weight} onChange={(event) => updateSetData(id, setIndex, 'weight', event.target.value)} />
-        <Field label={`Repetições da série ${setIndex + 1}`} placeholder="REPS" inputMode="numeric" value={set.reps} onChange={(event) => updateSetData(id, setIndex, 'reps', event.target.value)} />
+        <Field label={`${loadModeOption.label} da série ${setIndex + 1}, em quilos`} placeholder={loadPlaceholder} value={set.weight} onChange={(event) => updateSetData(id, setIndex, 'weight', event.target.value, set)} />
+        <Field label={`Repetições da série ${setIndex + 1}`} placeholder="REPS" inputMode="numeric" value={set.reps} onChange={(event) => updateSetData(id, setIndex, 'reps', event.target.value, set)} />
       </>
     );
   };
 
   return (
-    <article className={`exercise-card rounded-2xl border bg-card transition ${isDone ? 'exercise-card--complete border-success/50' : isCurrent ? 'exercise-card--current border-primary/60 shadow-[0_0_20px_rgba(var(--primary),0.12)]' : 'border-border'}`}>
+    <article id={`exercise-${id}`} className={`scroll-mt-20 exercise-card rounded-2xl border bg-card transition ${isDone ? 'exercise-card--complete border-success/50' : isCurrent ? 'exercise-card--current border-border' : 'border-border'}`}>
       <button
         type="button"
         onClick={onToggle}
@@ -194,7 +181,7 @@ const ExerciseCard = ({
           <div className="flex items-center gap-2">
             <span className="exercise-index inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-lg border border-border px-1 font-mono text-xs font-semibold">{String(index + 1).padStart(2, '0')}</span>
             {isDone && <Check size={18} className="shrink-0 text-success" aria-hidden="true" />}
-            <h3 className="truncate text-base font-bold text-main">{displayName}</h3>
+            <h3 className="break-words text-lg font-bold text-main">{displayName}</h3>
             {currentLoadPr && (
               <span className="exercise-pr-badge inline-flex items-center gap-1 rounded-md border border-gold/50 bg-gold/10 px-2 py-1 text-xs font-semibold text-gold">
                 <Trophy size={12} /> PR de carga
@@ -224,15 +211,60 @@ const ExerciseCard = ({
               >
                 <CircleHelp size={14} /> Como fazer
               </button>
-              {lastExercise && (
-                <button type="button" onClick={usePreviousValues} className="touch-target inline-flex items-center gap-2 rounded-xl border border-border px-3 text-xs font-semibold text-primary hover:bg-primary/10">
-                  <Copy size={15} /> Usar anteriores
-                </button>
-              )}
             </div>
           </div>
 
           {ex.note && <p className="rounded-xl bg-input px-3 py-2 text-sm leading-relaxed text-muted">{ex.note}</p>}
+
+          {previousSets.some((set) => set.completed) && <p className="text-xs text-muted">Sugestões do último treino · confirme ou edite</p>}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 px-2 text-center text-xs font-semibold text-muted">
+              <span className="w-6">Série</span>
+              {['strength', 'assisted'].includes(mode) && <span className="flex-1">{loadModeOption.shortLabel}</span>}
+              <span className="flex-1">{mode === 'duration' ? 'Segundos' : mode === 'distance' ? 'Km' : 'Reps'}</span>
+              <span className="w-12">Feita</span>
+            </div>
+            {Array.from({ length: expectedSets }).map((_, setIndex) => {
+              const stored = exerciseProgress.sets?.[setIndex] || {};
+              const previous = previousSets[setIndex];
+              const set = suggestSet(stored, previous && {
+                ...previous, barWeight: previous.barWeight ?? lastExercise.barWeight,
+              }, effectiveExercise);
+              const rpe = parseDecimalInput(set.rpe);
+              const valid = set.completed || isSetValid(set);
+              const rpeLabel = rpe === null ? null : rpe >= 10 ? 'máximo' : rpe >= 9 ? 'muito alto' : rpe >= 8 ? 'alto' : rpe >= 7 ? 'moderado' : 'leve';
+              return (
+                <div key={setIndex} className={`exercise-set-row rounded-xl border p-2 ${set.completed ? 'is-complete border-success/40 bg-success/5' : set !== stored ? 'border-transparent opacity-80' : 'border-transparent'}`}>
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 shrink-0 text-center font-mono text-sm font-semibold text-muted">{setIndex + 1}</span>
+                    <div className="flex min-w-0 flex-1 gap-2">{renderFields(set, setIndex)}</div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!valid) {
+                          setValidationSet(setIndex);
+                          return;
+                        }
+                        setValidationSet(null);
+                        toggleSetComplete(id, setIndex, ex.restSeconds ?? 90, set);
+                      }}
+                      aria-label={set.completed ? `Reabrir série ${setIndex + 1}` : `Concluir série ${setIndex + 1}`}
+                      className={`touch-target flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition active:scale-95 ${set.completed ? 'border-success bg-success text-on-success' : 'border-primary/50 text-primary hover:bg-primary/10'}`}
+                    >
+                      {set.completed ? <Check size={24} /> : <Circle size={22} />}
+                    </button>
+                  </div>
+                  {validationSet === setIndex && !valid && <p role="alert" className="mt-2 pl-8 text-xs font-bold text-danger">Preencha valores válidos antes de concluir a série.</p>}
+                  {showAdvanced && (
+                    <div className="mt-2 flex items-center gap-2 pl-8">
+                      <Field label={`RPE da série ${setIndex + 1}`} placeholder="RPE" inputMode="decimal" value={set.rpe} onChange={(event) => updateSetData(id, setIndex, 'rpe', event.target.value, set)} />
+                      <span className="min-w-20 text-xs text-muted">{rpeLabel ? `RPE ${rpe} — ${rpeLabel}` : 'Opcional'}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
 
           <div className="flex items-center justify-between gap-3">
             <label className="flex items-center gap-2 text-xs font-medium text-muted">
@@ -257,45 +289,6 @@ const ExerciseCard = ({
             <button type="button" onClick={() => setShowAdvanced((value) => !value)} className="touch-target inline-flex items-center gap-2 rounded-xl border border-border px-3 text-xs font-semibold text-muted hover:text-primary">
               <Settings2 size={16} /> {showAdvanced ? 'Ocultar detalhes' : 'RPE e opções'}
             </button>
-          </div>
-
-          <div className="space-y-2">
-            {Array.from({ length: expectedSets }).map((_, setIndex) => {
-              const set = exerciseProgress.sets?.[setIndex] || {};
-              const rpe = parseDecimalInput(set.rpe);
-              const valid = set.completed || isSetValid(set);
-              const rpeLabel = rpe === null ? null : rpe >= 10 ? 'máximo' : rpe >= 9 ? 'muito alto' : rpe >= 8 ? 'alto' : rpe >= 7 ? 'moderado' : 'leve';
-              return (
-                <div key={setIndex} className={`exercise-set-row rounded-xl border p-2 ${set.completed ? 'is-complete border-success/40 bg-success/5' : 'border-border bg-input/30'}`}>
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 shrink-0 text-center font-mono text-sm font-semibold text-muted">{setIndex + 1}</span>
-                    <div className="flex min-w-0 flex-1 gap-2">{renderFields(set, setIndex)}</div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!valid) {
-                          setValidationSet(setIndex);
-                          return;
-                        }
-                        setValidationSet(null);
-                        toggleSetComplete(id, setIndex, ex.restSeconds ?? 90);
-                      }}
-                      aria-label={set.completed ? `Reabrir série ${setIndex + 1}` : `Concluir série ${setIndex + 1}`}
-                      className={`touch-target flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 transition active:scale-95 ${set.completed ? 'border-success bg-success text-on-success' : 'border-primary/50 text-primary hover:bg-primary/10'}`}
-                    >
-                      {set.completed ? <Check size={24} /> : <Circle size={22} />}
-                    </button>
-                  </div>
-                  {validationSet === setIndex && !valid && <p role="alert" className="mt-2 pl-8 text-xs font-bold text-danger">Preencha valores válidos antes de concluir a série.</p>}
-                  {showAdvanced && (
-                    <div className="mt-2 flex items-center gap-2 pl-8">
-                      <Field label={`RPE da série ${setIndex + 1}`} placeholder="RPE" inputMode="decimal" value={set.rpe} onChange={(event) => updateSetData(id, setIndex, 'rpe', event.target.value)} />
-                      <span className="min-w-20 text-xs text-muted">{rpeLabel ? `RPE ${rpe} — ${rpeLabel}` : 'Opcional'}</span>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
           </div>
 
           {showAdvanced && (

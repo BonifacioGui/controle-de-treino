@@ -2,7 +2,7 @@ import {
   formatEnteredLoad,
   getCanonicalLoad,
   getSetLoadMode,
-  inferEquipmentLoadMode,
+  getPerformanceLoadMode,
   isCanonicalLoadMode,
   LOAD_MODES,
 } from './loadModel';
@@ -10,11 +10,6 @@ import { parseDecimalInput, parsePositiveInteger } from './numberUtils';
 import { isSameExercise } from './workoutUtils';
 
 const formatNumber = (value) => (parseDecimalInput(value) ?? 0).toLocaleString('pt-BR');
-
-const getPerformanceLoadMode = (set = {}, exercise = {}) => {
-  if (set.loadMode || exercise.loadMode || exercise.mode) return getSetLoadMode(set, exercise);
-  return inferEquipmentLoadMode(exercise) || getSetLoadMode(set, exercise);
-};
 
 const withPerformanceLoadMode = (exercise, mode) => (
   exercise.loadMode || exercise.mode ? exercise : { ...exercise, loadMode: mode }
@@ -131,7 +126,10 @@ export const getBestCompletedSet = (exercise = {}) => {
 };
 
 export const getBestPerformanceRecord = (exercises = [], requiredMode = null) => exercises
-  .map((exercise) => getBestCompletedSet(exercise))
+  .map((exercise) => getBestCompletedSet(requiredMode ? {
+    ...exercise,
+    sets: (exercise.sets || []).filter((set) => getPerformanceLoadMode(set, exercise) === requiredMode),
+  } : exercise))
   .filter((record) => record && (!requiredMode || record.mode === requiredMode))
   .sort(comparePerformanceRecords)[0] || null;
 
@@ -142,11 +140,12 @@ export const getExercisePerformance = (history = [], exerciseName, plannedExerci
       ...exercise,
       dateKey: session.dateKey,
     })))
-    .filter((exercise) => {
-      if (!isSameExercise(exerciseName, exercise.name)) return false;
-      const bestSet = getBestCompletedSet(exercise);
-      return !bestSet || bestSet.mode === requiredMode;
-    })
+    .filter((exercise) => !exercise.skipped && isSameExercise(exerciseName, exercise.name))
+    .map((exercise) => ({
+      ...exercise,
+      sets: (exercise.sets || []).filter((set) => getPerformanceLoadMode(set, exercise) === requiredMode),
+    }))
+    .filter((exercise) => exercise.sets.length > 0)
     .sort((left, right) => String(right.dateKey || '').localeCompare(String(left.dateKey || '')));
   const lastExercise = exercises.find((exercise) => getBestCompletedSet(exercise)) || null;
   const lastSets = (lastExercise?.sets || [])
@@ -171,4 +170,18 @@ export const getExercisePerformance = (history = [], exerciseName, plannedExerci
     prRecord,
     pr: formatLoadPr(prRecord),
   };
+};
+
+// Suggestions stay out of progress and volume until the user edits or confirms a row.
+export const suggestSet = (stored = {}, previous, exercise) => {
+  const fields = ['weight', 'reps', 'distance', 'duration'];
+  if (!previous?.completed || stored.completed || stored.rpe ||
+      fields.some((key) => (stored[key] ?? '') !== '')) return stored;
+  const mode = getSetLoadMode({}, exercise);
+  if (mode === LOAD_MODES.perSide &&
+      Number(previous.barWeight ?? 20) !== Number(exercise.barWeight ?? 20)) return stored;
+  const keys = mode === LOAD_MODES.duration ? ['duration']
+    : mode === LOAD_MODES.distance ? ['distance']
+      : [LOAD_MODES.bodyweight, LOAD_MODES.repsOnly].includes(mode) ? ['reps'] : ['weight', 'reps'];
+  return { ...stored, ...Object.fromEntries(keys.map((key) => [key, previous[key] ?? ''])) };
 };

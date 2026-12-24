@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Timer } from 'lucide-react';
 import { getRestSecondsRemaining } from '../../utils/restTimerModel';
 
 const RestTimer = ({ endTime, onAdjust, onSkip }) => {
@@ -16,24 +15,16 @@ const RestTimer = ({ endTime, onAdjust, onSkip }) => {
   }, [endTime]);
 
   return (
-    <aside aria-live="polite" aria-label="Temporizador de descanso" className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-3 right-3 z-[9999] mx-auto max-w-md animate-in slide-in-from-bottom-5">
-      <div className="rest-timer-card rounded-2xl border border-secondary/60 bg-card/95 p-3 backdrop-blur-md">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary/10 text-secondary"><Timer size={22} /></span>
-            <div>
-              <p className="text-xs font-bold text-muted">Descanso</p>
-              <p className="font-mono text-3xl font-bold text-main">{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p>
-            </div>
-          </div>
-          <button type="button" onClick={onSkip} className="touch-target rounded-xl border border-border px-4 text-sm font-semibold text-main">Pular</button>
+    <aside aria-label="Temporizador de descanso" className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-2 right-2 z-50 mx-auto max-w-md rounded-2xl border border-border bg-card p-2 shadow-xl">
+      <div className="flex items-center justify-between gap-1">
+        <div className="pl-1">
+          <p className="text-xs font-bold text-muted">Descanso</p>
+          <p role="timer" className="font-mono text-xl font-bold text-primary">{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p>
         </div>
-        <div className="mt-3 grid grid-cols-4 gap-2">
-          <button type="button" onClick={() => onAdjust(-30)} className="touch-target rounded-xl bg-input text-sm font-bold text-main">−30 s</button>
-          <button type="button" onClick={() => onAdjust(-15)} className="touch-target rounded-xl bg-input text-sm font-bold text-main">−15 s</button>
-          <button type="button" onClick={() => onAdjust(15)} className="touch-target rounded-xl bg-input text-sm font-bold text-main">+15 s</button>
-          <button type="button" onClick={() => onAdjust(30)} className="touch-target rounded-xl bg-input text-sm font-bold text-main">+30 s</button>
-        </div>
+        {[-15, 15].map((seconds) => (
+          <button key={seconds} type="button" onClick={() => onAdjust(seconds)} className="touch-target rounded-xl bg-input px-2 text-sm font-bold text-main">{seconds > 0 ? '+' : '−'}15 s</button>
+        ))}
+        <button type="button" onClick={onSkip} className="touch-target px-2 text-sm font-bold text-primary">Pular</button>
       </div>
     </aside>
   );

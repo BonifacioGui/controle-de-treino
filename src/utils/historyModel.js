@@ -1,7 +1,7 @@
 import { formatLocalDate, normalizeLocalDateKey } from './dateUtils';
 import { parseDecimalInput, parsePositiveInteger } from './numberUtils';
 import { calculateSessionXp } from './xpModel';
-import { getSetLoadMode, inferLegacyLoadMode, LOAD_MODES, normalizeLoadMode } from './loadModel';
+import { getPerformanceLoadMode, getSetLoadMode, inferLegacyLoadMode, LOAD_MODES, normalizeLoadMode } from './loadModel';
 import { normalizeOverloadStatus } from './overloadModel';
 
 const makeLocalId = () => globalThis.crypto?.randomUUID?.()
@@ -43,7 +43,7 @@ const inferHistoricalExerciseLoadMode = (exercise = {}) => {
     set?.loadMode || (set?.weight !== undefined && set?.weight !== null && set?.weight !== '')
   ));
   return representativeSet
-    ? getSetLoadMode(representativeSet, { ...exercise, loadMode: undefined, mode: undefined })
+    ? getPerformanceLoadMode(representativeSet, exercise)
     : inferLegacyLoadMode(exercise);
 };
 
@@ -61,7 +61,7 @@ export const normalizeHistoryEntry = (entry = {}) => {
           sets: Array.isArray(exercise?.sets)
             ? exercise.sets.map((set) => ({
                 ...normalizeHistoricalWorkoutSet(set, { ...exercise, loadMode }),
-                loadMode: set?.loadMode || loadMode,
+                loadMode: set?.loadMode ? normalizeLoadMode(set.loadMode) : loadMode,
               }))
             : [],
           skipped: exercise?.skipped === true,

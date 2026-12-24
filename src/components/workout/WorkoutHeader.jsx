@@ -44,7 +44,7 @@ const WorkoutHeader = ({
   return (
     <section className="relative z-10 overflow-hidden rounded-2xl border border-border bg-card p-2 shadow-sm">
       <div className="relative z-10 space-y-2">
-        <button
+        {!sessionActive && <button
           type="button"
           onClick={() => setIsCalendarOpen(true)}
           disabled={sessionActive}
@@ -60,7 +60,7 @@ const WorkoutHeader = ({
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-input text-primary">
             <Calendar size={18} />
           </span>
-        </button>
+        </button>}
 
         {sessionActive && !isTutorialDay && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-input p-3">
