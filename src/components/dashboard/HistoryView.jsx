@@ -160,6 +160,11 @@ const SessionCard = ({ session, onDelete, onCardAction, onReopen }) => {
             <button type="button" onClick={() => onReopen(entryId)} className="touch-target inline-flex items-center gap-2 rounded-xl border border-primary/50 px-3 text-xs font-black text-primary"><Pencil size={16} /> Corrigir treino</button>
             <button type="button" onClick={() => onDelete(entryId)} aria-label="Excluir sessão" className="touch-target flex items-center justify-center rounded-xl border border-danger/40 px-3 text-danger"><Trash2 size={17} /></button>
           </div>
+          {session.reportSnapshot?.records?.map(record => (
+            <p key={`${record.name}-${record.mode}`} className="mx-3 mb-2 text-xs font-semibold text-gold">
+              PR · {record.name} · {record.types.join(', ')}
+            </p>
+          ))}
           {session.note ? <p className="mx-3 mb-3 rounded-xl bg-warning/5 p-3 text-sm text-muted">{session.note}</p> : null}
           <div className="border-t border-border">
             {session.exercises.map((exercise, exerciseIndex) => (

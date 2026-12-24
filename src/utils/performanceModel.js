@@ -140,7 +140,11 @@ export const getExercisePerformance = (history = [], exerciseName, plannedExerci
       ...exercise,
       dateKey: session.dateKey,
     })))
-    .filter((exercise) => !exercise.skipped && isSameExercise(exerciseName, exercise.name))
+    .filter((exercise) => !exercise.skipped && (
+      plannedExercise.exerciseId && exercise.exerciseId
+        ? plannedExercise.exerciseId === exercise.exerciseId
+        : isSameExercise(exerciseName, exercise.name)
+    ))
     .map((exercise) => ({
       ...exercise,
       sets: (exercise.sets || []).filter((set) => getPerformanceLoadMode(set, exercise) === requiredMode),

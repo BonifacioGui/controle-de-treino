@@ -75,7 +75,9 @@ const BossSection = ({ encounter, theme = 'dark', experienceMode = 'balanced', u
       {showIntro && (
         <div className="relative z-20 flex items-start gap-3 border-b border-primary/30 bg-primary/10 px-3 py-3 text-xs leading-relaxed text-muted sm:px-4">
           <ShieldCheck className="mt-0.5 shrink-0 text-primary" size={17} />
-          <p className="flex-1"><strong className="text-main">Como funciona:</strong> séries confirmadas causam dano pelo volume real. Novo recorde de carga gera CRITICAL HIT (+20%); mais repetições na mesma carga gera POWER HIT (+10%).</p>
+          <p className="flex-1"><strong className="text-main">Como funciona:</strong> {encounter.metricType === 'relative_v3'
+            ? 'O dano considera séries realizadas, desempenho em relação ao seu histórico e recordes.'
+            : 'Séries confirmadas causam dano pelo volume real. Novo recorde de carga gera CRITICAL HIT (+20%); mais repetições na mesma carga gera POWER HIT (+10%).'}</p>
           <button type="button" onClick={dismissIntro} aria-label="Entendi, fechar explicação" className="touch-target -m-2 flex items-center justify-center text-muted hover:text-main"><X size={18} /></button>
         </div>
       )}

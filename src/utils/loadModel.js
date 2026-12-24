@@ -1,4 +1,4 @@
-import { parseDecimalInput } from './numberUtils';
+import { parseDecimalInput, parseNonNegativeDecimal, parsePositiveInteger } from './numberUtils';
 
 export const LOAD_MODES = Object.freeze({
   total: 'total',
@@ -93,7 +93,7 @@ export const getCanonicalLoad = (set = {}, exercise = {}) => {
 
 export const calculateSetCanonicalVolume = (set = {}, exercise = {}) => {
   const load = getCanonicalLoad(set, exercise);
-  const reps = parseDecimalInput(set.reps);
+  const reps = parsePositiveInteger(set.reps);
   if (load === null || reps === null || reps < 0) return 0;
   return load * reps;
 };
@@ -120,3 +120,13 @@ export const getPerformanceLoadMode = (set = {}, exercise = {}) => {
   if (set.loadMode || exercise.loadMode || exercise.mode) return getSetLoadMode(set, exercise);
   return inferEquipmentLoadMode(exercise) || getSetLoadMode(set, exercise);
 };
+
+export function isValidSet(set, exercise) {
+  const mode = getSetLoadMode(set, exercise);
+  if (mode === LOAD_MODES.duration) return parseDecimalInput(set.duration) > 0;
+  if (mode === LOAD_MODES.distance) return parseDecimalInput(set.distance) > 0;
+  if (!parsePositiveInteger(set.reps)) return false;
+  if ([LOAD_MODES.repsOnly, LOAD_MODES.bodyweight].includes(mode)) return true;
+  if (parseNonNegativeDecimal(set.weight) === null) return false;
+  return mode !== LOAD_MODES.perSide || parseNonNegativeDecimal(set.barWeight ?? exercise?.barWeight ?? 20) !== null;
+}

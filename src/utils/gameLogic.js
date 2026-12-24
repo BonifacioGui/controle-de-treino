@@ -1,59 +1,17 @@
-import { daysBetweenLocalDates, getLocalDateKey } from './dateUtils';
-import { calculateSetCanonicalVolume } from './loadModel';
+import { calculateSessionXp } from './xpModel';
+import { calculateStreak } from './streak';
+export { calculateStreak };
+import { daysBetweenLocalDates } from './dateUtils';
+import { calculateSessionVolume } from './volume';
+export { calculateSessionVolume };
 
 // ============================================================================
 // --- FUNÇÕES DE CÁLCULO E LÓGICA CORE ---
 // ============================================================================
 
-export const calculateSessionVolume = (session) => {
-    if (!session.exercises) return 0;
-    return session.exercises.reduce((acc, ex) => {
-       if (!ex.sets) return acc;
-       return acc + ex.sets.reduce((sAcc, s) => {
-         if (!s.completed) return sAcc;
-         return sAcc + calculateSetCanonicalVolume(s, ex);
-       }, 0);
-    }, 0);
-};
-
 export const calculateTotalXP = (history) => {
   if (!history || !Array.isArray(history)) return 0;
-  return history.reduce((total, session) => total + calculateSessionVolume(session), 0);
-};
-
-// --- LÓGICA DE STREAK (OFENSIVA BIOLÓGICA) ---
-// O usuário pode descansar até 2 dias seguidos sem perder a ofensiva.
-export const calculateStreak = (history) => {
-  if (!history || history.length === 0) return 0;
-
-  const sortedHistory = [...history].filter((entry) => entry.dateKey)
-    .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
-  if (sortedHistory.length === 0) return 0;
-
-  let streak = 0;
-  const diasDesdeUltimo = daysBetweenLocalDates(sortedHistory[0].dateKey, getLocalDateKey());
-
-  // Se faz mais de 2 dias de descanso (3 dias completos ou mais sem treinar), perdeu o streak
-  if (diasDesdeUltimo > 2) {
-    return 0; 
-  }
-
-  streak = 1; // Já conta o último treino válido
-
-  // Navega para trás no tempo para somar os dias
-  for (let i = 0; i < sortedHistory.length - 1; i++) {
-    const diferencaDias = daysBetweenLocalDates(sortedHistory[i + 1].dateKey, sortedHistory[i].dateKey);
-
-    if (diferencaDias === 0) {
-       continue; 
-    } else if (diferencaDias <= 3) { 
-       streak++;
-    } else {
-       break; 
-    }
-  }
-
-  return streak;
+  return history.reduce((total, session) => total + calculateSessionXp(session), 0);
 };
 
 // ============================================================================

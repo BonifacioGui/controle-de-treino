@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, Trash2, Settings, Save, Search, X, Dumbbell, CheckSquare, Square, AlertTriangle, Cpu } from 'lucide-react';
 import { inferLegacyLoadMode, LOAD_MODE_OPTIONS, LOAD_MODES } from '../../utils/loadModel';
-import { ALL_EXERCISES, EXERCISE_CATALOG } from '../../data/exerciseCatalog';
+import { filterExerciseCatalog, ALL_EXERCISES, EXERCISE_CATALOG } from '../../data/exerciseCatalog';
 import PlanRecoveryPreview from './PlanRecoveryPreview';
 
 const ManageView = ({ 
@@ -40,7 +40,7 @@ const ManageView = ({
 
   const getFilteredExercises = () => {
     if (!searchQuery) return EXERCISE_CATALOG[activeTab];
-    return ALL_EXERCISES.filter(ex => ex.toLowerCase().includes(searchQuery.toLowerCase()));
+    return filterExerciseCatalog(searchQuery);
   };
 
   const openAddDayModal = () => {

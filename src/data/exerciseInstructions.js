@@ -1,4 +1,4 @@
-import { ALL_EXERCISES, EXERCISE_CATALOG, normalizeExerciseSearch } from './exerciseCatalog';
+import { catalogItem, ALL_EXERCISES, EXERCISE_CATALOG, normalizeExerciseSearch } from './exerciseCatalog';
 
 const makeGuide = ({ position, execution, breathing, errors, muscles, cues }) => Object.freeze({
   position,
@@ -444,7 +444,7 @@ export const EXERCISE_INSTRUCTIONS = Object.freeze(Object.fromEntries(
     exerciseName,
     category: getCatalogCategory(exerciseName),
     source: 'catalog',
-    ...getLibraryGuide(CATALOG_GUIDE_KEYS[exerciseName]),
+    ...getLibraryGuide(catalogItem(exerciseName)?.guide || CATALOG_GUIDE_KEYS[exerciseName]),
   })]),
 ));
 

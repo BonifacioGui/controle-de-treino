@@ -418,6 +418,7 @@ const WorkoutApp = () => {
           {state.view === 'workout' && state.activeWorkout && (
             <WorkoutView
               {...state}
+              history={state.referenceHistory}
               theme={theme}
               experienceMode={experienceMode}
               actions={actions}
@@ -501,7 +502,7 @@ const WorkoutApp = () => {
             sessionVolume={`${Math.round(currentPendingReport.volume || 0).toLocaleString('pt-BR')} kg`}
             sessionPoints={`+${currentPendingReport.earnedXp ?? currentPendingReport.xp ?? 0} XP`}
             sessionPrs={currentPendingReport.prsBroken || 0}
-            recordNames={currentPendingReport.recordNames}
+            recordNames={currentPendingReport.records?.map(record => `${record.name} (${record.types.join(', ')})`) ?? currentPendingReport.recordNames}
             completedSets={currentPendingReport.completedSets || 0}
             partial={currentPendingReport.partial === true}
             syncStatus={currentPendingReport.syncStatus}

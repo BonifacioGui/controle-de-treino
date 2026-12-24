@@ -1,4 +1,4 @@
-import { calculateSessionVolume } from './gameLogic';
+import { calculateSessionVolume } from './volume';
 import { parseDecimalInput } from './numberUtils';
 import { isOverloadStatus } from './overloadModel';
 

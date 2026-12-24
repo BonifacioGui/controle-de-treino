@@ -17,7 +17,7 @@ describe('conclusão de treino', () => {
 
   it('não conclui exercício ou sessão pelo check geral legado', () => {
     const progress = {
-      '2026-08-20-A-0': { done: true, sets: [{ completed: true }, { completed: false }, { completed: false }] },
+      '2026-08-20-A-0': { done: true, sets: [{ completed: true, weight: 20, reps: 8 }, { completed: false }, { completed: false }] },
     };
     expect(isExerciseCompleted(workout.exercises[0], progress['2026-08-20-A-0'])).toBe(false);
     expect(getSessionCompletion(workout, progress, '2026-08-20', 'A')).toMatchObject({
@@ -173,7 +173,7 @@ describe('conclusão de treino', () => {
     expect(next).not.toBe(snapshot);
     expect(snapshot.exercises).toHaveLength(2);
     expect(next.exercises.map((exercise) => exercise.name)).toEqual(['Supino', 'Remada', 'Face Pull']);
-    expect(next.exercises[2]).toMatchObject({ sets: '3x10', loadMode: 'total' });
+    expect(next.exercises[2]).toMatchObject({ sets: '3x10', loadMode: 'machine' });
     expect(buildSessionExercises(next, progress, '2026-09-29', 'A').slice(0, 2)).toMatchObject([
       { name: 'Supino', sets: [{ weight: '40', reps: '10', completed: true }] },
       { name: 'Remada', sets: [{ weight: '50', reps: '8', completed: true }] },

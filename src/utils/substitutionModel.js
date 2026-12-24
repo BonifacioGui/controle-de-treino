@@ -1,3 +1,4 @@
+import { catalogItem } from '../data/exerciseCatalog';
 import { isSameExercise } from './workoutUtils';
 import {
   getSetLoadMode,
@@ -91,7 +92,7 @@ export const resolveSubstitutionMetadata = (exercise = {}, selection) => {
     : null;
   const loadMode = configuredMode
     ? normalizeLoadMode(configuredMode)
-    : inferEquipmentLoadMode({ name }) || getSetLoadMode({}, exercise);
+    : catalogItem(name)?.loadMode || inferEquipmentLoadMode({ name }) || getSetLoadMode({}, exercise);
   const configuredBarWeight = storedDescriptor && typeof storedDescriptor === 'object'
     ? storedDescriptor.barWeight
     : null;
@@ -116,6 +117,7 @@ export const getEffectiveExercise = (exercise = {}, exerciseProgress = {}) => {
   return {
     ...exercise,
     name: exerciseProgress.swappedName,
+    exerciseId: catalogItem(exerciseProgress.swappedName)?.id,
     loadMode,
     barWeight,
   };

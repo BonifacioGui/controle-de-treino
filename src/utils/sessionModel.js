@@ -1,6 +1,8 @@
+import { catalogItem } from '../data/exerciseCatalog';
 import { parsePositiveInteger } from './numberUtils';
 import {
   calculateSetCanonicalVolume,
+  isValidSet,
   getSetLoadMode,
   LOAD_MODES,
 } from './loadModel';
@@ -33,10 +35,11 @@ export const createSessionExercise = (exercise) => {
   return {
     ...source,
     name,
+    exerciseId: source.exerciseId || catalogItem(name)?.id,
     sets: source.sets || '3x10',
     note: source.note || '',
     alternatives: Array.isArray(source.alternatives) ? [...source.alternatives] : [],
-    loadMode: getSetLoadMode({}, { ...source, name, sets: source.sets || '3x10' }),
+    loadMode: source.loadMode || source.mode || catalogItem(name)?.loadMode || getSetLoadMode({}, { ...source, name, sets: source.sets || '3x10' }),
   };
 };
 
@@ -85,7 +88,7 @@ export const getActiveSessionSets = (exercise = {}, exerciseProgress = {}) => {
 export const isExerciseCompleted = (exercise, exerciseProgress = {}) => {
   if (exerciseProgress.skipped === true) return true;
   const expected = getExpectedSetCount(exercise, exerciseProgress.actualSets);
-  const completed = getActiveSessionSets(exercise, exerciseProgress).filter(isSetCompleted).length;
+  const completed = getActiveSessionSets(exercise, exerciseProgress).filter(set => isSetCompleted(set) && isValidSet(set, getEffectiveExercise(exercise, exerciseProgress))).length;
   return expected > 0 && completed === expected;
 };
 
@@ -95,7 +98,7 @@ export const getSessionCompletion = (workout, progress, dateKey, workoutName) =>
     const id = `${dateKey}-${workoutName}-${index}`;
     const exerciseProgress = progress?.[id] || {};
     const expected = getExpectedSetCount(exercise, exerciseProgress.actualSets);
-    const completed = getActiveSessionSets(exercise, exerciseProgress).filter(isSetCompleted).length;
+    const completed = getActiveSessionSets(exercise, exerciseProgress).filter(set => isSetCompleted(set) && isValidSet(set, getEffectiveExercise(exercise, exerciseProgress))).length;
     const skipped = exerciseProgress.skipped === true;
     return {
       totalSets: summary.totalSets + expected,
@@ -130,6 +133,7 @@ export const buildSessionExercises = (workout, progress, dateKey, workoutName) =
     const expectedSets = getExpectedSetCount(exercise, exerciseProgress.actualSets);
     return {
       name: performedName,
+      exerciseId: effectiveExercise.exerciseId || catalogItem(performedName)?.id,
       plannedName: exercise.name,
       performedName,
       sets: getActiveSessionSets(exercise, exerciseProgress).map((set) => ({
@@ -139,7 +143,7 @@ export const buildSessionExercises = (workout, progress, dateKey, workoutName) =
           ? effectiveExercise.barWeight ?? null
           : set.barWeight ?? exercise.barWeight ?? null,
       })),
-      skipped: exerciseProgress.skipped === true,
+      skipped: exerciseProgress.skipped === true && !getActiveSessionSets(exercise, exerciseProgress).some(isSetCompleted),
       actualSets: expectedSets,
       loadMode,
       barWeight: effectiveExercise.barWeight ?? null,

@@ -1,3 +1,7 @@
+import { projectRewards } from '../utils/rewardHistory';
+import { catalogItem } from '../data/exerciseCatalog';
+import { matchesSession, previousHistory, recordedAt, validateSession } from '../utils/sessionRules';
+import { isValidSet } from '../utils/loadModel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { initialWorkoutData } from '../data/workoutData';
@@ -16,12 +20,13 @@ import {
 } from '../utils/historyModel';
 import {
   getVisibleHistory,
+  guardHistoryWrite,
   HISTORY_SYNC_STATUS,
   isPendingHistoryEntry,
   mergeCloudAndLocalHistory,
   sessionFingerprint,
 } from '../utils/historySync';
-import { getLoadPrs } from '../utils/progressionUtils';
+import { evaluatePerformance, earnedSessionXp } from '../utils/achievementRules';
 import {
   canAutoSyncPlan,
   DEFAULT_PLAN_SYNC,
@@ -67,6 +72,7 @@ import { calculateSessionXp } from '../utils/xpModel';
 import { classifyVolumeProgress, findPreviousComparableVolume } from '../utils/overloadModel';
 import {
   addAlternativeToWorkout,
+  getEffectiveExercise,
   hasRecordedExerciseData,
   resolveSubstitutionMetadata,
   updateWorkoutExerciseAlternatives,
@@ -167,7 +173,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
   const restoredSessionRef = useRef(null);
   const appendedExerciseOperationsRef = useRef(new Set());
   const isHydrated = Boolean(userId && hydratedUserId === userId && isSessionHydrated);
-  const visibleHistory = useMemo(() => getVisibleHistory(history), [history]);
+  const visibleHistory = useMemo(() => projectRewards(sortHistoryNewestFirst(getVisibleHistory(history))), [history]);
   const sessionActive = [SESSION_STATUS.active, SESSION_STATUS.paused, SESSION_STATUS.finishing]
     .includes(session.status);
   const activeWorkout = sessionActive
@@ -188,16 +194,19 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         )
       : []
   ), [activeDay, activeWorkout, progress, selectedDate, session.dateKey, session.workoutName, sessionActive]);
-  const bossHistory = useMemo(() => visibleHistory.filter((entry) => (
-    !session.editTarget
-    || (entry.id !== session.editTarget.id && entry.localId !== session.editTarget.localId)
-  )), [session.editTarget, visibleHistory]);
+  const referenceHistory = useMemo(() => previousHistory(
+    visibleHistory, sessionActive ? session.dateKey || selectedDate : selectedDate,
+    sessionActive ? session.editTarget : null,
+  ), [visibleHistory, sessionActive, session.dateKey, selectedDate, session.editTarget]);
+  const bossHistory = useMemo(() => referenceHistory.filter(
+    entry => entry.workoutName === (session.workoutName || activeDay),
+  ), [referenceHistory, session.workoutName, activeDay]);
   const activeBossEncounter = useMemo(() => updateBossEncounter(
     session.bossEncounter,
     activeSessionExercises,
-    bossHistory,
+    session.bossEncounter?.metricType === 'relative_v3' ? referenceHistory : bossHistory,
     session.workoutName || activeDay,
-  ), [activeDay, activeSessionExercises, bossHistory, session.bossEncounter, session.workoutName]);
+  ), [activeDay, activeSessionExercises, bossHistory, referenceHistory, session.bossEncounter, session.workoutName]);
 
   useEffect(() => {
     appendedExerciseOperationsRef.current.clear();
@@ -333,16 +342,17 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     if (!session.workoutFocus) patch.workoutFocus = workoutSnapshot.focus || '';
     if (!session.bossEncounter) {
       const bossEncounter = createBossEncounter({
+        relative: true,
         sessionId: upgradedSessionId,
         dateKey: session.dateKey || selectedDate,
         workoutName,
         workout: workoutSnapshot,
-        history: visibleHistory,
+        history: referenceHistory,
       });
       if (bossEncounter) patch.bossEncounter = bossEncounter;
     }
     if (Object.keys(patch).length > 0) updateSessionSnapshot(patch);
-  }, [activeDay, isHydrated, selectedDate, session.bossEncounter, session.dateKey, session.sessionId, session.workoutFocus, session.workoutName, session.workoutSnapshot, session.workoutTitle, sessionActive, updateSessionSnapshot, visibleHistory, workoutData]);
+  }, [activeDay, isHydrated, selectedDate, session.bossEncounter, session.dateKey, session.sessionId, session.workoutFocus, session.workoutName, session.workoutSnapshot, session.workoutTitle, sessionActive, updateSessionSnapshot, referenceHistory, workoutData]);
 
   const setSessionNote = useCallback((note) => {
     setSessionNoteState(note);
@@ -549,12 +559,17 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     for (const entry of pending) {
       if (entry.syncStatus === HISTORY_SYNC_STATUS.delete) {
         if (entry.id) {
-          const { error } = await supabase
+          const { error, data } = await guardHistoryWrite(supabase
             .from('workout_history')
             .delete()
             .eq('id', entry.id)
-            .eq('user_id', userId);
+            .eq('user_id', userId), entry).select('id');
           if (error) throw error;
+          if (entry.baseRevisionToken && !data?.length) {
+            const check = await supabase.from('workout_history').select('id')
+              .eq('id', entry.id).eq('user_id', userId).maybeSingle();
+            if (check.error || check.data) throw new Error('A sessão foi alterada em outro dispositivo.');
+          }
         } else {
           const { data: possibleMatches, error: queryError } = await supabase
             .from('workout_history')
@@ -567,7 +582,8 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
             .filter((candidate) => sessionFingerprint(candidate) === sessionFingerprint(entry))
             .map((candidate) => candidate.id)
             .filter(Boolean);
-          if (matchingIds.length > 0) {
+          if (matchingIds.length > 1) throw new Error('Exclusão ambígua. Confira as sessões antes de sincronizar.');
+          if (matchingIds.length === 1) {
             const { error } = await supabase
               .from('workout_history')
               .delete()
@@ -584,11 +600,11 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       let syncedEntry;
       if (entry.syncStatus === HISTORY_SYNC_STATUS.update && entry.id) {
         const { data, error } = await writeHistoryWithSchemaFallback(
-          (row) => supabase
+          (row) => guardHistoryWrite(supabase
             .from('workout_history')
             .update(row)
             .eq('id', entry.id)
-            .eq('user_id', userId)
+            .eq('user_id', userId), entry)
             .select()
             .single(),
           entry,
@@ -607,6 +623,13 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         if (queryError) throw queryError;
         const existing = normalizeHistory(possibleMatches || [])
           .find((candidate) => sessionFingerprint(candidate) === sessionFingerprint(entry));
+        if (existing && entry.sessionId && entry.localRevision > 1) {
+          setHistory(current => current.map(item => item.localId !== entry.localId ? item : {
+            ...item, id: existing.id,
+            syncStatus: item.syncStatus === HISTORY_SYNC_STATUS.delete ? item.syncStatus : HISTORY_SYNC_STATUS.update,
+          }));
+          continue;
+        }
         syncedEntry = existing;
         if (!syncedEntry) {
           const { data, error } = await writeHistoryWithSchemaFallback(
@@ -635,11 +658,12 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       setHistory((current) => current.map((item) => {
         if (item.localId !== entry.localId) return item;
         if (item.syncStatus === HISTORY_SYNC_STATUS.delete) {
-          return { ...item, id: syncedEntry.id };
+          return { ...item, id: syncedEntry.id, baseRevisionToken: syncedEntry.reportSnapshot?.revisionToken };
         }
         if (item.localRevision !== entry.localRevision) {
-          return item.id ? item : {
+          return {
             ...item,
+            baseRevisionToken: syncedEntry.reportSnapshot?.revisionToken,
             id: syncedEntry.id,
             syncStatus: HISTORY_SYNC_STATUS.update,
           };
@@ -716,11 +740,16 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       const sets = [...(exerciseProgress.sets || [])];
       while (sets.length <= index) sets.push(normalizeWorkoutSet());
       sets[index] = { ...sets[index], ...draft, [field]: value };
+      const indexInPlan = Number(id.split('-').at(-1));
+      const exercise = activeWorkout?.exercises?.[indexInPlan];
+      if (sets[index].completed && exercise && !isValidSet(sets[index], getEffectiveExercise(exercise, exerciseProgress))) {
+        sets[index] = { ...sets[index], completed: false, finishedAt: null };
+      }
       const next = { ...currentProgress, [id]: { ...exerciseProgress, sets } };
       progressRef.current = next;
       return next;
     });
-  }, []);
+  }, [activeWorkout]);
 
   const closeRestTimer = useCallback(() => {
     cancelPendingRestHaptic();
@@ -767,11 +796,12 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     const sessionId = createSessionId();
     const sessionProgress = getSessionProgress(progressRef.current, selectedDate, activeDay);
     const bossEncounter = createBossEncounter({
+      relative: true,
       sessionId,
       dateKey: selectedDate,
       workoutName: activeDay,
       workout,
-      history: visibleHistory,
+      history: referenceHistory,
     });
     startSession({
       sessionId,
@@ -782,7 +812,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       bossEncounter,
     });
     setSessionNoteState('');
-  }, [activeDay, selectedDate, startSession, visibleHistory, workoutData]);
+  }, [activeDay, selectedDate, startSession, referenceHistory, workoutData]);
 
   const evaluateQuests = useCallback((sessionData, dateKey) => {
     if (!isSameLocalDay(dateKey, getLocalDateKey())) return { bonusXp: 0, newlyCompleted: [] };
@@ -814,14 +844,13 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     if (!workout) throw new Error('O treino selecionado não existe mais no plano.');
     const sessionDateKey = session.dateKey || selectedDate;
     const completion = getSessionCompletion(workout, progress, sessionDateKey, safeDay);
-    if (completion.completedSets === 0 && completion.skippedExercises === 0) {
+    if (completion.completedSets === 0) {
       throw new Error('Conclua ao menos uma série antes de finalizar o treino.');
     }
     if (completion.incompleteSets > 0 && !allowPartial) {
       return { requiresConfirmation: true, completion };
     }
 
-    markFinishing();
     const exercises = buildSessionExercises(workout, progress, sessionDateKey, safeDay)
       .map((exercise) => ({
         ...exercise,
@@ -833,24 +862,27 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     );
     const durationSeconds = Math.max(1, workoutTimer.elapsed);
     const editTarget = session.editTarget;
-    const historyForMetrics = visibleHistory.filter((entry) => (
-      !editTarget || (entry.id !== editTarget.id && entry.localId !== editTarget.localId)
-    ));
-    const previousSessions = historyForMetrics.filter((entry) => (
-      entry.workoutName === safeDay
-      && entry.dateKey
-      && entry.dateKey <= sessionDateKey
-    ));
-    const previousVolume = findPreviousComparableVolume(previousSessions);
+    validateSession(exercises);
+    const existingEntry = editTarget && visibleHistory.find(entry => matchesSession(entry, editTarget));
+    if (editTarget?.revisionToken && existingEntry?.reportSnapshot?.revisionToken !== editTarget.revisionToken) {
+      throw new Error('A sessão mudou durante a edição. Reabra o registro atualizado.');
+    }
+    if (!editTarget && session.sessionId && historyRef.current.some(entry => entry.sessionId === session.sessionId)) {
+      throw new Error('Esta sessão já foi registrada. Confira o histórico.');
+    }
+    if (editTarget && !existingEntry) throw new Error('A sessão original não está mais disponível. Confira o histórico.');
+    markFinishing();
+    const historyForMetrics = previousHistory(visibleHistory, sessionDateKey, editTarget);
+    const previousSessions = historyForMetrics.filter(entry => entry.workoutName === safeDay);
+    const previousVolume = findPreviousComparableVolume(previousSessions.filter(entry => !entry.partial));
     const overloadStatus = classifyVolumeProgress({ currentVolume: totalVolume, previousVolume });
 
-    const records = getLoadPrs(exercises, historyForMetrics);
+    const score = evaluatePerformance(exercises, historyForMetrics);
+    const { records } = score;
     const prsBroken = records.length;
     const exercisesSwapped = exercises
       .filter((exercise, index) => exercise.name !== workout.exercises[index].name).length;
-    const existingEntry = editTarget
-      ? visibleHistory.find((entry) => entry.id === editTarget.id || entry.localId === editTarget.localId)
-      : null;
+    const partial = completion.incompleteSets > 0 || completion.skippedExercises > 0;
     const questEvaluation = existingEntry
       ? { bonusXp: existingEntry.bonusXp || 0, newlyCompleted: [] }
       : evaluateQuests({
@@ -861,10 +893,10 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
           completedSets: completion.completedSets,
           exercisesSwapped,
           prsBroken,
-          finished: true,
+          finished: !partial,
         }, sessionDateKey);
-    const partial = completion.incompleteSets > 0 || completion.skippedExercises > 0;
-    const xpGained = calculateSessionXp({
+    const scoringVersion = existingEntry ? existingEntry.reportSnapshot?.scoringVersion || 2 : 3;
+    const xpGained = scoringVersion === 3 ? earnedSessionXp(score, questEvaluation.bonusXp) : calculateSessionXp({
       totalVolume,
       bonusXp: questEvaluation.bonusXp,
       overloadStatus,
@@ -874,7 +906,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     const bossEncounter = updateBossEncounter(
       session.bossEncounter,
       exercises,
-      previousSessions,
+      session.bossEncounter?.metricType === 'relative_v3' ? historyForMetrics : previousSessions,
       safeDay,
     );
     const workoutDayAfterCompletion = getWorkoutDayAfterCompletion({
@@ -892,6 +924,11 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       : null;
     const reportSnapshot = {
       version: 2,
+      scoringVersion,
+      revisionToken: createSessionId(),
+      records,
+      recordNames: records.map(record => record.name),
+      recordedAt: existingEntry ? recordedAt(existingEntry) : Date.now(),
       sessionId: session.sessionId || createSessionId(),
       dateKey: sessionDateKey,
       workoutName: safeDay,
@@ -911,6 +948,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     let localEntry = normalizeHistoryEntry({
       id: existingEntry?.id || null,
       localId: existingEntry?.localId,
+      baseRevisionToken: existingEntry?.baseRevisionToken ?? existingEntry?.reportSnapshot?.revisionToken,
       sessionId: reportSnapshot.sessionId,
       dateKey: sessionDateKey,
       workoutName: safeDay,
@@ -968,11 +1006,11 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         setSyncStatus('syncing');
         const { data, error } = await writeHistoryWithSchemaFallback(
           (row) => localEntry.id
-            ? supabase
+            ? guardHistoryWrite(supabase
                 .from('workout_history')
                 .update(row)
                 .eq('id', localEntry.id)
-                .eq('user_id', userId)
+                .eq('user_id', userId), localEntry)
                 .select()
                 .single()
             : supabase.from('workout_history').insert([row]).select().single(),
@@ -1008,11 +1046,12 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
           setHistory((current) => current.map((entry) => {
             if (entry.localId !== synced.localId) return entry;
             if (entry.syncStatus === HISTORY_SYNC_STATUS.delete) {
-              return { ...entry, id: synced.id };
+              return { ...entry, id: synced.id, baseRevisionToken: synced.reportSnapshot?.revisionToken };
             }
             if (entry.localRevision !== submittedRevision) {
-              return entry.id ? entry : {
+              return {
                 ...entry,
+                baseRevisionToken: synced.reportSnapshot?.revisionToken,
                 id: synced.id,
                 syncStatus: HISTORY_SYNC_STATUS.update,
               };
@@ -1033,8 +1072,9 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     const finalHistory = sortHistoryNewestFirst(existingEntry
       ? visibleHistory.map((entry) => entry.localId === existingEntry.localId ? localEntry : entry)
       : [localEntry, ...visibleHistory]);
-    const statsAfter = calculateStats(finalHistory);
-    const newBadges = getUnlockedBadges(finalHistory)
+    const projectedHistory = projectRewards(finalHistory);
+    const statsAfter = calculateStats(projectedHistory);
+    const newBadges = getUnlockedBadges(projectedHistory)
       .filter((badge) => badge.unlocked && !badgesBefore.has(badge.id));
 
     return {
@@ -1056,7 +1096,6 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       partial,
       reportSnapshot: {
         ...reportSnapshot,
-        recordNames: records.map(({ name }) => name),
         streak: calculateStreak(finalHistory),
         level: statsAfter.level || 1,
         totalXp: statsAfter.xp,
@@ -1131,6 +1170,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       focus: entry.workoutFocus || '',
       exercises: (entry.exercises || []).map((exercise) => ({
         name: exercise.name,
+        exerciseId: exercise.exerciseId,
         sets: exercise.actualSets || `${Math.max(1, exercise.sets?.length || 1)}x`,
         note: exercise.note || '',
         alternatives: exercise.alternatives || [],
@@ -1170,7 +1210,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       note: entry.note,
       progress: restoredProgress,
       bossEncounter: entry.bossEncounter,
-      editTarget: { id: entry.id, localId: entry.localId, previousWorkoutName: activeDay },
+      editTarget: { revisionToken: entry.reportSnapshot?.revisionToken, sessionId: entry.sessionId, id: entry.id, localId: entry.localId, previousWorkoutName: activeDay },
     });
     return true;
   }, [activeDay, closeRestTimer, reopenSession, sessionActive, visibleHistory]);
@@ -1315,6 +1355,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         if (!target) return current;
         const next = current.map((entry) => entry.localId === target.localId ? {
           ...entry,
+          baseRevisionToken: entry.baseRevisionToken ?? entry.reportSnapshot?.revisionToken,
           localRevision: (entry.localRevision || 0) + 1,
           syncStatus: HISTORY_SYNC_STATUS.delete,
         } : entry);
@@ -1374,7 +1415,13 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         const plannedName = workoutData[day]?.exercises?.[index]?.name;
         setWorkoutData((current) => {
           const exercises = [...current[day].exercises];
-          exercises[index] = { ...exercises[index], [field]: value };
+          const next = { ...exercises[index], [field]: value };
+          if (field === 'name' && catalogItem(value)) {
+            const item = catalogItem(value);
+            if (next.exerciseId !== item.id) next.loadMode = item.loadMode;
+            next.exerciseId = item.id;
+          }
+          exercises[index] = next;
           return { ...current, [day]: { ...current[day], exercises } };
         });
         if (field === 'alternatives'
@@ -1442,6 +1489,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       bossEncounter: activeBossEncounter,
       progress,
       history: visibleHistory,
+      referenceHistory,
       bodyHistory,
       timerState,
       workoutTimer,

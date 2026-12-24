@@ -1,5 +1,6 @@
 import { formatLocalDate, normalizeLocalDateKey } from './dateUtils';
 import { parseDecimalInput, parsePositiveInteger } from './numberUtils';
+import { recordedAt } from './sessionRules';
 import { calculateSessionXp } from './xpModel';
 import { getPerformanceLoadMode, getSetLoadMode, inferLegacyLoadMode, LOAD_MODES, normalizeLoadMode } from './loadModel';
 import { normalizeOverloadStatus } from './overloadModel';
@@ -96,6 +97,7 @@ export const normalizeHistoryEntry = (entry = {}) => {
     overloadStatus: normalizeOverloadStatus(entry.overloadStatus ?? entry.overload_status),
     partial,
     localRevision: Number(entry.localRevision) || 0,
+    baseRevisionToken: entry.baseRevisionToken ?? null,
     syncStatus,
     sessionId: entry.sessionId ?? entry.session_id ?? null,
     workoutTitle: entry.workoutTitle ?? entry.workout_title ?? workoutName,
@@ -160,4 +162,4 @@ export const isExtendedHistorySchemaError = (error) => {
 };
 
 export const sortHistoryNewestFirst = (history) => [...normalizeHistory(history)]
-  .sort((left, right) => right.dateKey.localeCompare(left.dateKey));
+  .sort((left, right) => right.dateKey.localeCompare(left.dateKey) || recordedAt(right) - recordedAt(left));

@@ -1,4 +1,5 @@
 // src/utils/workoutUtils.js
+import { catalogItem } from '../data/exerciseCatalog';
 import { getCanonicalName } from './exerciseParser';
 import { normalizeLocalDateKey, parseLocalDateKey } from './dateUtils';
 import { parseDecimalInput } from './numberUtils';
@@ -36,6 +37,9 @@ export const isSameExercise = (currentName, historyName) => {
   if (!currentName || !historyName) return false;
 
   // Em vez de "chutar" com includes, comparamos os nomes canônicos oficiais
+  const current = catalogItem(currentName);
+  const previous = catalogItem(historyName);
+  if (current && previous) return current.id === previous.id;
   const currentKey = getCanonicalName(currentName);
   const historyKey = getCanonicalName(historyName);
   

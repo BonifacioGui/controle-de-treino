@@ -5,23 +5,23 @@ import { countLoadPrs, getMaxCompletedLoad, getMaxCompletedLoadRecord } from './
 describe('recordes de carga', () => {
   it('considera somente cargas de séries confirmadas', () => {
     const exercises = [{ name: 'Supino', sets: [
-      { weight: '60', completed: true },
-      { weight: '200', completed: false },
+      { weight: '60', reps: '8', completed: true },
+      { weight: '200', reps: '8', completed: false },
     ] }];
     expect(getMaxCompletedLoad(exercises, 'Supino')).toBe(60);
   });
 
   it('conta PR apenas quando supera uma marca anterior real', () => {
-    const history = [{ workoutName: 'A', exercises: [{ name: 'Supino', sets: [{ weight: '60', completed: true }] }] }];
-    const current = [{ name: 'Supino', sets: [{ weight: '62,5', completed: true }] }];
+    const history = [{ workoutName: 'A', exercises: [{ name: 'Supino', sets: [{ weight: '60', reps: '8', completed: true }] }] }];
+    const current = [{ name: 'Supino', sets: [{ weight: '62,5', reps: '8', completed: true }] }];
     expect(countLoadPrs(current, history, 'A')).toBe(1);
-    expect(countLoadPrs([{ name: 'Supino', sets: [{ weight: '100', completed: false }] }], history, 'A')).toBe(0);
+    expect(countLoadPrs([{ name: 'Supino', sets: [{ weight: '100', reps: '8', completed: false }] }], history, 'A')).toBe(0);
   });
 
   it('usa a identidade canônica para aliases do mesmo exercício', () => {
-    const history = [{ workoutName: 'A', exercises: [{ name: 'Supino Reto (Barra)', sets: [{ weight: '60', completed: true }] }] }];
+    const history = [{ workoutName: 'A', exercises: [{ name: 'Supino Reto (Barra)', sets: [{ weight: '60', reps: '8', completed: true }] }] }];
     expect(getMaxCompletedLoad(history[0].exercises, 'Supino Reto')).toBe(60);
-    expect(countLoadPrs([{ name: 'Supino Reto', sets: [{ weight: '62,5', completed: true }] }], history)).toBe(1);
+    expect(countLoadPrs([{ name: 'Supino Reto', sets: [{ weight: '62,5', reps: '8', completed: true }] }], history)).toBe(1);
   });
 
   it('mantém PR de um histórico legado válido anterior ao loadMode', () => {

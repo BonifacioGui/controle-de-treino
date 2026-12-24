@@ -1,3 +1,5 @@
+import { evaluatePerformance } from './achievementRules';
+import { getExpectedSetCount } from './sessionModel';
 import { calculateSetCanonicalVolume, getCanonicalLoad, getSetLoadMode, isCanonicalLoadMode } from './loadModel';
 import { parsePositiveInteger } from './numberUtils';
 import { getCompletedLoadBenchmarks } from './progressionUtils';
@@ -66,14 +68,15 @@ export const calculateBossMaxHp = (history = [], workoutName) => {
   return Math.max(5000, candidateHp, previousBossMaxHp);
 };
 
-export const createBossEncounter = ({ sessionId, workoutName, workout, history = [] }) => {
-  if (!sessionId || !isBossEligibleWorkout(workout)) return null;
+export const createBossEncounter = ({ sessionId, workoutName, workout, history = [], relative = false }) => {
+  if (!sessionId || !workout?.exercises?.length || (!relative && !isBossEligibleWorkout(workout))) return null;
   const boss = selectBoss({ workoutName, workoutTitle: workout?.title });
-  const maxHp = calculateBossMaxHp(history, workoutName);
+
   const previousDefeats = history.filter((entry) => (
     entry.workoutName === workoutName && entry.bossEncounter?.defeated === true
   )).length;
   const evolution = getBossEvolutionStage(previousDefeats);
+  const maxHp = relative ? 6000 + (evolution.stage - 1) * 250 : calculateBossMaxHp(history, workoutName);
   const form = boss.forms?.find((candidate) => candidate.stage === evolution.stage);
   return {
     encounterId: `${sessionId}:boss`,
@@ -87,6 +90,7 @@ export const createBossEncounter = ({ sessionId, workoutName, workout, history =
     evolutionStage: evolution.stage,
     evolutionLabel: evolution.label,
     maxHp,
+    plannedSets: relative ? workout.exercises.reduce((sum, ex) => sum + getExpectedSetCount(ex), 0) : undefined,
     damage: 0,
     baseDamage: 0,
     criticalBonus: 0,
@@ -96,7 +100,7 @@ export const createBossEncounter = ({ sessionId, workoutName, workout, history =
     remainingHp: maxHp,
     overkill: 0,
     defeated: false,
-    metricType: 'canonical_volume_kg',
+    metricType: relative ? 'relative_v3' : 'canonical_volume_kg',
     createdAt: Date.now(),
   };
 };
@@ -154,9 +158,7 @@ export const calculateWorkoutBossDamage = (exercises = [], history = []) => {
   };
 };
 
-export const updateBossEncounter = (encounter, exercises = [], history = [], workoutName) => {
-  if (!encounter) return null;
-  const damageReport = calculateWorkoutBossDamage(exercises, history, workoutName);
+function applyDamage(encounter, damageReport) {
   const maxHp = Math.max(1, Number(encounter.maxHp) || 1);
   const remainingHp = Math.max(0, maxHp - damageReport.damage);
   return {
@@ -166,12 +168,30 @@ export const updateBossEncounter = (encounter, exercises = [], history = [], wor
     defeated: damageReport.damage >= maxHp,
     overkill: Math.max(0, damageReport.damage - maxHp),
   };
+}
+
+export function applyRelativeDamage(encounter, score) {
+  const completion = Math.min(1, score.completed / Math.max(1, encounter.plannedSets));
+  const baseDamage = Math.round(completion * (4000 + 2000 * score.relative));
+  const powerBonus = Math.round(2500 * score.progress * completion);
+  const criticalBonus = Math.min(1000, score.records.length * 250);
+  return applyDamage(encounter, {
+    baseDamage, powerBonus, criticalBonus, criticalHits: score.records.length,
+    powerHits: score.records.length, damage: baseDamage + powerBonus + criticalBonus,
+  });
+}
+
+export const updateBossEncounter = (encounter, exercises = [], history = []) => {
+  if (!encounter) return null;
+  return encounter.metricType === 'relative_v3'
+    ? applyRelativeDamage(encounter, evaluatePerformance(exercises, history))
+    : applyDamage(encounter, calculateWorkoutBossDamage(exercises, history));
 };
 
 export const getBossBattleReport = (encounter, prsBroken = 0) => {
   if (!encounter) return 'Sessão registrada com métricas reais.';
   const ratio = encounter.maxHp > 0 ? encounter.damage / encounter.maxHp : 0;
-  if (ratio >= 1 && prsBroken > 0) return 'Alvo neutralizado com novo recorde de carga.';
+  if (ratio >= 1 && prsBroken > 0) return 'Alvo neutralizado com novo recorde.';
   if (ratio >= 1) return 'Alvo neutralizado.';
   if (ratio >= 0.8) return 'Alvo em estado crítico.';
   if (ratio >= 0.5) return 'Dano significativo. Progresso registrado.';

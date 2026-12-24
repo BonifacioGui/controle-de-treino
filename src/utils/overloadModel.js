@@ -1,5 +1,5 @@
 import { parseNonNegativeDecimal } from './numberUtils';
-import { calculateSessionVolume } from './gameLogic';
+import { calculateSessionVolume } from './volume';
 
 export const OVERLOAD_STATUS = Object.freeze({
   baseline: 'NORMAL',

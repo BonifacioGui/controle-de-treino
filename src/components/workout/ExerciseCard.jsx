@@ -12,7 +12,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { parseDecimalInput, parsePositiveInteger } from '../../utils/numberUtils';
+import { parseDecimalInput } from '../../utils/numberUtils';
 import {
   calculateCompletedVolume,
   getActiveSessionSets,
@@ -23,6 +23,7 @@ import {
   normalizeSessionSetCountInput,
 } from '../../utils/sessionModel';
 import {
+  isValidSet,
   getLoadModeOption,
   getSetLoadMode,
   isCanonicalLoadMode,
@@ -137,14 +138,6 @@ const ExerciseCard = ({
     setShowSwap(false);
   };
 
-  const isSetValid = (set) => {
-    if (mode === 'duration') return (parseDecimalInput(set.duration) ?? 0) > 0;
-    if (mode === 'distance') return (parseDecimalInput(set.distance) ?? 0) > 0;
-    if (mode === 'bodyweight' || mode === 'reps') return parsePositiveInteger(set.reps) !== null;
-    const weight = parseDecimalInput(set.weight);
-    return weight !== null && weight >= 0 && parsePositiveInteger(set.reps) !== null;
-  };
-
   const renderFields = (set, setIndex) => {
     if (mode === 'duration') {
       return <Field label={`Tempo da série ${setIndex + 1}, em segundos`} placeholder="SEG" value={set.duration} onChange={(event) => updateSetData(id, setIndex, 'duration', event.target.value, set)} />;
@@ -191,7 +184,7 @@ const ExerciseCard = ({
             )}
           </div>
           <p className="mt-1 text-xs font-semibold text-muted">
-            {exerciseProgress.skipped ? 'Exercício pulado' : `${completedSets}/${expectedSets} séries`}
+            {exerciseProgress.skipped ? (completedSets ? 'Encerrado parcialmente' : 'Exercício pulado') : `${completedSets}/${expectedSets} séries`}
             {!exerciseProgress.skipped && ex.sets ? ` • Meta ${ex.sets}` : ''}
             {volume > 0 ? ` • ${Math.round(volume).toLocaleString('pt-BR')} kg` : ''}
           </p>
@@ -233,7 +226,7 @@ const ExerciseCard = ({
                 ...previous, barWeight: previous.barWeight ?? lastExercise.barWeight,
               }, effectiveExercise);
               const rpe = parseDecimalInput(set.rpe);
-              const valid = set.completed || isSetValid(set);
+              const valid = set.completed || isValidSet(set, effectiveExercise);
               const rpeLabel = rpe === null ? null : rpe >= 10 ? 'máximo' : rpe >= 9 ? 'muito alto' : rpe >= 8 ? 'alto' : rpe >= 7 ? 'moderado' : 'leve';
               return (
                 <div key={setIndex} aria-current={!exerciseProgress.skipped && setIndex === nextSet ? 'step' : undefined} className={`exercise-set-row rounded-xl border px-2 py-1 ${set.completed ? 'is-complete border-transparent' : 'border-transparent'}`}>
@@ -311,7 +304,7 @@ const ExerciseCard = ({
                 </button>
                 {!confirmSkip ? (
                   <button type="button" onClick={() => setConfirmSkip(true)} className="touch-target inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-3 text-xs font-bold text-muted hover:text-main">
-                    <SkipForward size={16} /> {exerciseProgress.skipped ? 'Retomar exercício' : 'Pular exercício'}
+                    <SkipForward size={16} /> {exerciseProgress.skipped ? 'Retomar exercício' : completedSets ? 'Encerrar exercício' : 'Pular exercício'}
                   </button>
                 ) : (
                   <div className="flex flex-1 gap-2">
