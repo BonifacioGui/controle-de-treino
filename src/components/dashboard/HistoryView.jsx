@@ -1,3 +1,4 @@
+import { techniques } from '../../utils/setTechnique';
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -97,6 +98,7 @@ const ExerciseSummary = ({ exercise }) => {
         <div className="mt-2 flex flex-wrap gap-2">
           {completedSets.map((set, setIndex) => (
             <span key={setIndex} className="rounded-lg border border-border bg-input px-2 py-1 text-xs font-bold text-main">
+              {set.technique && techniques[set.technique] && <span className="mr-1 text-primary">{techniques[set.technique]}</span>}
               {set.weight ? formatEnteredLoad(set, exercise) : set.duration ? `${set.duration} s` : set.distance ? `${set.distance} km` : ''}
               {set.reps ? `${set.weight ? ' × ' : ''}${set.reps} reps` : ''}
             </span>

@@ -1,4 +1,5 @@
 // src/utils/questSystem.js
+import { getSetLoadMode, isCanonicalLoadMode } from './loadModel';
 import { QUEST_RULES } from './questRules'; // Importa para usar aqui dentro
 import { getLocalDateKey } from './dateUtils';
 import { readUserStoredJSON, STORAGE_KEYS, writeUserStoredJSON } from './storage';
@@ -11,13 +12,31 @@ const QUEST_POOL = [
   { id: 'q5', title: 'Força Bruta', desc: 'Levante mais de 2.000kg totais', reward: 100, type: 'volume_2000', completed: false }
 ];
 
-export const generateDailyQuests = (userId) => {
+export function eligibleQuests(workout, history = []) {
+  const exercises = workout?.exercises || [];
+  const weighted = exercises.some(ex => isCanonicalLoadMode(getSetLoadMode({}, ex)));
+  const hasReference = exercises.some(ex => history.some(session =>
+    session.exercises?.some(previous => previous.name === ex.name &&
+      previous.sets?.some(set => set.completed && getSetLoadMode(set, previous) === getSetLoadMode({}, ex)))));
+  return QUEST_POOL.filter(quest => {
+    if (quest.type === 'pr') return hasReference;
+    if (quest.type === 'volume_2000') return weighted;
+    if (quest.type === 'swap') return exercises.some(ex => ex.alternatives?.length);
+    return true;
+  });
+}
+
+export const generateDailyQuests = (userId, workout, history) => {
   if (!userId) return [];
   const today = getLocalDateKey();
   const savedData = readUserStoredJSON(userId, STORAGE_KEYS.questData, {});
 
   if (savedData.date !== today) {
-    const shuffled = QUEST_POOL.sort(() => 0.5 - Math.random());
+    const shuffled = eligibleQuests(workout, history);
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
     const dailyQuests = shuffled.slice(0, 2);
 
     const newData = {

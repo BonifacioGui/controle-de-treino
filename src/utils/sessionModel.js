@@ -118,9 +118,13 @@ export const calculateCompletedVolume = (sets = [], exercise = {}) => sets.reduc
 export const createSessionId = () => globalThis.crypto?.randomUUID?.()
   || `session-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
+export function matchesProgressKey(key, prefix) {
+  return key.startsWith(prefix) && /^\d+$/.test(key.slice(prefix.length));
+}
+
 export const getSessionProgress = (progress = {}, dateKey, workoutName) => {
   const prefix = `${dateKey}-${workoutName}-`;
-  return Object.fromEntries(Object.entries(progress).filter(([key]) => key.startsWith(prefix)));
+  return Object.fromEntries(Object.entries(progress).filter(([key]) => matchesProgressKey(key, prefix)));
 };
 
 export const buildSessionExercises = (workout, progress, dateKey, workoutName) => (
@@ -150,3 +154,19 @@ export const buildSessionExercises = (workout, progress, dateKey, workoutName) =
     };
   })
 );
+
+// Change display order only. Set data, swaps and timers keep the original index.
+export function sessionOrder(workout) {
+  const indices = (workout?.exercises || []).map((_, index) => index);
+  const order = Array.isArray(workout?.displayOrder) ? workout.displayOrder : [];
+  return [...new Set([...order.filter(i => indices.includes(i)), ...indices])];
+}
+
+export function moveSessionExercise(workout, index, delta) {
+  const order = sessionOrder(workout);
+  const from = order.indexOf(index);
+  const to = from + delta;
+  if (from < 0 || ![-1, 1].includes(delta) || to < 0 || to >= order.length) return workout;
+  [order[to], order[from]] = [order[from], order[to]];
+  return { ...workout, displayOrder: order };
+}

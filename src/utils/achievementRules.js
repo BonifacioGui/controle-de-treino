@@ -11,7 +11,7 @@ function metrics(exercises) {
     const identity = exercise.exerciseId || catalogItem(exercise.name)?.id
       || catalogItem(getCanonicalName(exercise.name))?.id || getCanonicalName(exercise.name);
     for (const set of exercise.sets || []) {
-      if (!set?.completed || !isValidSet(set, exercise)) continue;
+      if (!set?.completed || set.technique === 'warmup' || !isValidSet(set, exercise)) continue;
       const mode = getPerformanceLoadMode(set, exercise);
       const key = JSON.stringify([identity, mode]);
       const group = groups.get(key) || { name: exercise.name, mode, values: new Map(), count: 0 };

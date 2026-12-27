@@ -1,5 +1,5 @@
 import { projectRewards } from '../utils/rewardHistory';
-import { catalogItem } from '../data/exerciseCatalog';
+import { renameExercise } from '../data/exerciseCatalog';
 import { matchesSession, previousHistory, recordedAt, validateSession } from '../utils/sessionRules';
 import { isValidSet } from '../utils/loadModel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,6 +21,8 @@ import {
 import {
   getVisibleHistory,
   guardHistoryWrite,
+  readHistoryPages,
+  retryDelay,
   HISTORY_SYNC_STATUS,
   isPendingHistoryEntry,
   mergeCloudAndLocalHistory,
@@ -44,6 +46,8 @@ import {
   createSessionExercise,
   getSessionCompletion,
   getSessionProgress,
+  moveSessionExercise,
+  matchesProgressKey,
   SESSION_STATUS,
 } from '../utils/sessionModel';
 import { createBossEncounter, updateBossEncounter } from '../utils/bossModel';
@@ -305,6 +309,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     setView('workout');
     setIsCloudSyncReady(false);
     setPlanSchemaReady(true);
+    setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
     setHydratedUserId(userId);
   }, [userId]);
 
@@ -360,18 +365,23 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     updateSessionNote(note);
   }, [updateSessionNote]);
 
-  const fetchCloudData = useCallback(async () => {
+  const hasPendingChanges = planSync.dirty || history.some(isPendingHistoryEntry);
+  const retryAttempt = useRef(0);
+  const fetchCloudData = useCallback(async (signal = new AbortController().signal) => {
     if (!isHydrated || !userId) return;
 
     try {
       setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
       const [bodyResult, historyResult] = await Promise.all([
         supabase.from('body_stats').select('*').eq('user_id', userId).order('date', { ascending: false }),
-        supabase.from('workout_history').select('*').eq('user_id', userId).order('workout_date', { ascending: false }),
+        readHistoryPages((from, to) => supabase.from('workout_history')
+          .select('*', { count: 'exact' }).eq('user_id', userId)
+          .order('workout_date', { ascending: false }).order('id', { ascending: false })
+          .range(from, to).abortSignal(signal)),
       ]);
       if (activeUserRef.current !== userId) return;
       if (bodyResult.error) throw bodyResult.error;
-      if (historyResult.error) throw historyResult.error;
+      if (signal.aborted) return;
 
       let schemaReady = true;
       let planResult = await supabase
@@ -387,6 +397,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
           .eq('user_id', userId)
           .limit(1);
       }
+      if (signal.aborted || activeUserRef.current !== userId) return;
       if (planResult.error) throw planResult.error;
       setPlanSchemaReady(schemaReady);
 
@@ -394,7 +405,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         setBodyHistory(normalizeBodyHistory(bodyResult.data));
       }
 
-      const cloudHistory = normalizeHistory(historyResult.data || []);
+      const cloudHistory = normalizeHistory(historyResult);
       setHistory((current) => mergeCloudAndLocalHistory(cloudHistory, current));
 
       const planRow = planResult.data?.[0];
@@ -443,16 +454,32 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       else if (reconciliation.action === 'conflict') setSyncStatus('conflict');
       else if (reconciliation.action === 'upload') setSyncStatus('syncing');
       else setSyncStatus('synced');
+      setIsCloudSyncReady(true);
     } catch {
-      if (activeUserRef.current === userId) setSyncStatus(navigator.onLine ? 'error' : 'offline');
-    } finally {
-      if (activeUserRef.current === userId) setIsCloudSyncReady(true);
+      if (!signal.aborted && activeUserRef.current === userId) setSyncStatus(navigator.onLine ? 'error' : 'offline');
     }
   }, [isHydrated, planSync, session.dateKey, session.status, session.workoutName, userId, workoutData]);
 
+  const shouldReadCloud = isHydrated && !isCloudSyncReady && syncStatus !== 'error' && syncStatus !== 'offline';
   useEffect(() => {
-    if (isHydrated && !isCloudSyncReady) fetchCloudData();
-  }, [fetchCloudData, isCloudSyncReady, isHydrated]);
+    if (!shouldReadCloud || !navigator.onLine) return;
+    const controller = new AbortController();
+    fetchCloudData(controller.signal);
+    return () => controller.abort();
+  }, [fetchCloudData, shouldReadCloud]);
+
+  useEffect(() => {
+    if ((syncStatus === 'synced' && !hasPendingChanges) || syncStatus === 'offline') retryAttempt.current = 0;
+    if (syncStatus !== 'error' || !isHydrated || !navigator.onLine) return;
+    const delay = retryDelay(retryAttempt.current);
+    if (delay === null) return;
+    const id = window.setTimeout(() => {
+      retryAttempt.current++;
+      setIsCloudSyncReady(false);
+      setSyncStatus('syncing');
+    }, delay);
+    return () => window.clearTimeout(id);
+  }, [hasPendingChanges, isHydrated, syncStatus, userId]);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -686,10 +713,15 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     }
   }, [history, userId]);
 
-  const hasPendingChanges = planSync.dirty || history.some(isPendingHistoryEntry);
   const hasAutoSyncChanges = canAutoSyncPlan(planSync) || history.some(isPendingHistoryEntry);
 
   const syncPendingChanges = useCallback(async () => {
+    if (syncStatus === 'error' && navigator.onLine && !syncInFlight.current) {
+      retryAttempt.current = 0;
+      setIsCloudSyncReady(false);
+      setSyncStatus('syncing');
+      return;
+    }
     if (!isCloudSyncReady || !isHydrated || !userId || !navigator.onLine || syncInFlight.current) return;
     if (!canAutoSyncPlan(planSync) && !history.some(isPendingHistoryEntry)) {
       if (!planSchemaReady) setSyncStatus('migration-required');
@@ -710,7 +742,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       syncInFlight.current = false;
       if (activeUserRef.current !== userId) setIsCloudSyncReady(false);
     }
-  }, [history, isCloudSyncReady, isHydrated, planSchemaReady, planSync, syncPendingHistory, syncPendingWorkoutPlan, userId]);
+  }, [syncStatus, history, isCloudSyncReady, isHydrated, planSchemaReady, planSync, syncPendingHistory, syncPendingWorkoutPlan, userId]);
 
   useEffect(() => {
     const onOnline = () => {
@@ -990,10 +1022,10 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     });
     const currentPrefix = `${sessionDateKey}-${safeDay}-`;
     setProgress((current) => Object.fromEntries(
-      Object.entries(current).filter(([key]) => !key.startsWith(currentPrefix)),
+      Object.entries(current).filter(([key]) => !matchesProgressKey(key, currentPrefix)),
     ));
     progressRef.current = Object.fromEntries(
-      Object.entries(progressRef.current).filter(([key]) => !key.startsWith(currentPrefix)),
+      Object.entries(progressRef.current).filter(([key]) => !matchesProgressKey(key, currentPrefix)),
     );
     setSessionNoteState('');
     closeRestTimer();
@@ -1004,7 +1036,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     }
 
     let savedToCloud = false;
-    if (userId && navigator.onLine && !syncInFlight.current) {
+    if (userId && isCloudSyncReady && navigator.onLine && !syncInFlight.current) {
       syncInFlight.current = true;
       const submittedRevision = localEntry.localRevision;
       try {
@@ -1109,14 +1141,14 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         syncStatus: savedToCloud ? 'synced' : (navigator.onLine ? 'pending' : 'offline'),
       },
     };
-  }, [activeDay, closeRestTimer, completeSession, evaluateQuests, history, markFinishing, progress, selectedDate, session, sessionNote, userId, visibleHistory, workoutData, workoutTimer.elapsed]);
+  }, [activeDay, isCloudSyncReady, closeRestTimer, completeSession, evaluateQuests, history, markFinishing, progress, selectedDate, session, sessionNote, userId, visibleHistory, workoutData, workoutTimer.elapsed]);
 
   const abandonSession = useCallback(() => {
     const workoutName = session.workoutName || activeDay;
     const dateKey = session.dateKey || selectedDate;
     const prefix = `${dateKey}-${workoutName}-`;
     const nextProgress = Object.fromEntries(
-      Object.entries(progressRef.current).filter(([key]) => !key.startsWith(prefix)),
+      Object.entries(progressRef.current).filter(([key]) => !matchesProgressKey(key, prefix)),
     );
     progressRef.current = nextProgress;
     setProgress(nextProgress);
@@ -1194,7 +1226,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     const prefix = `${entry.dateKey}-${entry.workoutName}-`;
     setProgress((current) => {
       const withoutPrevious = Object.fromEntries(
-        Object.entries(current).filter(([key]) => !key.startsWith(prefix)),
+        Object.entries(current).filter(([key]) => !matchesProgressKey(key, prefix)),
       );
       const next = { ...withoutPrevious, ...restoredProgress };
       progressRef.current = next;
@@ -1275,6 +1307,9 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     syncPendingWorkoutPlan,
     recoverWorkoutPlan,
     resolveWorkoutPlanConflict,
+    moveExercise: (index, delta) => updateSessionSnapshot(current => ({
+      workoutSnapshot: moveSessionExercise(current.workoutSnapshot, index, delta),
+    })),
     updateSessionSets: (id, value) => setProgress((current) => {
       const next = { ...current, [id]: { ...current[id], actualSets: value } };
       progressRef.current = next;
@@ -1420,13 +1455,9 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         const plannedName = workoutData[day]?.exercises?.[index]?.name;
         setWorkoutData((current) => {
           const exercises = [...current[day].exercises];
-          const next = { ...exercises[index], [field]: value };
-          if (field === 'name' && catalogItem(value)) {
-            const item = catalogItem(value);
-            if (next.exerciseId !== item.id) next.loadMode = item.loadMode;
-            next.exerciseId = item.id;
-          }
-          exercises[index] = next;
+          exercises[index] = field === 'name'
+            ? renameExercise(exercises[index], value)
+            : { ...exercises[index], [field]: value };
           return { ...current, [day]: { ...current[day], exercises } };
         });
         if (field === 'alternatives'

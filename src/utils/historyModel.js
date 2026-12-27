@@ -14,6 +14,7 @@ export const normalizeWorkoutSet = (set = {}) => ({
   duration: set.duration ?? '',
   distance: set.distance ?? '',
   rpe: set.rpe ?? '',
+  ...(['warmup', 'drop', 'superset'].includes(set.technique) ? { technique: set.technique } : {}),
   completed: set.completed === true || set.done === true || set.checked === true,
   finishedAt: set.finishedAt ?? null,
   loadMode: set.loadMode ? normalizeLoadMode(set.loadMode) : null,

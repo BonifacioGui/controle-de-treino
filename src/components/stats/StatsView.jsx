@@ -5,7 +5,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 // 🛠️ Importando as lógicas pesadas
 import { daysBetweenLocalDates, formatLocalDate, getLocalDateKey, normalizeLocalDateKey } from '../../utils/dateUtils';
 import { calculateCompletedVolume } from '../../utils/sessionModel';
-import { getMuscleVolumeDistribution } from '../../utils/muscleVolumeModel';
+import { getMuscleVolumeDistribution, lastTrainingByGroup } from '../../utils/muscleVolumeModel';
 import {
   getSemanticHallOfFame,
   getSemanticLoadSeries,
@@ -41,7 +41,7 @@ const StatsView = ({ bodyHistory, history, setView, workoutData, setIsModalOpen,
   useEffect(() => { setIsModalOpen?.(isSelectorOpen); }, [isSelectorOpen, setIsModalOpen]);
 
   // 🧠 Processamento Central de Dados
-  const { biometry, volume, muscleDistribution, hallOfFame, exercises, recentWorkoutsCount } = useMemo(() => {
+  const { biometry, volume, muscleDistribution, intervals, hallOfFame, exercises, recentWorkoutsCount } = useMemo(() => {
     const h = Array.isArray(history) ? history : [];
     const b = Array.isArray(bodyHistory) ? bodyHistory : [];
     const referenceDateKey = getLocalDateKey();
@@ -83,6 +83,7 @@ const StatsView = ({ bodyHistory, history, setView, workoutData, setIsModalOpen,
     return {
       biometry, volume, recentWorkoutsCount: recentCount,
       muscleDistribution,
+      intervals: lastTrainingByGroup(h, referenceDateKey),
       hallOfFame: getSemanticHallOfFame(h, workoutData),
       exercises: getTrackableExerciseNames(h, workoutData),
     };
@@ -212,6 +213,16 @@ const StatsView = ({ bodyHistory, history, setView, workoutData, setIsModalOpen,
       </Section>
       
       {/* HEATMAP DO CORPO (Seu componente original) */}
+      <details className="rounded-2xl border border-border bg-card px-4 text-sm">
+        <summary className="cursor-pointer py-4 font-semibold text-main">Último treino por grupo muscular</summary>
+        <p className="mb-3 text-xs text-muted">Intervalo desde a última série registrada no grupo principal. Não mede recuperação física.</p>
+        <div className="grid grid-cols-2 gap-2 pb-4">
+          {intervals.map(({ group, days }) => <div key={group} className="rounded-xl bg-input p-3">
+            <p className="text-xs font-semibold text-muted">{group}</p>
+            <p className="font-bold text-main">{days == null ? 'Sem registro' : days === 0 ? 'Hoje' : days === 1 ? 'Ontem' : `Há ${days} dias`}</p>
+          </div>)}
+        </div>
+      </details>
       <MuscleHeatmap history={history} profileGender={gender} />
       
       {/* MÓDULOS EXTRAÍDOS (Nossa arquitetura limpa em ação) */}

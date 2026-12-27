@@ -1,4 +1,4 @@
-import { catalogItem, ALL_EXERCISES, EXERCISE_CATALOG, normalizeExerciseSearch } from './exerciseCatalog';
+import { CATALOG, catalogItem, ALL_EXERCISES, EXERCISE_CATALOG, normalizeExerciseSearch } from './exerciseCatalog';
 
 const makeGuide = ({ position, execution, breathing, errors, muscles, cues }) => Object.freeze({
   position,
@@ -522,3 +522,15 @@ export const getExerciseInstructions = (exerciseName) => {
     ...(aliasedGuide || FALLBACK_GUIDE),
   });
 };
+
+// Match the movement family before ranking by the way the load is entered.
+export function suggestedAlternatives(name, excluded = []) {
+  const current = catalogItem(name);
+  if (!current || current.group === 'Cardio') return [];
+  const family = item => item.guide || CATALOG_GUIDE_KEYS[item.name];
+  const skip = new Set([current.id, ...excluded.map(value => catalogItem(value)?.id)]);
+  return CATALOG.filter(item => !skip.has(item.id) && item.group === current.group
+    && family(current) && family(item) === family(current))
+    .sort((a, b) => Number(b.loadMode === current.loadMode) - Number(a.loadMode === current.loadMode))
+    .slice(0, 3);
+}

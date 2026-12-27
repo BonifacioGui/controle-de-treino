@@ -28,6 +28,7 @@ import { buildBenchmarks, liveRecordTypes } from '../../utils/achievementRules';
 import { getExercisePerformance } from '../../utils/performanceModel';
 import {
   buildSessionExercises,
+  sessionOrder,
   getSessionCompletion,
   isExerciseCompleted,
   SESSION_STATUS,
@@ -100,7 +101,9 @@ const WorkoutView = ({
   const liveRecords = useMemo(() => benchmarks && liveRecordTypes(
     buildSessionExercises(currentWorkout, progress, selectedDate, activeDay), benchmarks,
   ), [activeDay, benchmarks, currentWorkout, progress, selectedDate]);
-  const currentExerciseIndex = currentWorkout?.exercises?.findIndex((exercise, index) => {
+  const order = sessionOrder(currentWorkout);
+  const currentExerciseIndex = order.find(index => {
+    const exercise = currentWorkout.exercises[index];
     const id = `${selectedDate}-${activeDay}-${index}`;
     return !isExerciseCompleted(exercise, progress[id] || {});
   }) ?? -1;
@@ -269,7 +272,8 @@ const WorkoutView = ({
             {experienceMode === 'immersive' && <BossSection key={userId} encounter={bossEncounter} theme={theme} experienceMode={experienceMode} userId={userId} />}
 
             <div className="space-y-3">
-              {currentWorkout.exercises.map((exercise, index) => {
+              {order.map((index, position) => {
+                const exercise = currentWorkout.exercises[index];
                 const id = `${selectedDate}-${activeDay}-${index}`;
                 return (
                   <ExerciseCard
@@ -277,6 +281,8 @@ const WorkoutView = ({
                     key={id}
                     id={id}
                     index={index}
+                    position={position}
+                    moveExercise={actions.moveExercise}
                     ex={exercise}
                     progress={progress}
                     history={history}

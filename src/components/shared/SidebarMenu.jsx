@@ -97,7 +97,7 @@ const SidebarMenu = ({
     const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `solo-backup-v3-${getLocalDateKey()}.json`;
+    link.download = `solo-backup-v4-${getLocalDateKey()}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -136,7 +136,15 @@ const SidebarMenu = ({
   if (!isOpen) return null;
 
   const isSyncing = syncStatus === 'syncing';
-  const SyncIcon = hasPendingChanges ? CloudOff : Cloud;
+  const syncLabel = {
+    error: 'Tentar sincronizar novamente',
+    offline: 'Sem conexão',
+    syncing: 'Sincronizando…',
+    conflict: 'Conflito na ficha',
+    'migration-required': 'Atualização do banco necessária',
+  }[syncStatus] || (hasPendingChanges ? 'Sincronização pendente' : 'Dados sincronizados');
+  const canSync = syncStatus === 'error' || (hasPendingChanges && syncStatus === 'synced');
+  const SyncIcon = hasPendingChanges || syncStatus !== 'synced' ? CloudOff : Cloud;
 
   return (
     <div className="fixed inset-0 z-[100] flex justify-end">
@@ -213,8 +221,8 @@ const SidebarMenu = ({
           <p className="pt-3 text-xs font-bold uppercase tracking-widest text-muted">Conta e dados</p>
           <button type="button" onClick={() => navigateTo('profile')} className="touch-target flex w-full items-center gap-3 rounded-xl border border-border bg-card px-4 text-sm font-bold text-main hover:border-primary/50"><User size={18} /> Perfil e biometria</button>
           <button type="button" onClick={handleBackup} className="touch-target flex w-full items-center gap-3 rounded-xl border border-border bg-card px-4 text-sm font-bold text-main hover:border-primary/50"><DownloadCloud size={18} /> Baixar backup local</button>
-          <button type="button" onClick={onSync} disabled={!hasPendingChanges || isSyncing} className="touch-target flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 text-sm font-bold text-main disabled:opacity-60">
-            <span className="flex items-center gap-3"><SyncIcon size={18} /> {hasPendingChanges ? 'Sincronização pendente' : 'Dados sincronizados'}</span>
+          <button type="button" onClick={onSync} disabled={!canSync} className="touch-target flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 text-sm font-bold text-main disabled:opacity-60">
+            <span className="flex items-center gap-3"><SyncIcon size={18} /> {syncLabel}</span>
             {isSyncing && <RefreshCw size={17} className="animate-spin text-primary" />}
           </button>
         </div>

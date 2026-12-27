@@ -248,7 +248,11 @@ const WorkoutApp = () => {
 
   useEffect(() => {
     if (!userId || !state.isHydrated) return;
-    generateDailyQuests(userId);
+    generateDailyQuests(userId, state.activeWorkout, state.history);
+  }, [userId, state.isHydrated, state.activeWorkout, state.history]);
+
+  useEffect(() => {
+    if (!userId || !state.isHydrated) return;
     const report = readUserStoredJSON(userId, STORAGE_KEYS.pendingShareCard, null);
     const timer = window.setTimeout(() => {
       setPendingReport(report);
@@ -360,8 +364,8 @@ const WorkoutApp = () => {
           </div>
           <button
             type="button"
-            onClick={() => state.hasPendingChanges && actions.syncPendingChanges()}
-            disabled={!state.hasPendingChanges || state.syncStatus === 'syncing' || state.syncStatus === 'migration-required' || state.syncStatus === 'conflict'}
+            onClick={() => actions.syncPendingChanges()}
+            disabled={(!state.hasPendingChanges && state.syncStatus !== 'error') || state.syncStatus === 'syncing' || state.syncStatus === 'migration-required' || state.syncStatus === 'conflict'}
             aria-label={syncCopy.label}
             className={`flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl sm:px-3 text-xs font-bold ${syncCopy.className}`}
           >

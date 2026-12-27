@@ -68,4 +68,47 @@ export const mergeCloudAndLocalHistory = (cloudEntries, localEntries) => {
   return sortHistoryNewestFirst([...pendingWithoutAlreadySyncedCreates, ...untouchedCloud]);
 };
 
-export const getVisibleHistory = (history) => history.filter(isVisibleHistoryEntry);
+// A retried upload may return two rows for one session. Keep the queue intact,
+// but never count the same session twice for XP, volume or records.
+export function getVisibleHistory(history) {
+  const seen = new Map();
+  const result = [];
+  for (const entry of history) {
+    if (!isVisibleHistoryEntry(entry)) continue;
+    const id = entry.sessionId;
+    if (!id || !seen.has(id)) {
+      if (id) seen.set(id, result.length);
+      result.push(entry);
+      continue;
+    }
+    const index = seen.get(id);
+    const other = result[index];
+    if (isPendingHistoryEntry(entry) && !isPendingHistoryEntry(other)) result[index] = entry;
+  }
+  return result;
+}
+
+// A partial result must never replace the local history. Use the actual page
+// length because the server may impose a smaller range than requested.
+export async function readHistoryPages(readPage) {
+  const rows = [];
+  const seen = new Set();
+  let total;
+  do {
+    const { data, count, error } = await readPage(rows.length, rows.length + 499);
+    if (error) throw error;
+    total ??= count;
+    if (!Number.isSafeInteger(total) || total < 0 || count !== total || !Array.isArray(data)
+      || (!data.length && rows.length < total) || rows.length + data.length > total) {
+      throw new Error('Histórico incompleto. Tente sincronizar novamente.');
+    }
+    for (const row of data) {
+      if (row.id == null || seen.has(row.id)) throw new Error('Histórico mudou durante a leitura.');
+      seen.add(row.id);
+      rows.push(row);
+    }
+  } while (rows.length < total);
+  return rows;
+}
+
+export const retryDelay = attempt => [5000, 15000, 60000][attempt] ?? null;

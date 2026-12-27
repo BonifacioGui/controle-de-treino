@@ -213,6 +213,43 @@ export const CATALOG = Object.freeze([
   ['corrida_em_pista_por_distancia', 'Cardio', 'Corrida em pista por distância', 'distance', 'running'],
   ['bicicleta_por_distancia', 'Cardio', 'Bicicleta por distância', 'distance', 'bike'],
   ['remo_por_distancia', 'Cardio', 'Remo por distância', 'distance', 'rower'],
+  ['supino_declinado_com_pausa_na_barra', 'Peito', 'Supino declinado com pausa na barra', 'total', 'benchPress'],
+  ['supino_com_barra_e_pegada_media', 'Peito', 'Supino com barra e pegada média', 'total', 'benchPress'],
+  ['supino_no_chao_com_barra', 'Peito', 'Supino no chão com barra', 'total', 'benchPress'],
+  ['supino_inclinado_com_pausa_na_barra', 'Peito', 'Supino inclinado com pausa na barra', 'total', 'benchPress'],
+  ['supino_alternado_com_halteres', 'Peito', 'Supino alternado com halteres', 'per_hand', 'benchPress'],
+  ['supino_inclinado_neutro_com_halteres', 'Peito', 'Supino inclinado neutro com halteres', 'per_hand', 'benchPress'],
+  ['crucifixo_sentado_na_polia', 'Peito', 'Crucifixo sentado na polia', 'machine', 'chestFly'],
+  ['crucifixo_deitado_na_polia', 'Peito', 'Crucifixo deitado na polia', 'machine', 'chestFly'],
+  ['remada_baixa_com_barra_reta', 'Costas', 'Remada baixa com barra reta', 'machine', 'row'],
+  ['remada_baixa_com_triangulo', 'Costas', 'Remada baixa com triângulo', 'machine', 'row'],
+  ['remada_sentada_com_apoio_no_peito', 'Costas', 'Remada sentada com apoio no peito', 'machine', 'row'],
+  ['remada_articulada_supinada', 'Costas', 'Remada articulada supinada', 'machine', 'row'],
+  ['remada_unilateral_no_banco_inclinado_com_halter', 'Costas', 'Remada unilateral no banco inclinado com halter', 'per_hand', 'row'],
+  ['remada_com_halteres_e_apoio_no_peito', 'Costas', 'Remada com halteres e apoio no peito', 'per_hand', 'row'],
+  ['puxada_neutra_fechada', 'Costas', 'Puxada neutra fechada', 'machine', 'verticalPull'],
+  ['puxada_pronada_aberta_na_polia', 'Costas', 'Puxada pronada aberta na polia', 'machine', 'verticalPull'],
+  ['puxada_unilateral_ajoelhada_na_polia', 'Costas', 'Puxada unilateral ajoelhada na polia', 'machine', 'verticalPull'],
+  ['barra_fixa_com_pausa', 'Costas', 'Barra fixa com pausa', 'bodyweight', 'pullUp'],
+  ['barra_fixa_pronada_fechada', 'Costas', 'Barra fixa pronada fechada', 'bodyweight', 'pullUp'],
+  ['agachamento_com_barra_alta', 'Pernas', 'Agachamento com barra alta', 'total', 'squat'],
+  ['agachamento_frontal_com_pausa', 'Pernas', 'Agachamento frontal com pausa', 'total', 'squat'],
+  ['agachamento_com_barra_no_caixote', 'Pernas', 'Agachamento com barra no caixote', 'total', 'squat'],
+  ['afundo_reverso_com_barra', 'Pernas', 'Afundo reverso com barra', 'total', 'splitSquat'],
+  ['agachamento_bulgaro_com_barra', 'Pernas', 'Agachamento búlgaro com barra', 'total', 'splitSquat'],
+  ['elevacao_pelvica_com_anilha', 'Pernas', 'Elevação pélvica com anilha', 'total', 'hipThrust'],
+  ['elevacao_pelvica_com_halter', 'Pernas', 'Elevação pélvica com halter', 'total', 'hipThrust'],
+  ['panturrilha_unilateral_sentada_na_maquina', 'Pernas', 'Panturrilha unilateral sentada na máquina', 'machine', 'calfRaise'],
+  ['panturrilha_no_leg_press_horizontal', 'Pernas', 'Panturrilha no leg press horizontal', 'machine', 'calfRaise'],
+  ['desenvolvimento_sentado_com_barra', 'Ombros', 'Desenvolvimento sentado com barra', 'total', 'shoulderPress'],
+  ['desenvolvimento_militar_com_pausa', 'Ombros', 'Desenvolvimento militar com pausa', 'total', 'shoulderPress'],
+  ['crucifixo_invertido_sentado_com_halteres', 'Ombros', 'Crucifixo invertido sentado com halteres', 'per_hand', 'rearDelt'],
+  ['crucifixo_invertido_no_banco_inclinado_com_halteres', 'Ombros', 'Crucifixo invertido no banco inclinado com halteres', 'per_hand', 'rearDelt'],
+  ['rosca_aranha_com_halteres', 'Braços', 'Rosca aranha com halteres', 'per_hand', 'bicepsCurl'],
+  ['rosca_martelo_inclinada_com_halteres', 'Braços', 'Rosca martelo inclinada com halteres', 'per_hand', 'bicepsCurl'],
+  ['rosca_simultanea_sentada_com_halteres', 'Braços', 'Rosca simultânea sentada com halteres', 'per_hand', 'bicepsCurl'],
+  ['triceps_com_barra_w_na_polia', 'Braços', 'Tríceps com barra W na polia', 'machine', 'tricepsPushdown'],
+  ['triceps_unilateral_supinado_na_polia', 'Braços', 'Tríceps unilateral supinado na polia', 'machine', 'tricepsPushdown'],
 ].map(([id, group, name, loadMode, guide]) => Object.freeze({ id, group, name, loadMode, guide })));
 
 export const EXERCISE_CATALOG = Object.freeze(CATALOG.reduce((groups, item) => {
@@ -249,3 +286,15 @@ export const filterExerciseCatalog = (query, exercises = ALL_EXERCISES) => {
   const matching = new Set([...aliases].filter(([key]) => key.includes(normalized)).map(([, id]) => id));
   return exercises.filter(name => normalizeExerciseSearch(name).includes(normalized) || matching.has(catalogItem(name)?.id));
 };
+
+export function renameExercise(exercise, name) {
+  const item = catalogItem(name);
+  const next = { ...exercise, name };
+  if (item) {
+    if (item.id !== exercise.exerciseId) next.loadMode = item.loadMode;
+    next.exerciseId = item.id;
+  } else {
+    delete next.exerciseId;
+  }
+  return next;
+}

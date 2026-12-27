@@ -3,12 +3,13 @@ import { createPortal } from 'react-dom';
 import { Plus, Trash2, Settings, Save, Search, X, Dumbbell, CheckSquare, Square, AlertTriangle, Cpu } from 'lucide-react';
 import { inferLegacyLoadMode, LOAD_MODE_OPTIONS, LOAD_MODES } from '../../utils/loadModel';
 import { filterExerciseCatalog, ALL_EXERCISES, EXERCISE_CATALOG } from '../../data/exerciseCatalog';
+import BackupImport from './BackupImport';
 import PlanRecoveryPreview from './PlanRecoveryPreview';
 
 const ManageView = ({ 
   activeDay, setActiveDay, addDay, removeDay, workoutData, addExercise, 
   removeExercise, editExerciseBase, setView, addFromCatalog, sessionActive = false,
-  recoverWorkoutPlan,
+  recoverWorkoutPlan, setWorkoutData,
 }) => {
   
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
@@ -206,6 +207,15 @@ const ManageView = ({
                 </button>
               </div>
 
+              <label className="flex items-center justify-between gap-3 text-sm font-semibold text-muted">
+                Descanso entre séries
+                <select className="h-11 rounded-lg border border-border bg-input px-3 text-main"
+                  value={ex.restSeconds ?? 90}
+                  onChange={event => editExerciseBase(activeDay, i, 'restSeconds', Number(event.target.value))}>
+                  {[...new Set([0, 15, 30, 45, 60, 90, 120, 150, 180, 240, 300, Number(ex.restSeconds ?? 90)])]
+                    .sort((a,b) => a-b).map(seconds => <option key={seconds} value={seconds}>{seconds ? seconds + ' s' : 'Desativado'}</option>)}
+                </select>
+              </label>
               <div className={`grid gap-3 ${inferLegacyLoadMode(ex) === LOAD_MODES.perSide ? 'sm:grid-cols-2' : ''}`}>
                 <label className="space-y-1">
                   <span className="ml-1 block text-[10px] font-black uppercase tracking-[0.1em] text-muted">Como registrar a carga</span>
@@ -235,6 +245,7 @@ const ManageView = ({
           </div>
         ))}
         
+        {setWorkoutData && <BackupImport setWorkoutData={setWorkoutData} sessionActive={sessionActive} />}
         {/* BOTÃO DE ADICIONAR NOVO */}
         <button onClick={openCatalog} className="w-full mt-4 py-4 border-2 border-dashed border-primary/50 text-primary bg-primary/5 hover:bg-primary/10 rounded-xl font-black uppercase text-xs tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm">
           <Search size={18} /> ADICIONAR EXERCÍCIOS

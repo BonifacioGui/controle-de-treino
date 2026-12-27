@@ -9,6 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import ScreenLock from './ScreenLock';
 import CyberCalendar from '../dashboard/CyberCalendar';
 import { formatLocalDate } from '../../utils/dateUtils';
 import { formatTime } from '../../utils/workoutUtils';
@@ -73,7 +74,8 @@ const WorkoutHeader = ({
                 <p className="tabular-nums text-2xl font-bold text-main">{formatTime(workoutTimer.elapsed)}</p>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-1">
+              <ScreenLock running={workoutTimer.isRunning} />
               <button
                 type="button"
                 onClick={onPauseResume}

@@ -12,6 +12,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { techniques, restAfterSet } from '../../utils/setTechnique';
 import { parseDecimalInput } from '../../utils/numberUtils';
 import {
   calculateCompletedVolume,
@@ -28,13 +29,15 @@ import {
   getSetLoadMode,
   LOAD_MODES,
 } from '../../utils/loadModel';
-import { getExercisePerformance, suggestSet } from '../../utils/performanceModel';
+import { getExercisePerformance, suggestSet, trainingInsight } from '../../utils/performanceModel';
 import {
   getAlternativeName,
   getEffectiveExercise,
   hasRecordedExerciseData,
   resolveSubstitutionMetadata,
 } from '../../utils/substitutionModel';
+import { suggestedAlternatives } from '../../data/exerciseInstructions';
+import { formatLocalDate } from '../../utils/dateUtils';
 import ExerciseGuide from './ExerciseGuide';
 import ExercisePerformanceSummary from './ExercisePerformanceSummary';
 import ExerciseSearchModal from './ExerciseSearchModal';
@@ -65,6 +68,8 @@ const ExerciseCard = ({
   ex,
   id,
   index,
+  position = index,
+  moveExercise,
   progress,
   history,
   recordTypes = [],
@@ -104,6 +109,10 @@ const ExerciseCard = ({
     [history, displayName, effectiveExercise],
   );
   const { lastExercise } = performance;
+  const insight = useMemo(() => expanded ? trainingInsight(performance.exercises, ex) : null,
+    [expanded, performance, ex]);
+  const suggestions = showSwap ? suggestedAlternatives(displayName,
+    [ex.name, ...(ex.alternatives || []).map(getAlternativeName)]) : [];
   const volume = calculateCompletedVolume(activeSets, effectiveExercise);
   const hasRecordedSets = hasRecordedExerciseData(exerciseProgress);
 
@@ -168,9 +177,9 @@ const ExerciseCard = ({
         className="flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <div className="min-w-0 flex-1">
-          {expanded && <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted">Exercício {index + 1} de {exerciseCount}</p>}
+          {expanded && <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted">Exercício {position + 1} de {exerciseCount}</p>}
           <div className="flex items-center gap-2">
-            {!expanded && <span className="exercise-index inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-lg border border-border px-1 font-mono text-xs font-semibold">{String(index + 1).padStart(2, '0')}</span>}
+            {!expanded && <span className="exercise-index inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-lg border border-border px-1 font-mono text-xs font-semibold">{String(position + 1).padStart(2, '0')}</span>}
             {isDone && <Check size={18} className="shrink-0 text-success" aria-hidden="true" />}
             <h3 className="min-w-0 break-words text-xl font-bold tracking-tight text-main">{displayName}</h3>
             {recordTypes.length > 0 && (
@@ -240,7 +249,7 @@ const ExerciseCard = ({
                           return;
                         }
                         setValidationSet(null);
-                        toggleSetComplete(id, setIndex, ex.restSeconds ?? 90, set);
+                        toggleSetComplete(id, setIndex, restAfterSet(set, activeSets[setIndex + 1], ex.restSeconds), set);
                       }}
                       aria-label={set.completed ? `Reabrir série ${setIndex + 1}` : `Concluir série ${setIndex + 1}`}
                       className={`touch-target flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition active:scale-95 ${set.completed ? 'border-primary bg-primary text-on-primary' : 'border-primary/50 text-primary hover:bg-primary/10'}`}
@@ -249,10 +258,23 @@ const ExerciseCard = ({
                     </button>
                   </div>
                   {validationSet === setIndex && !valid && <p role="alert" className="mt-2 pl-8 text-xs font-bold text-danger">Preencha valores válidos antes de concluir a série.</p>}
+                  {!showAdvanced && set.technique && techniques[set.technique] && (
+                    <p className="pl-8 text-xs text-primary">{techniques[set.technique]}</p>
+                  )}
                   {showAdvanced && (
-                    <div className="mt-2 flex items-center gap-2 pl-8">
+                    <div className="mt-2 space-y-2 pl-8">
+                      <select className="h-11 w-full rounded-xl bg-input px-3 text-sm text-main"
+                        aria-label={`Tipo da série ${setIndex + 1}`} value={set.technique || 'standard'}
+                        onChange={event => updateSetData(id, setIndex, 'technique', event.target.value, set)}>
+                        {Object.entries(techniques).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                      </select>
+                      {set.technique === 'warmup' && <p className="text-xs text-muted">Conta no volume, sem gerar PR.</p>}
+                      {set.technique === 'superset' && <p className="text-xs text-muted">Sem descanso após esta série. Abra o exercício seguinte.</p>}
+                      {set.technique === 'drop' && <p className="text-xs text-muted">Marque antes de concluir a série anterior para emendar as duas.</p>}
+                      <div className="flex items-center gap-2">
                       <Field label={`RPE da série ${setIndex + 1}`} placeholder="RPE" inputMode="decimal" value={set.rpe} onChange={(event) => updateSetData(id, setIndex, 'rpe', event.target.value, set)} />
                       <span className="min-w-20 text-xs text-muted">{rpeLabel ? `RPE ${rpe} — ${rpeLabel}` : 'Opcional'}</span>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -260,6 +282,22 @@ const ExerciseCard = ({
             })}
           </div>
 
+          {insight && (
+            <details className="rounded-xl bg-input px-3 text-sm">
+              <summary className="cursor-pointer py-3 font-semibold text-primary">
+                {insight.hint ? 'Revisar progressão' : 'Últimos treinos'}
+                {insight.comparison && <span className="ml-2 text-xs text-muted">{insight.comparison}</span>}
+              </summary>
+              <div className="space-y-2 pb-3">
+                {insight.hint && <p className="text-main">{insight.hint}</p>}
+                <p className="text-xs text-muted">Melhor série de cada treino, do mais recente ao mais antigo</p>
+                {insight.recent.map((row, i) => <p key={i} className="flex justify-between gap-3 text-xs">
+                  <span className="text-muted">{formatLocalDate(row.date)}</span>
+                  <strong className="text-right tabular-nums">{row.summary}</strong>
+                </p>)}
+              </div>
+            </details>
+          )}
           <div className="flex items-center justify-between gap-3">
             <button type="button" disabled={expectedSets >= MAX_SETS_PER_EXERCISE}
               onClick={() => updateSessionSets(id, String(expectedSets + 1))}
@@ -273,6 +311,16 @@ const ExerciseCard = ({
 
           {showAdvanced && (
             <div className="space-y-3 border-t border-border pt-3">
+              {moveExercise && exerciseCount > 1 && (
+                <div className="flex gap-2">
+                  {[-1, 1].map(delta => <button type="button" key={delta}
+                    disabled={position + delta < 0 || position + delta >= exerciseCount}
+                    onClick={() => moveExercise(index, delta)}
+                    className="touch-target flex-1 rounded-xl border border-border text-xs font-semibold text-main disabled:opacity-40">
+                    {delta < 0 ? '↑ Mover para cima' : '↓ Mover para baixo'}
+                  </button>)}
+                </div>
+              )}
               <label className="flex items-center gap-2 text-xs font-medium text-muted">
                 Séries
                 <input
@@ -325,7 +373,7 @@ const ExerciseCard = ({
               <button type="button" onClick={() => setShowSwap(false)} aria-label="Fechar seletor" className="touch-target flex items-center justify-center rounded-xl text-muted hover:text-main"><X /></button>
             </div>
             <div className="space-y-2">
-              {[...new Set([ex.name, ...(ex.alternatives || []).map(getAlternativeName).filter(Boolean)])].map((option) => {
+              {[...new Set([ex.name, displayName, ...(ex.alternatives || []).map(getAlternativeName).filter(Boolean), ...suggestions.map(item => item.name)])].map((option) => {
                 const selected = swapChoice === option;
                 return (
                   <button
@@ -337,11 +385,13 @@ const ExerciseCard = ({
                     className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-3 text-left text-sm text-main transition-colors ${selected ? 'border-warning bg-warning/10' : 'border-border hover:border-warning/50'}`}
                   >
                     <span aria-hidden="true" className={`h-4 w-4 shrink-0 rounded-full border-2 ${selected ? 'border-warning bg-warning shadow-[inset_0_0_0_3px_var(--color-card)]' : 'border-muted'}`} />
-                    {option}
+                    <span>{option}{suggestions.some(item => item.name === option) && (
+                      <small className="block text-muted">Sugestão · {getLoadModeOption(resolveSubstitutionMetadata(ex, option).loadMode).label}</small>
+                    )}</span>
                   </button>
                 );
               })}
-              {(ex.alternatives || []).filter(Boolean).length === 0 && <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted">Nenhuma alternativa foi definida para este exercício.</p>}
+              {!suggestions.length && (ex.alternatives || []).filter(Boolean).length === 0 && <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted">Nenhuma alternativa foi definida para este exercício.</p>}
               <button type="button" onClick={() => setShowSwapSearch(true)} className="touch-target w-full rounded-xl border border-primary/50 bg-primary/5 px-3 text-sm font-semibold text-primary">Buscar outro exercício</button>
             </div>
             {swapWarning && <p role="alert" className="mt-4 flex gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm text-main"><AlertTriangle className="shrink-0 text-warning" size={18} /> {swapWarning}</p>}

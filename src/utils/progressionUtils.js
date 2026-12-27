@@ -6,7 +6,7 @@ export const getMaxCompletedLoadRecord = (exercises = [], exerciseName, required
   if (!isSameExercise(exerciseName, exercise.name)) return best;
   if (exercise.skipped) return best;
   return (exercise.sets || []).reduce((currentBest, set) => {
-    if (set.completed !== true || !isValidSet(set, exercise)) return currentBest;
+    if (set.technique === 'warmup' || set.completed !== true || !isValidSet(set, exercise)) return currentBest;
     const mode = getPerformanceLoadMode(set, exercise);
     if (!isCanonicalLoadMode(mode) || (requiredMode && mode !== requiredMode)) return currentBest;
     const canonicalLoad = getCanonicalLoad(set, { ...exercise, loadMode: mode });
@@ -26,7 +26,7 @@ export const getCompletedLoadBenchmarks = (exercises = [], exerciseName, require
   exercises.forEach((exercise) => {
     if (exercise.skipped || !isSameExercise(exerciseName, exercise.name)) return;
     (exercise.sets || []).forEach((set) => {
-      if (set.completed !== true) return;
+      if (set.technique === 'warmup' || set.completed !== true) return;
       const mode = getPerformanceLoadMode(set, exercise);
       if (!isCanonicalLoadMode(mode) || mode !== requiredMode) return;
       const canonicalLoad = getCanonicalLoad(set, { ...exercise, loadMode: mode });
@@ -46,7 +46,7 @@ export const getLoadPrs = (currentExercises = [], history = []) => {
   for (const exercise of currentExercises) {
     if (exercise.skipped) continue;
     for (const set of exercise.sets || []) {
-      if (!set.completed || !isValidSet(set, exercise)) continue;
+      if (set.technique === 'warmup' || !set.completed || !isValidSet(set, exercise)) continue;
       const mode = getPerformanceLoadMode(set, exercise);
       if (!isCanonicalLoadMode(mode)) continue;
       if (records.some((item) => item.mode === mode && isSameExercise(item.name, exercise.name))) continue;

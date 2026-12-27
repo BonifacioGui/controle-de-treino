@@ -1,4 +1,6 @@
 import { daysBetweenLocalDates, getLocalDateKey } from './dateUtils';
+import { catalogItem } from '../data/exerciseCatalog';
+import { isValidSet } from './loadModel';
 import { getMuscleGroup } from './exerciseParser';
 import { calculateCompletedVolume } from './sessionModel';
 
@@ -6,6 +8,8 @@ const CORE_MUSCLE_GROUPS = ['PEITO', 'COSTAS', 'PERNAS', 'BRAÇOS', 'OMBROS', 'C
 const FALLBACK_MUSCLE_GROUP = 'OUTROS';
 
 const getVolumeMuscleGroup = (exerciseName) => {
+  const item = catalogItem(exerciseName);
+  if (item) return item.group.toLocaleUpperCase('pt-BR');
   const normalizedName = String(exerciseName || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -56,3 +60,17 @@ export const getMuscleVolumeDistribution = (
     percentage: totalVolume > 0 ? Math.round((totals[name] / totalVolume) * 100) : 0,
   }));
 };
+
+export function lastTrainingByGroup(history, reference = getLocalDateKey()) {
+  const intervals = new Map();
+  for (const session of history) {
+    const days = daysBetweenLocalDates(session.dateKey, reference);
+    if (days == null || days < 0) continue;
+    for (const exercise of session.exercises || []) {
+      if (exercise.skipped || !exercise.sets?.some(set => set.completed && isValidSet(set, exercise))) continue;
+      const group = getVolumeMuscleGroup(exercise.performedName || exercise.name);
+      intervals.set(group, Math.min(days, intervals.get(group) ?? Infinity));
+    }
+  }
+  return CORE_MUSCLE_GROUPS.map(group => ({ group, days: intervals.get(group) ?? null }));
+}
