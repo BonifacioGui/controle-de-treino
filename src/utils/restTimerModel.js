@@ -32,6 +32,12 @@ export const createRestTimerState = (duration = 90, now = Date.now()) => {
     : getIdleRestTimerState();
 };
 
+// Older saved timers have no source. Keep them running until they expire.
+export function isRestSourceUndone(timer, progress) {
+  const source = timer.source;
+  return Boolean(timer.active && source && !progress[source.id]?.sets?.[source.index]?.completed);
+}
+
 export const restoreRestTimerState = (state, now = Date.now()) => {
   if (!state?.active) return getIdleRestTimerState();
   if (Number(state.endTime) <= now) {

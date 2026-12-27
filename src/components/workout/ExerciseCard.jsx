@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Check,
@@ -26,10 +26,8 @@ import {
   isValidSet,
   getLoadModeOption,
   getSetLoadMode,
-  isCanonicalLoadMode,
   LOAD_MODES,
 } from '../../utils/loadModel';
-import { getMaxCompletedLoad } from '../../utils/progressionUtils';
 import { getExercisePerformance, suggestSet } from '../../utils/performanceModel';
 import {
   getAlternativeName,
@@ -69,6 +67,7 @@ const ExerciseCard = ({
   index,
   progress,
   history,
+  recordTypes = [],
   isCurrent,
   exerciseCount,
   expanded,
@@ -79,8 +78,9 @@ const ExerciseCard = ({
   skipExercise,
   onSwap,
 }) => {
-  const exerciseProgress = progress[id] || {};
-  const effectiveExercise = getEffectiveExercise(ex, exerciseProgress);
+  const storedProgress = progress[id];
+  const exerciseProgress = storedProgress || {};
+  const effectiveExercise = useMemo(() => getEffectiveExercise(ex, storedProgress), [ex, storedProgress]);
   const displayName = effectiveExercise.name;
   const mode = getExerciseMode(effectiveExercise);
   const loadMode = getSetLoadMode({}, effectiveExercise);
@@ -99,15 +99,11 @@ const ExerciseCard = ({
   const [validationSet, setValidationSet] = useState(null);
   const [showGuide, setShowGuide] = useState(false);
 
-  const performance = getExercisePerformance(history, displayName, effectiveExercise);
-  const { lastExercise, prRecord } = performance;
-  const loadPr = prRecord?.canonicalLoad || 0;
-  const currentMaxLoad = getMaxCompletedLoad([{
-    ...effectiveExercise,
-    name: displayName,
-    sets: activeSets,
-  }], displayName, loadMode);
-  const currentLoadPr = isCanonicalLoadMode(loadMode) && loadPr > 0 && currentMaxLoad > loadPr;
+  const performance = useMemo(
+    () => getExercisePerformance(history, displayName, effectiveExercise),
+    [history, displayName, effectiveExercise],
+  );
+  const { lastExercise } = performance;
   const volume = calculateCompletedVolume(activeSets, effectiveExercise);
   const hasRecordedSets = hasRecordedExerciseData(exerciseProgress);
 
@@ -177,12 +173,15 @@ const ExerciseCard = ({
             {!expanded && <span className="exercise-index inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-lg border border-border px-1 font-mono text-xs font-semibold">{String(index + 1).padStart(2, '0')}</span>}
             {isDone && <Check size={18} className="shrink-0 text-success" aria-hidden="true" />}
             <h3 className="min-w-0 break-words text-xl font-bold tracking-tight text-main">{displayName}</h3>
-            {currentLoadPr && (
-              <span className="exercise-pr-badge inline-flex items-center gap-1 rounded-md border border-gold/50 bg-gold/10 px-2 py-1 text-xs font-semibold text-gold">
-                <Trophy size={12} /> PR de carga
+            {recordTypes.length > 0 && (
+              <span className="exercise-pr-badge shrink-0 inline-flex items-center gap-1 rounded-md border border-gold/50 bg-gold/10 px-2 py-1 text-xs font-semibold text-gold">
+                <Trophy aria-hidden="true" size={12} /> Novo PR
               </span>
             )}
           </div>
+          {expanded && recordTypes.length > 0 && (
+            <span className="mt-1 block text-xs font-semibold text-gold">{recordTypes.join(' · ')}</span>
+          )}
           <p className="mt-1 text-xs font-semibold text-muted">
             {exerciseProgress.skipped ? (completedSets ? 'Encerrado parcialmente' : 'Exercício pulado') : `${completedSets}/${expectedSets} séries`}
             {!exerciseProgress.skipped && ex.sets ? ` • Meta ${ex.sets}` : ''}
@@ -296,7 +295,7 @@ const ExerciseCard = ({
               <p className="rounded-xl bg-input px-3 py-2 text-xs text-muted">
                 <span className="font-bold text-main">Carga:</span> {loadModeOption.label}.
                 {loadMode === LOAD_MODES.perSide && ` Barra: ${Number(effectiveExercise.barWeight ?? 20).toLocaleString('pt-BR')} kg.`}
-                {loadMode === LOAD_MODES.assisted && ' Não entra em PR ou dano de Boss.'}
+                {loadMode === LOAD_MODES.assisted && ' Menos assistência com as mesmas repetições conta como recorde.'}
               </p>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button type="button" onClick={() => { setSwapChoice(displayName); setSwapWarning(''); setShowSwap(true); }} className="touch-target inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-warning/50 px-3 text-xs font-bold text-warning hover:bg-warning/10">

@@ -419,6 +419,7 @@ const WorkoutApp = () => {
             <WorkoutView
               {...state}
               history={state.referenceHistory}
+              calendarHistory={state.history}
               theme={theme}
               experienceMode={experienceMode}
               actions={actions}

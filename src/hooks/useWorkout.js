@@ -52,6 +52,7 @@ import {
   createRestTimerState,
   finishRestTimerState,
   getIdleRestTimerState,
+  isRestSourceUndone,
   REST_TIMER_STATUS,
   restoreRestTimerState,
   shouldStartRestTimer,
@@ -756,9 +757,13 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     setTimerState(getIdleRestTimerState());
   }, [cancelPendingRestHaptic]);
 
-  const startRestTimer = useCallback((duration = 90) => {
+  useEffect(() => {
+    if (isHydrated && isRestSourceUndone(timerState, progress)) closeRestTimer();
+  }, [isHydrated, timerState, progress, closeRestTimer]);
+
+  const startRestTimer = useCallback((duration, source) => {
     cancelPendingRestHaptic();
-    setTimerState(createRestTimerState(duration));
+    setTimerState({ ...createRestTimerState(duration), source });
   }, [cancelPendingRestHaptic]);
 
   const toggleSetComplete = useCallback((id, setIndex, restSeconds = 90, draft) => {
@@ -784,7 +789,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       const dateKey = session.dateKey || selectedDate;
       const workout = session.workoutSnapshot || workoutData[workoutName];
       const completion = getSessionCompletion(workout, nextProgress, dateKey, workoutName);
-      if (shouldStartRestTimer({ setCompleted: true, completion })) startRestTimer(restSeconds);
+      if (shouldStartRestTimer({ setCompleted: true, completion })) startRestTimer(restSeconds, { id, index: setIndex });
       else closeRestTimer();
       triggerHaptic(HAPTIC_TYPES.setComplete, { enabled: hapticFeedback });
     }

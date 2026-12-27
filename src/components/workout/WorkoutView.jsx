@@ -24,8 +24,10 @@ import legsArt from '../../assets/focus-2.webp';
 import armsArt from '../../assets/focus-3.webp';
 import trainingArt from '../../assets/training.webp';
 import { getLocalDateKey, parseLocalDateKey, daysBetweenLocalDates, formatLocalDate } from '../../utils/dateUtils';
+import { buildBenchmarks, liveRecordTypes } from '../../utils/achievementRules';
 import { getExercisePerformance } from '../../utils/performanceModel';
 import {
+  buildSessionExercises,
   getSessionCompletion,
   isExerciseCompleted,
   SESSION_STATUS,
@@ -55,6 +57,7 @@ const WorkoutView = ({
   setSessionNote,
   finishWorkout,
   history,
+  calendarHistory = history,
   workoutTimer,
   syncStatus,
   actions,
@@ -93,6 +96,10 @@ const WorkoutView = ({
     selectedDate,
     activeDay,
   ), [activeDay, currentWorkout, progress, selectedDate]);
+  const benchmarks = useMemo(() => sessionActive ? buildBenchmarks(history) : null, [sessionActive, history]);
+  const liveRecords = useMemo(() => benchmarks && liveRecordTypes(
+    buildSessionExercises(currentWorkout, progress, selectedDate, activeDay), benchmarks,
+  ), [activeDay, benchmarks, currentWorkout, progress, selectedDate]);
   const currentExerciseIndex = currentWorkout?.exercises?.findIndex((exercise, index) => {
     const id = `${selectedDate}-${activeDay}-${index}`;
     return !isExerciseCompleted(exercise, progress[id] || {});
@@ -166,7 +173,7 @@ const WorkoutView = ({
   };
 
   const selected = parseLocalDateKey(selectedDate) || new Date();
-  const trained = new Set(history.map((entry) => entry.dateKey));
+  const trained = useMemo(() => new Set(calendarHistory.map((entry) => entry.dateKey)), [calendarHistory]);
   if (!currentWorkout) return null;
 
   return (
@@ -273,6 +280,7 @@ const WorkoutView = ({
                     ex={exercise}
                     progress={progress}
                     history={history}
+                    recordTypes={liveRecords.get(index)}
                     sessionActive={sessionActive}
                     isCurrent={currentExerciseIndex === index}
                     expanded={expandedExerciseId === id}

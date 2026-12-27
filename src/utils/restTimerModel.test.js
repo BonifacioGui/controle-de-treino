@@ -4,6 +4,7 @@ import {
   createRestTimerState,
   finishRestTimerState,
   getRestSecondsRemaining,
+  isRestSourceUndone,
   restoreRestTimerState,
   shouldStartRestTimer,
 } from './restTimerModel';
@@ -44,4 +45,11 @@ describe('temporizador de descanso', () => {
     expect(restoreRestTimerState(active, 31_000)).toMatchObject({ active: false, status: 'finished', finishedAt: 31_000, timerId: active.timerId });
     expect(restoreRestTimerState(active, 30_000)).toMatchObject({ active: true, status: 'active', timerId: active.timerId });
   });
+});
+
+it('cancela apenas o descanso da série desfeita, inclusive após restaurar', () => {
+  const timer = restoreRestTimerState({ ...createRestTimerState(60, 1000), source: { id: 'a', index: 1 } }, 2000);
+  expect(isRestSourceUndone(timer, { a: { sets: [{ completed: false }, { completed: true }] } })).toBe(false);
+  expect(isRestSourceUndone(timer, { a: { sets: [{ completed: true }, { completed: false }] } })).toBe(true);
+  expect(isRestSourceUndone(createRestTimerState(60), {})).toBe(false);
 });

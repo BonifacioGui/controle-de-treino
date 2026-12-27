@@ -6,15 +6,18 @@ import { getCanonicalName } from './exerciseParser';
 
 function metrics(exercises) {
   const groups = new Map();
-  for (const exercise of exercises) {
+  for (const [index, exercise] of exercises.entries()) {
     if (exercise.skipped) continue;
+    const identity = exercise.exerciseId || catalogItem(exercise.name)?.id
+      || catalogItem(getCanonicalName(exercise.name))?.id || getCanonicalName(exercise.name);
     for (const set of exercise.sets || []) {
-      if (!set.completed || !isValidSet(set, exercise)) continue;
+      if (!set?.completed || !isValidSet(set, exercise)) continue;
       const mode = getPerformanceLoadMode(set, exercise);
-      const key = JSON.stringify([exercise.exerciseId || catalogItem(exercise.name)?.id || catalogItem(getCanonicalName(exercise.name))?.id || getCanonicalName(exercise.name), mode]);
+      const key = JSON.stringify([identity, mode]);
       const group = groups.get(key) || { name: exercise.name, mode, values: new Map(), count: 0 };
       groups.set(key, group);
       group.count++;
+      group.lastIndex = index;
       const values = group.values;
       const best = (type, value) => values.set(type, Math.max(values.get(type) ?? -Infinity, value));
       const reps = parseDecimalInput(set.reps);
@@ -45,8 +48,23 @@ export function addBenchmarks(references, exercises) {
 }
 
 export function evaluatePerformance(exercises, history = [], references = new Map()) {
-  const current = metrics(exercises);
+  return comparePerformance(exercises, buildBenchmarks(history, references));
+}
+
+export function buildBenchmarks(history, references = new Map()) {
   for (const session of history) addBenchmarks(references, session.exercises || []);
+  return references;
+}
+
+// Repeated exercises share a single reward. Show it on the last contributing card.
+export function liveRecordTypes(exercises, references) {
+  const byIndex = new Map();
+  comparePerformance(exercises, references, byIndex);
+  return byIndex;
+}
+
+function comparePerformance(exercises, references, byIndex) {
+  const current = metrics(exercises);
   const records = [];
   let completed = 0;
   let relative = 0;
@@ -65,7 +83,9 @@ export function evaluatePerformance(exercises, history = [], references = new Ma
     }
     relative += prior ? ratio : 1;
     if (types.size) {
-      records.push({ name: group.name, mode: group.mode, types: [...types] });
+      const record = { name: group.name, mode: group.mode, types: [...types] };
+      records.push(record);
+      byIndex?.set(group.lastIndex, record.types);
       progress++;
     }
   }
