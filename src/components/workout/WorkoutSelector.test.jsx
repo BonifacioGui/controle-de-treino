@@ -18,6 +18,28 @@ describe('WorkoutSelector', () => {
     expect(onSelect).toHaveBeenCalledWith('B', {});
   });
 
+  it.each([1, 2])('sinaliza recuperação antes do toque após %i dia(s) e permite confirmar', days => {
+    const status = { recent: true, days };
+    const html = renderToStaticMarkup(
+      <WorkoutSelector workoutData={workoutData} activeDay="A" sessionActive={false} workoutStatuses={{ B: status }} />,
+    );
+    expect(html).toContain('data-workout-state="recovery"');
+    expect(html).toContain('lucide-lock');
+    expect(html).toContain(`realizado há ${days} ${days === 1 ? 'dia' : 'dias'}.`);
+    expect(html).not.toContain('disabled=""');
+    const onSelect = vi.fn();
+    requestWorkoutSelection({ day: 'B', status, onSelect, ...getWorkoutCardState({ day: 'B', activeDay: 'A', sessionActive: false, status }) });
+    expect(onSelect).toHaveBeenCalledWith('B', status);
+  });
+
+  it('não mostra cadeado após confirmar a abertura ou terminar o período de recuperação', () => {
+    const html = renderToStaticMarkup(
+      <WorkoutSelector workoutData={workoutData} activeDay="A" sessionActive={false}
+        workoutStatuses={{ A: { recent: true, days: 1 }, B: { recent: false, days: 3 } }} />,
+    );
+    expect(html).not.toContain('lucide-lock');
+  });
+
   it('bloqueia outros treinos durante a sessão e não chama onSelect', () => {
     const status = { completedOnDate: true };
     const state = getWorkoutCardState({ day: 'B', activeDay: 'A', sessionActive: true, status });

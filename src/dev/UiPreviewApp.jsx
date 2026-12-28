@@ -229,7 +229,7 @@ const UiPreviewApp = () => {
                 workoutData={workouts}
                 activeDay={previewActiveDay}
                 sessionActive={active}
-                workoutStatuses={{ A: { completedOnDate: true }, C: { recent: true } }}
+                workoutStatuses={{ A: { completedOnDate: true }, C: { recent: true, days: 2 } }}
                 onSelect={setPreviewActiveDay}
               />
             </div>}
