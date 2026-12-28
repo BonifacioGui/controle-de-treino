@@ -21,6 +21,7 @@ import {
 import {
   getVisibleHistory,
   guardHistoryWrite,
+  resolveDeleteTarget,
   readHistoryPages,
   retryDelay,
   HISTORY_SYNC_STATUS,
@@ -481,15 +482,19 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     return () => window.clearTimeout(id);
   }, [hasPendingChanges, isHydrated, syncStatus, userId]);
 
+  // Do not serialize years of sessions on every keystroke in a set.
+  useEffect(() => {
+    if (isHydrated) writeUserStoredJSON(userId, STORAGE_KEYS.history, history);
+  }, [history, isHydrated, userId]);
+
   useEffect(() => {
     if (!isHydrated) return;
     writeUserStoredJSON(userId, STORAGE_KEYS.workoutPlan, workoutData);
     writeUserStoredJSON(userId, STORAGE_KEYS.planSync, planSync);
     writeUserStoredJSON(userId, STORAGE_KEYS.progress, progress);
-    writeUserStoredJSON(userId, STORAGE_KEYS.history, history);
     writeUserStoredJSON(userId, STORAGE_KEYS.bodyHistory, bodyHistory);
     writeUserStoredText(userId, STORAGE_KEYS.activeDay, activeDay);
-  }, [activeDay, bodyHistory, history, isHydrated, planSync, progress, userId, workoutData]);
+  }, [activeDay, bodyHistory, isHydrated, planSync, progress, userId, workoutData]);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -573,7 +578,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       versionId: saved?.version_id,
       revision: saved?.revision,
       updatedAt: saved?.updated_at,
-    }));
+    }, planSync.baseVersionId));
     appendUserPlanBackup(userId, planSnapshot, {
       source: 'cloud-synced',
       versionId: saved?.version_id,
@@ -585,6 +590,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
   const syncPendingHistory = useCallback(async () => {
     const pending = history.filter(isPendingHistoryEntry);
     for (const entry of pending) {
+      if (activeUserRef.current !== userId) return;
       if (entry.syncStatus === HISTORY_SYNC_STATUS.delete) {
         if (entry.id) {
           const { error, data } = await guardHistoryWrite(supabase
@@ -606,18 +612,14 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
             .eq('workout_date', entry.dateKey)
             .eq('workout_name', entry.workoutName);
           if (queryError) throw queryError;
-          const matchingIds = normalizeHistory(possibleMatches || [])
-            .filter((candidate) => sessionFingerprint(candidate) === sessionFingerprint(entry))
-            .map((candidate) => candidate.id)
-            .filter(Boolean);
-          if (matchingIds.length > 1) throw new Error('Exclusão ambígua. Confira as sessões antes de sincronizar.');
-          if (matchingIds.length === 1) {
-            const { error } = await supabase
-              .from('workout_history')
-              .delete()
-              .in('id', matchingIds)
-              .eq('user_id', userId);
+          if (activeUserRef.current !== userId) return;
+          const target = resolveDeleteTarget(entry, possibleMatches);
+          if (target) {
+            const { error, data } = await guardHistoryWrite(supabase
+              .from('workout_history').delete()
+              .eq('id', target.id).eq('user_id', userId), target).select('id');
             if (error) throw error;
+            if (!data?.length) throw new Error('A sessão mudou durante a exclusão.');
           }
         }
         if (activeUserRef.current !== userId) return;
@@ -651,6 +653,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         if (queryError) throw queryError;
         const existing = normalizeHistory(possibleMatches || [])
           .find((candidate) => sessionFingerprint(candidate) === sessionFingerprint(entry));
+        if (activeUserRef.current !== userId) return;
         if (existing && entry.sessionId && entry.localRevision > 1) {
           setHistory(current => current.map(item => item.localId !== entry.localId ? item : {
             ...item, id: existing.id,
@@ -672,17 +675,8 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       }
 
       if (activeUserRef.current !== userId) return;
-      if (!historyRef.current.some((item) => item.localId === entry.localId)) {
-        if (syncedEntry.id) {
-          const { error } = await supabase
-            .from('workout_history')
-            .delete()
-            .eq('id', syncedEntry.id)
-            .eq('user_id', userId);
-          if (error) throw error;
-        }
-        continue;
-      }
+      // Only explicit pending-delete entries authorize a remote deletion.
+      if (!historyRef.current.some(item => item.localId === entry.localId)) continue;
       setHistory((current) => current.map((item) => {
         if (item.localId !== entry.localId) return item;
         if (item.syncStatus === HISTORY_SYNC_STATUS.delete) {
@@ -1011,7 +1005,11 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       ? history.map((entry) => entry.localId === existingEntry.localId ? localEntry : entry)
       : [localEntry, ...history]);
 
-    writeUserStoredJSON(userId, STORAGE_KEYS.history, localHistory);
+    try {
+      writeUserStoredJSON(userId, STORAGE_KEYS.history, localHistory);
+    } catch {
+      throw new Error('Não foi possível salvar no aparelho. Libere espaço e tente novamente antes de fechar o treino.');
+    }
     historyRef.current = localHistory;
     setHistory(localHistory);
     questEvaluation.commit?.();
@@ -1071,15 +1069,6 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         localEntry = synced;
         savedToCloud = true;
         if (activeUserRef.current === userId) {
-          const latestLocalEntry = historyRef.current.find((entry) => entry.localId === synced.localId);
-          if (!latestLocalEntry && synced.id) {
-            const { error: deleteError } = await supabase
-              .from('workout_history')
-              .delete()
-              .eq('id', synced.id)
-              .eq('user_id', userId);
-            if (deleteError) throw deleteError;
-          }
           setHistory((current) => current.map((entry) => {
             if (entry.localId !== synced.localId) return entry;
             if (entry.syncStatus === HISTORY_SYNC_STATUS.delete) {

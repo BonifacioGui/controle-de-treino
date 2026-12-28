@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   CheckCircle2,
-  CircleHelp,
+  ChevronDown,
   CloudOff,
   Dumbbell,
   Loader2,
@@ -64,6 +64,7 @@ const WorkoutView = ({
   actions,
   userId,
   previewQuests,
+  openPlan,
 }) => {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [finishConfirmation, setFinishConfirmation] = useState(null);
@@ -241,10 +242,10 @@ const WorkoutView = ({
           {!sessionActive && !isTutorialDay && (
             <>
               {completedToday && (
-                <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-success"><CheckCircle2 aria-hidden="true" size={13} /> Registrado hoje · você ainda pode repetir</p>
+                <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-success"><CheckCircle2 aria-hidden="true" size={13} /> {selectedDate === getLocalDateKey() ? 'Registrado hoje' : 'Registrado nesta data'} · você ainda pode repetir</p>
               )}
-              <button type="button" onClick={actions.startSession} className="bg-primary touch-target mt-3 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl text-lg font-bold text-on-primary">
-                <Play fill="currentColor" /> Iniciar treino
+              <button type="button" onClick={currentWorkout.exercises.length ? actions.startSession : openPlan} className="bg-primary touch-target mt-3 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl text-lg font-bold text-on-primary">
+                {currentWorkout.exercises.length ? <><Play size={20} fill="currentColor" /> Iniciar treino</> : <><Plus /> Adicionar exercícios</>}
               </button>
             </>
           )}
@@ -260,12 +261,6 @@ const WorkoutView = ({
             </div>
           )}
         </section>
-
-        {!sessionActive && !isTutorialDay && (
-          <details className="border-t border-border"><summary className="cursor-pointer py-3 font-semibold">Missões</summary>
-          <WorkoutQuestSummary userId={userId} questsOverride={previewQuests} />
-          </details>
-        )}
 
         {sessionActive && (
           <>
@@ -333,47 +328,39 @@ const WorkoutView = ({
           </>
         )}
 
-        {!sessionActive && !isTutorialDay && (
-          <section className="space-y-3 rounded-2xl border border-border bg-card p-3 sm:p-4">
-            <div className="px-1">
-              <h2 className="flex items-center gap-2 text-base font-bold text-main"><Dumbbell className="text-primary" /> Exercícios</h2>
+        {!sessionActive && !isTutorialDay && currentWorkout.exercises.length > 0 && (
+          <section aria-label="Exercícios da ficha">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-main">Exercícios</h2>
+              <span className="text-sm text-muted">{completion.totalSets} séries</span>
             </div>
-            <ol className="space-y-2">
-              {currentWorkout.exercises.map((exercise, index) => {
-                const performance = getExercisePerformance(history, exercise.name, exercise);
-                return (
-                  <li key={`${exercise.name}-${index}`} className="rounded-xl border border-border bg-input/35 px-3 py-2.5">
-                    <div className="flex min-w-0 items-baseline gap-2">
-                      <p className="min-w-0 flex-1 text-sm font-semibold leading-snug text-main">{index + 1}. {exercise.name}</p>
-                      <span className="shrink-0 text-xs font-semibold text-primary">{exercise.sets}</span>
-                    </div>
-                    <div className="mt-0.5 flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <ExercisePerformanceSummary
-                          performance={performance}
-                          className="text-[11px] leading-relaxed"
-                          emptyText="Sem referência anterior"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setGuideExercise(exercise.name)}
-                        aria-label={`Ver como fazer ${exercise.name}`}
-                        className="touch-target -my-2 inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 text-[11px] font-semibold text-muted transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      >
-                        <CircleHelp size={14} aria-hidden="true" /> Como fazer
+            <ol className="divide-y divide-border">
+              {currentWorkout.exercises.map((exercise, index) => (
+                <li key={index}>
+                  <details className="solo-exercise-preview">
+                    <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2">
+                      <span className="text-xs font-semibold tabular-nums text-muted">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="min-w-0 flex-1 break-words text-sm font-semibold">{exercise.name || 'Exercício sem nome'}</span>
+                      <span className="text-sm font-semibold text-primary">{exercise.sets}</span>
+                      <ChevronDown size={16} aria-hidden="true" className="text-muted" />
+                    </summary>
+                    <div className="space-y-2 pb-3 pl-6">
+                      <ExercisePerformanceSummary performance={getExercisePerformance(history, exercise.name, exercise)} className="text-xs leading-relaxed" />
+                      {exercise.note && <p className="text-sm text-muted">{exercise.note}</p>}
+                      {exercise.alternatives?.length > 0 && <p className="text-xs text-muted">Alternativas · {exercise.alternatives.map(item => item?.name || item).join(', ')}</p>}
+                      <button type="button" onClick={() => setGuideExercise(exercise.name)}
+                        aria-label={`Ver como fazer ${exercise.name}`} className="touch-target inline-flex items-center gap-2 text-sm font-semibold text-primary">
+                        <Dumbbell size={16} /> Como fazer
                       </button>
                     </div>
-                    {exercise.note && <p className="mt-2 text-xs text-muted">{exercise.note}</p>}
-                    {exercise.alternatives?.length > 0 && <p className="mt-2 text-xs text-muted">Alternativas: {exercise.alternatives.join(', ')}</p>}
-                  </li>
-                );
-              })}
+                  </details>
+                </li>
+              ))}
             </ol>
-            <button type="button" onClick={actions.startSession} className="bg-primary touch-target flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl text-lg font-bold text-on-primary">
-              <Play fill="currentColor" /> Iniciar treino
-            </button>
           </section>
+        )}
+        {!sessionActive && !isTutorialDay && experienceMode !== 'discreet' && (
+          <WorkoutQuestSummary userId={userId} questsOverride={previewQuests} />
         )}
 
         {syncStatus === 'offline' && sessionActive && (

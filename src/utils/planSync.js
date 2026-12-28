@@ -83,9 +83,17 @@ export const markSchemaRequired = (current) => ({
   status: PLAN_SYNC_STATUS.SCHEMA_REQUIRED,
 });
 
-export const markPlanSynced = (current, syncedRevision, remote = {}) => {
+export const markPlanSynced = (current, syncedRevision, remote = {}, submittedBase = null) => {
   const normalized = normalizePlanSync(current);
-  if (normalized.revision !== syncedRevision) return normalized;
+  if (normalized.revision !== syncedRevision) {
+    // A newer edit may already be waiting behind this device's acknowledged write.
+    const version = remote.versionId || remote.version_id;
+    if (!version || normalized.revision < syncedRevision || !normalized.dirty ||
+        normalized.conflict || normalized.baseVersionId !== submittedBase ||
+        Number(remote.revision) <= normalized.remoteRevision) return normalized;
+    return { ...normalized, baseVersionId: version, remoteRevision: Number(remote.revision),
+      remoteUpdatedAt: remote.updatedAt || remote.updated_at || normalized.remoteUpdatedAt };
+  }
 
   return {
     ...normalized,

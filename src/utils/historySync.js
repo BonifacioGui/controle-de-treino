@@ -26,6 +26,20 @@ export function guardHistoryWrite(query, entry) {
     : query;
 }
 
+export function resolveDeleteTarget(entry, candidates) {
+  const matches = normalizeHistory(candidates || []).filter(candidate =>
+    sessionFingerprint(candidate) === sessionFingerprint(entry));
+  if (!matches.length) return null;
+  if (matches.length > 1 || !entry.sessionId || !matches[0].id) {
+    throw new Error('Exclusão ambígua. Não foi possível identificar a sessão com segurança.');
+  }
+  const token = entry.baseRevisionToken ?? entry.reportSnapshot?.revisionToken;
+  if (!token || matches[0].reportSnapshot?.revisionToken !== token) {
+    throw new Error('A sessão foi alterada em outro dispositivo.');
+  }
+  return { id: matches[0].id, baseRevisionToken: token };
+}
+
 export const mergeCloudAndLocalHistory = (cloudEntries, localEntries) => {
   const local = normalizeHistory(localEntries);
   const byRemote = new Map(local.filter(entry => entry.id != null).map(entry => [entry.id, entry]));

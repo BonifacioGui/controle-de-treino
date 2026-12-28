@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ChevronLeft, CalendarCheck, Shield, Target, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 // 🛠️ Importando as lógicas pesadas
@@ -33,7 +33,7 @@ const Section = ({ title, children, h = "h-48" }) => (
   </section>
 );
 
-const StatsView = ({ bodyHistory, history, setView, workoutData, setIsModalOpen, gender }) => {
+const StatsView = ({ bodyHistory, history, workoutData, setIsModalOpen, gender }) => {
   const [selectedExercise, setSelectedExercise] = useState('');
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
 
@@ -41,7 +41,7 @@ const StatsView = ({ bodyHistory, history, setView, workoutData, setIsModalOpen,
   useEffect(() => { setIsModalOpen?.(isSelectorOpen); }, [isSelectorOpen, setIsModalOpen]);
 
   // 🧠 Processamento Central de Dados
-  const { biometry, volume, muscleDistribution, intervals, hallOfFame, exercises, recentWorkoutsCount } = useMemo(() => {
+  const { biometry, volume, muscleDistribution, intervals, hallOfFame, exercises, recentWorkoutsCount, recentVolume, recentRecords } = useMemo(() => {
     const h = Array.isArray(history) ? history : [];
     const b = Array.isArray(bodyHistory) ? bodyHistory : [];
     const referenceDateKey = getLocalDateKey();
@@ -66,22 +66,26 @@ const StatsView = ({ bodyHistory, history, setView, workoutData, setIsModalOpen,
 
     // 2. Heatmap, Volume & Consistência
     const muscleDistribution = getMuscleVolumeDistribution(h, { referenceDateKey });
-    let recentCount = 0;
+    let recentCount = 0, recentVolume = 0, recentRecords = 0;
 
     const volume = h.map(s => {
       const daysAgo = daysBetweenLocalDates(s.dateKey, referenceDateKey);
-      const isRecent = daysAgo !== null && daysAgo >= 0 && daysAgo <= 30;
+      const isRecent = daysAgo !== null && daysAgo >= 0 && daysAgo < 30;
       const vol = Number(s.totalVolume) || s.exercises.reduce(
         (sum, exercise) => sum + calculateCompletedVolume(exercise.sets || [], exercise),
         0,
       );
       
-      if (isRecent) recentCount++;
+      if (isRecent) {
+        recentCount++;
+        recentVolume += vol;
+        recentRecords += Number(s.prsBroken) || 0;
+      }
       return { date: formatLocalDate(s.dateKey, { day: '2-digit', month: '2-digit' }), volume: Math.round(vol), full: s.dateKey };
     }).filter(v => v.volume > 0).reverse();
 
     return {
-      biometry, volume, recentWorkoutsCount: recentCount,
+      biometry, volume, recentWorkoutsCount: recentCount, recentVolume, recentRecords,
       muscleDistribution,
       intervals: lastTrainingByGroup(h, referenceDateKey),
       hallOfFame: getSemanticHallOfFame(h, workoutData),
@@ -102,90 +106,23 @@ const StatsView = ({ bodyHistory, history, setView, workoutData, setIsModalOpen,
   }, [history, selectedExercise, workoutData]);
 
 
-  const monthlyTarget = 20; 
-  const consistencyProgress = Math.min(100, Math.round((recentWorkoutsCount / monthlyTarget) * 100));
-  
-  let statusColor = 'text-danger';
-  let barColor = 'bg-danger';
-  let borderColor = 'border-danger/50';
-  let statusText = 'CRÍTICO';
-
-  if (consistencyProgress >= 80) {
-    statusColor = 'text-success';
-    barColor = 'bg-success';
-    borderColor = 'border-success/50';
-    statusText = 'ELITE';
-  } else if (consistencyProgress >= 50) {
-    statusColor = 'text-primary';
-    barColor = 'bg-primary';
-    borderColor = 'border-primary/50';
-    statusText = 'ESTÁVEL';
-  } else if (consistencyProgress >= 25) {
-    statusColor = 'text-warning';
-    barColor = 'bg-warning';
-    borderColor = 'border-warning/50';
-    statusText = 'BAIXA';
-  }
-
-
   return (
-    <main className="space-y-6 animate-in fade-in duration-500 font-sans pb-24 relative">
-      <header className="flex items-center gap-3 border-b border-primary/20 pb-3">
-        <button onClick={() => setView('workout')} className="p-2 bg-card rounded-lg border border-primary/50 text-primary transition-all active:scale-95">
-          <ChevronLeft size={20}/>
-        </button>
-        <h2 className="text-lg font-bold text-primary">Central de dados</h2>
-      </header>
-
-      {/* DASHBOARD DE CONSISTÊNCIA TÁTICO */}
-      <div className={`relative bg-card dark:bg-[#050B14] border-l-4 border-y border-r rounded-r-2xl p-5 overflow-hidden transition-all duration-500 border-y-border dark:border-y-white/5 border-r-border dark:border-r-white/5 ${borderColor} shadow-sm hover:shadow-md`}>
-        {/* Scanlines e background tático */}
-        <div className="absolute inset-0 pointer-events-none z-0 bg-[linear-gradient(rgba(0,0,0,0.02)_1px,transparent_1px)] dark:bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:100%_4px]"></div>
-        <div className={`absolute top-[-50%] right-[-10%] w-32 h-32 ${barColor.split(' ')[0]}/10 rounded-full blur-[40px] pointer-events-none`}></div>
-
-        {/* Header do Card */}
-        <div className="flex justify-between items-start mb-4 relative z-10">
-          <div>
-            <h3 className="text-xs font-black text-muted uppercase tracking-[0.16em] flex items-center gap-1.5 mb-1">
-              <CalendarCheck size={14} className={statusColor} /> 
-              Consistência (30D)
-            </h3>
-            <p className="text-[11px] font-bold text-main/70 dark:text-zinc-400 uppercase tracking-wider">
-              Operações em Campo
-            </p>
-          </div>
-          
-          {/* Status Badge */}
-          <div className={`px-2 py-0.5 rounded border ${borderColor} ${barColor.split(' ')[0]}/10 flex items-center`}>
-            <span className={`text-xs font-black uppercase tracking-wide ${statusColor}`}>
-              {statusText}
-            </span>
-          </div>
+    <main className="relative space-y-6 pb-24 font-sans">
+      <section className="rounded-2xl border border-border bg-card p-4">
+        <h2 className="text-base font-semibold text-main">Últimos 30 dias</h2>
+        <div className="mt-4 grid grid-cols-[1fr_1.4fr_1fr] gap-2">
+          {[
+            ['Treinos', recentWorkoutsCount],
+            ['Volume (kg)', Math.round(recentVolume).toLocaleString('pt-BR')],
+            ['Recordes', recentRecords],
+          ].map(([label, value]) => <div key={label}>
+            <strong className="block break-words text-xl font-bold tracking-tight text-main tabular-nums sm:text-3xl">{value}</strong>
+            <span className="text-xs text-muted">{label}</span>
+          </div>)}
         </div>
-
-        {/* Números e Progress Bar */}
-        <div className="relative z-10">
-          <div className="flex items-baseline gap-1.5 mb-2">
-            <span className={`text-4xl font-black leading-none drop-shadow-md ${statusColor}`}>
-              {recentWorkoutsCount}
-            </span>
-            <span className="text-xs font-bold text-muted uppercase tracking-widest">
-              / {monthlyTarget} TREINOS
-            </span>
-          </div>
-
-          {/* Barra de Progresso */}
-          <div className="w-full h-1.5 bg-black/10 dark:bg-black/50 rounded-full overflow-hidden shadow-inner">
-            <div 
-              className={`h-full transition-all duration-1000 ${barColor}`} 
-              style={{ width: `${consistencyProgress}%` }}
-            ></div>
-          </div>
-        </div>
-      </div>
-
-      {/* DISTRIBUIÇÃO MUSCULAR */}
-      <Section title="DISTRIBUIÇÃO MUSCULAR (30D)" icon={Shield} h="auto">
+        {!recentWorkoutsCount && <p className="mt-4 text-sm text-muted">Seu próximo treino concluído aparecerá aqui.</p>}
+      </section>
+      <Section title="Volume por grupo muscular" h="auto">
         <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
           {muscleDistribution.map((muscle) => (
             <div
@@ -239,7 +176,7 @@ const StatsView = ({ bodyHistory, history, setView, workoutData, setIsModalOpen,
           {selectedExercise || "SELECIONAR EXERCÍCIO"} <Search size={14} />
         </button>
         
-        <Section title="EVOLUÇÃO DE CARGA" icon={Target}>
+        <Section title="Evolução de carga" h="h-auto">
           <div className="w-full h-56 mt-4">
             {selectedExercise && loadData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 200 }}>

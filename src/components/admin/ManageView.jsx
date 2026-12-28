@@ -1,10 +1,20 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Trash2, Settings, Save, Search, X, Dumbbell, CheckSquare, Square, AlertTriangle, Cpu } from 'lucide-react';
+import { Plus, Trash2, ArrowRight, ChevronDown, Search, X, Dumbbell, CheckSquare, Square, AlertTriangle, Cpu } from 'lucide-react';
 import { inferLegacyLoadMode, LOAD_MODE_OPTIONS, LOAD_MODES } from '../../utils/loadModel';
 import { filterExerciseCatalog, ALL_EXERCISES, EXERCISE_CATALOG } from '../../data/exerciseCatalog';
 import BackupImport from './BackupImport';
 import PlanRecoveryPreview from './PlanRecoveryPreview';
+
+function ExerciseEditor({ initiallyOpen, children }) {
+  const [open, setOpen] = useState(initiallyOpen);
+  return (
+    <details className="solo-exercise-preview rounded-2xl border border-border bg-card px-4"
+      open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+      {children}
+    </details>
+  );
+}
 
 const ManageView = ({ 
   activeDay, setActiveDay, addDay, removeDay, workoutData, addExercise, 
@@ -105,15 +115,15 @@ const ManageView = ({
       {/* Header de Configuração */}
       <div className="flex justify-between items-center pb-1 px-1">
         <div className="flex items-center gap-2">
-          <Settings size={20} className="text-secondary" />
-          <h2 className="text-lg font-bold neon-text-cyan text-primary">
-            {workoutData[activeDay] ? <>Editando: <span className="text-secondary">{activeDay}</span></> : 'Crie seu primeiro treino'}
+
+          <h2 className="text-2xl font-bold tracking-tight text-main">
+            {workoutData[activeDay] ? <>Ficha {activeDay}</> : 'Crie seu primeiro treino'}
           </h2>
         </div>
         
         <div className="flex gap-2 items-center">
           {workoutData[activeDay] && (
-            <button onClick={() => addExercise(activeDay)} className="bg-success/10 border border-success/50 p-2 rounded-lg text-success hover:bg-success hover:text-on-success transition-all shadow-sm dark:shadow-[0_0_10px_rgba(var(--success),0.2)] active:scale-95" title="Adicionar Exercício Manualmente">
+            <button onClick={() => addExercise(activeDay)} className="bg-success/10 border border-success/50 p-2 rounded-lg text-success hover:bg-success hover:text-on-success transition-all shadow-sm dark:shadow-[0_0_10px_rgba(var(--success),0.2)] active:scale-95" aria-label="Adicionar exercício manualmente" title="Adicionar exercício manualmente">
               <Plus size={18} strokeWidth={2.5} />
             </button>
           )}
@@ -140,17 +150,23 @@ const ManageView = ({
       ) : (
         <div className="space-y-3 px-1">
         {(workoutData[activeDay]?.exercises || []).map((ex, i) => (
-          <div key={i} className="bg-card border border-border p-3 rounded-xl relative group transition-all hover:border-primary/50 overflow-hidden shadow-sm">
-            <div className="absolute top-0 left-0 w-1 h-0 group-hover:h-full bg-primary transition-all duration-300"></div>
+          <ExerciseEditor key={activeDay + '-' + i} initiallyOpen={!ex.name}>
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3">
+              <span className="text-xs font-semibold text-muted">{String(i+1).padStart(2,'0')}</span>
+              <span className="min-w-0 flex-1 break-words text-sm font-semibold">{ex.name || 'Novo exercício'}</span>
+              <span className="text-sm font-semibold text-primary">{ex.sets}</span>
+              <ChevronDown size={16} aria-hidden="true" className="text-muted" />
+            </summary>
+
             
-            <div className="space-y-3">
+            <div className="space-y-3 border-t border-border py-4">
               
               {/* 1. NOME PRINCIPAL */}
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-muted uppercase tracking-[0.1em] ml-1">Identificação Principal</label>
+                <label className="text-[10px] font-black text-muted uppercase tracking-[0.1em] ml-1">Nome do exercício</label>
                 <input 
                   className="bg-input/50 border-b border-border focus:border-primary text-main dark:text-white font-bold text-sm w-full outline-none p-2 rounded-t transition-all placeholder-muted/50 uppercase" 
-                  value={ex.name || ''} 
+                  aria-label={`Nome do exercício ${i+1}`} value={ex.name || ''}
                   onChange={(e) => editExerciseBase(activeDay, i, 'name', e.target.value)} 
                   placeholder="Ex: Supino Reto (Barra)"
                 />
@@ -198,7 +214,7 @@ const ManageView = ({
                   <label className="text-[10px] font-black text-muted uppercase tracking-[0.1em] ml-1">Meta</label>
                   <input 
                     className="bg-input border border-border focus:border-secondary text-secondary text-sm font-black p-2 rounded-lg w-full outline-none transition-all uppercase placeholder-muted/30" 
-                    value={ex.sets || ''} 
+                    aria-label={`Meta de ${ex.name}`} value={ex.sets || ''}
                     onChange={(e) => editExerciseBase(activeDay, i, 'sets', e.target.value)} 
                   />
                 </div>
@@ -242,13 +258,11 @@ const ManageView = ({
               </div>
 
             </div>
-          </div>
+          </ExerciseEditor>
         ))}
-        
-        {setWorkoutData && <BackupImport setWorkoutData={setWorkoutData} sessionActive={sessionActive} />}
         {/* BOTÃO DE ADICIONAR NOVO */}
         <button onClick={openCatalog} className="w-full mt-4 py-4 border-2 border-dashed border-primary/50 text-primary bg-primary/5 hover:bg-primary/10 rounded-xl font-black uppercase text-xs tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm">
-          <Search size={18} /> ADICIONAR EXERCÍCIOS
+          <Search size={18} /> Adicionar exercícios
         </button>
       </div>
       )}
@@ -256,12 +270,13 @@ const ManageView = ({
       {workoutData[activeDay] && <div className="pt-4 px-1">
         <button 
           onClick={() => setView('workout')} 
-          className="w-full py-4 border-2 border-primary text-primary bg-primary/10 hover:bg-primary active:bg-primary hover:text-white dark:hover:text-black active:text-white dark:active:text-black rounded-xl font-black uppercase text-xs tracking-[0.2em] flex items-center justify-center gap-2 transition-all active:scale-95 shadow-[0_0_15px_rgba(var(--primary),0.2)] hover:shadow-[0_0_25px_rgba(var(--primary),0.5)]"
+          className="touch-target flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary font-bold text-on-primary"
         >
-          <Save size={18} strokeWidth={2.5} /> EFETIVAR ALTERAÇÕES
+          Voltar ao treino <ArrowRight size={18} />
         </button>
       </div>}
 
+      {setWorkoutData && <BackupImport setWorkoutData={setWorkoutData} sessionActive={sessionActive} />}
       {/* MODAL DO ARSENAL */}
       {isCatalogOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex flex-col justify-end p-2 sm:p-4">

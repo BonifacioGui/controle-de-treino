@@ -37,7 +37,7 @@ export const getMuscleVolumeDistribution = (
 
   (Array.isArray(history) ? history : []).forEach((session) => {
     const daysAgo = daysBetweenLocalDates(session?.dateKey, referenceDateKey);
-    if (daysAgo === null || daysAgo < 0 || daysAgo > normalizedWindowDays) return;
+    if (daysAgo === null || daysAgo < 0 || daysAgo >= normalizedWindowDays) return;
 
     (Array.isArray(session?.exercises) ? session.exercises : []).forEach((exercise) => {
       const canonicalVolume = calculateCompletedVolume(exercise?.sets || [], exercise);

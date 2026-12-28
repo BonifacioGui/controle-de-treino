@@ -1797,3 +1797,40 @@ body .text-\[10px\] {
 }
 @keyframes solo-fill { from { transform: scaleX(0); } }
 @keyframes solo-arrive { from { opacity: 0; transform: translateY(8px); } }
+
+/* Shared reading width, touch affordances and visual hierarchy. */
+.solo-shell > header { padding-inline: max(1rem, (100% - 46rem) / 2); }
+.solo-shell > nav[aria-label="Treinos do plano"] { max-width: 44rem; margin-inline: auto; }
+.solo-content { font-variant-numeric: tabular-nums; }
+.solo-content :is(button,summary,input,select):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+.solo-exercise-preview > summary::-webkit-details-marker { display: none; }
+.solo-exercise-preview[open] > summary > svg { transform: rotate(180deg); }
+.solo-exercise-preview[open] > summary { color: var(--color-primary); }
+.solo-exercise-preview :is(input,select) { min-height: 44px; font-size: 1rem; }
+.solo-exercise-preview label { font-weight: 600; font-size: .8125rem; letter-spacing: normal; text-transform: none; }
+.solo-bottom-nav .nav-item[aria-current="page"] { background: color-mix(in srgb, var(--color-primary) 9%, transparent); }
+.solo-training .training-cover { padding-top: clamp(5rem, 18dvh, 12rem); }
+[data-experience="discreet"] .solo-training .training-cover {
+  background: transparent; color: var(--text-main); padding: 1rem 0 .25rem;
+}
+[data-experience="discreet"] .training-cover img,
+[data-experience="discreet"] .training-cover p:first-child { display: none; }
+[data-experience="immersive"] .solo-training .training-cover {
+  padding-top: clamp(7rem, 24dvh, 15rem);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+@media (max-width: 380px) {
+  .solo-shell > header { padding-inline: .5rem; }
+  .solo-training .training-cover { padding-inline: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .solo-shell *, .solo-shell *::before, .solo-shell *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

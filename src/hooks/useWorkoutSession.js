@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { recoverSession } from '../utils/sessionRules';
 import { createSessionId, SESSION_STATUS } from '../utils/sessionModel';
 import {
   readUserStoredJSON,
@@ -45,7 +46,8 @@ export const useWorkoutSession = (userId) => {
         setHydratedUserId(null);
         return;
       }
-      const saved = readUserStoredJSON(userId, STORAGE_KEYS.activeSession, null);
+      const draft = readUserStoredJSON(userId, STORAGE_KEYS.activeSession, null);
+      const saved = draft && recoverSession(draft, readUserStoredJSON(userId, STORAGE_KEYS.history, []));
       setSession(!saved || saved.status === SESSION_STATUS.completed
         ? { ...EMPTY_SESSION }
         : { ...EMPTY_SESSION, ...saved, recovered: saved.status !== SESSION_STATUS.idle });

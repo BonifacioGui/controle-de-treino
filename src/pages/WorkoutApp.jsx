@@ -417,11 +417,12 @@ const WorkoutApp = () => {
         </div>
       )}
 
-      <div className="relative z-10 min-h-[50vh] px-4">
+      <div className="solo-content relative z-10 mx-auto min-h-[50vh] w-full max-w-3xl px-4">
         <Suspense fallback={<ViewFallback />}>
           {state.view === 'workout' && state.activeWorkout && (
             <WorkoutView
               {...state}
+              openPlan={() => setters.setView('manage')}
               history={state.referenceHistory}
               calendarHistory={state.history}
               theme={theme}

@@ -30,3 +30,11 @@ export function validateSession(exercises) {
   if (!count) throw new Error('Conclua ao menos uma série válida antes de finalizar o treino.');
   return count;
 }
+
+// A tab can close between the local history commit and removal of its draft.
+export function recoverSession(draft, history) {
+  if (!draft || draft.status === 'completed') return null;
+  if (!draft.editTarget && draft.sessionId && history.some(entry => entry.sessionId === draft.sessionId)) return null;
+  if (draft.status === 'finishing') return { ...draft, status: 'paused', startedAt: null };
+  return draft;
+}

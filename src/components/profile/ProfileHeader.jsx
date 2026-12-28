@@ -1,5 +1,5 @@
 import React from 'react';
-import { CircleHelp, Settings, User, Camera, Crosshair, Fingerprint, Shield, Target } from 'lucide-react';
+import { CircleHelp, Settings, User, Camera, Crosshair, Shield, Target } from 'lucide-react';
 import UserLevel from '../rpg/UserLevel';
 
 const ProfileHeader = ({ 
@@ -74,17 +74,14 @@ const ProfileHeader = ({
           </div>
 
           <div className="min-w-0 flex-1 pr-12 min-[380px]:pr-14">
-            <div className="flex items-center gap-1.5 mb-1 opacity-70">
-              <Fingerprint size={10} className="text-primary" />
-              <span className="text-[8px] font-mono font-black text-primary uppercase tracking-[0.3em]">ID Confirmada</span>
-            </div>
-            
             <h2 className="line-clamp-2 break-all font-sans text-base font-bold leading-tight text-main drop-shadow-[0_0_5px_rgba(var(--text-main),0.1)] min-[360px]:text-lg min-[390px]:text-xl sm:text-2xl dark:text-white dark:drop-shadow-[0_0_5px_rgba(255,255,255,0.3)]">
-              {userMetadata?.username || 'SOLDADO_X'}
+              {userMetadata?.username || 'Meu perfil'}
             </h2>
           </div>
         </div>
 
+        <details className="relative z-10 mb-3">
+          <summary className="cursor-pointer py-3 text-sm font-semibold text-primary">Classe, objetivos e foco</summary>
         <dl className="relative z-10 grid gap-2 border-t border-primary/10 pt-4 text-xs sm:grid-cols-3">
           <div className="rounded-xl border border-secondary/30 bg-secondary/5 p-3">
             <dt className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-secondary"><Shield size={12} /> Classe</dt>
@@ -101,6 +98,7 @@ const ProfileHeader = ({
             <dd className="mt-1 leading-relaxed text-main">{focusLabel}</dd>
           </div>
         </dl>
+        </details>
 
         {/* Barra de Operação (Metas) */}
         {userMetadata?.target_weight && (
