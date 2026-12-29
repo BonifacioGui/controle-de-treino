@@ -1,3 +1,4 @@
+import { dataStatus, summarizeQueue, writeHistoryChecked } from '../utils/dataCenter';
 import { projectRewards } from '../utils/rewardHistory';
 import { renameExercise } from '../data/exerciseCatalog';
 import { matchesSession, previousHistory, recordedAt, validateSession } from '../utils/sessionRules';
@@ -16,7 +17,6 @@ import {
   normalizeWorkoutSet,
   sortHistoryNewestFirst,
   isExtendedHistorySchemaError,
-  toSupabaseHistoryRow,
 } from '../utils/historyModel';
 import {
   getVisibleHistory,
@@ -121,14 +121,6 @@ const isPlanConflictError = (error) => (
   error?.code === '40001' || String(error?.message || '').includes('PLAN_CONFLICT')
 );
 
-const writeHistoryWithSchemaFallback = async (operation, entry, userId) => {
-  let result = await operation(toSupabaseHistoryRow(entry, userId));
-  if (result.error && isExtendedHistorySchemaError(result.error)) {
-    result = await operation(toSupabaseHistoryRow(entry, userId, { includeExtendedFields: false }));
-  }
-  return result;
-};
-
 export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
   const canRecoverPersonalPlan = isPersonalPlanRecoveryUser(userId);
   const {
@@ -157,6 +149,18 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
   const [weightInput, setWeightInput] = useState('');
   const [waistInput, setWaistInput] = useState('');
   const [view, setView] = useState('workout');
+  const retryAttempt = useRef(0);
+  const [lastSync, setLastSync] = useState(null);
+  const [syncError, setSyncError] = useState('');
+  const reportSyncError = useCallback((error) => {
+    if (activeUserRef.current !== userId) return;
+    setSyncError(isExtendedHistorySchemaError(error) || isPlanVersioningSchemaError(error)
+      ? 'O servidor precisa de atualização. Baixe um backup antes de sair.'
+      : isPlanConflictError(error) || error?.code === 'PGRST116'
+        ? 'Os dados mudaram em outro aparelho. Sincronize para conferir as versões.'
+        : 'A nuvem não confirmou os dados. Verifique a conexão e tente novamente.');
+    setSyncStatus(navigator.onLine ? 'error' : 'offline');
+  }, [userId]);
   const [syncStatus, setSyncStatus] = useState(navigator.onLine ? 'synced' : 'offline');
   const [isCloudSyncReady, setIsCloudSyncReady] = useState(false);
   const [planSchemaReady, setPlanSchemaReady] = useState(true);
@@ -286,6 +290,9 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       return;
     }
 
+    setLastSync(readUserStoredText(userId, STORAGE_KEYS.lastSync, '') || null);
+    setSyncError('');
+    retryAttempt.current = 0;
     migrateLegacyStorage(userId);
     const plan = normalizeWorkoutPlan(readUserStoredJSON(
       userId,
@@ -368,8 +375,15 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     updateSessionNote(note);
   }, [updateSessionNote]);
 
-  const hasPendingChanges = planSync.dirty || history.some(isPendingHistoryEntry);
-  const retryAttempt = useRef(0);
+  const queue = useMemo(() => summarizeQueue(history, planSync), [history, planSync]);
+  const hasPendingChanges = Boolean(queue.plan || queue.workouts || queue.deletions);
+  const displayStatus = dataStatus(syncStatus, hasPendingChanges, planSchemaReady, planSync.conflict);
+  useEffect(() => {
+    if (!isHydrated || !isCloudSyncReady || displayStatus !== 'synced' || !navigator.onLine) return;
+    const confirmed = new Date().toISOString();
+    setLastSync(confirmed);
+    writeUserStoredText(userId, STORAGE_KEYS.lastSync, confirmed);
+  }, [displayStatus, isCloudSyncReady, isHydrated, userId]);
   const fetchCloudData = useCallback(async (signal = new AbortController().signal) => {
     if (!isHydrated || !userId) return;
 
@@ -458,10 +472,10 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       else if (reconciliation.action === 'upload') setSyncStatus('syncing');
       else setSyncStatus('synced');
       setIsCloudSyncReady(true);
-    } catch {
-      if (!signal.aborted && activeUserRef.current === userId) setSyncStatus(navigator.onLine ? 'error' : 'offline');
+    } catch (error) {
+      if (!signal.aborted) reportSyncError(error);
     }
-  }, [isHydrated, planSync, session.dateKey, session.status, session.workoutName, userId, workoutData]);
+  }, [isHydrated, reportSyncError, planSync, session.dateKey, session.status, session.workoutName, userId, workoutData]);
 
   const shouldReadCloud = isHydrated && !isCloudSyncReady && syncStatus !== 'error' && syncStatus !== 'offline';
   useEffect(() => {
@@ -561,7 +575,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
   }, [timerState.active, timerState.endTime, timerState.timerId]);
 
   const syncPendingWorkoutPlan = useCallback(async () => {
-    if (!planSchemaReady || !canAutoSyncPlan(planSync)) return;
+    if (activeUserRef.current !== userId || !planSchemaReady || !canAutoSyncPlan(planSync)) return;
     const revision = planSync.revision;
     const planSnapshot = workoutData;
     const { data, error } = await supabase.rpc('save_workout_plan', {
@@ -570,12 +584,13 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       p_device_id: getOrCreateDeviceId(),
       p_source: planSync.pendingSource || 'user-edit',
     });
+    if (activeUserRef.current !== userId) return;
     if (error) {
       if (isPlanConflictError(error)) setIsCloudSyncReady(false);
       throw error;
     }
-    if (activeUserRef.current !== userId) return;
     const saved = Array.isArray(data) ? data[0] : data;
+    if (!saved?.version_id || !(Number(saved.revision) > 0)) throw new Error('Ficha sem confirmação.');
     setPlanSync((current) => markPlanSynced(current, revision, {
       versionId: saved?.version_id,
       revision: saved?.revision,
@@ -631,7 +646,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
 
       let syncedEntry;
       if (entry.syncStatus === HISTORY_SYNC_STATUS.update && entry.id) {
-        const { data, error } = await writeHistoryWithSchemaFallback(
+        const { data, error } = await writeHistoryChecked(
           (row) => guardHistoryWrite(supabase
             .from('workout_history')
             .update(row)
@@ -665,7 +680,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         }
         syncedEntry = existing;
         if (!syncedEntry) {
-          const { data, error } = await writeHistoryWithSchemaFallback(
+          const { data, error } = await writeHistoryChecked(
             (row) => supabase.from('workout_history').insert([row]).select().single(),
             entry,
             userId,
@@ -709,7 +724,13 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     }
   }, [history, userId]);
 
-  const hasAutoSyncChanges = canAutoSyncPlan(planSync) || history.some(isPendingHistoryEntry);
+  const hasAutoSyncChanges = (planSchemaReady && canAutoSyncPlan(planSync)) || history.some(isPendingHistoryEntry);
+  const refreshCloud = useCallback(() => {
+    if (!isHydrated || !navigator.onLine || syncInFlight.current) return;
+    retryAttempt.current = 0;
+    setIsCloudSyncReady(false);
+    setSyncStatus('syncing');
+  }, [isHydrated]);
 
   const syncPendingChanges = useCallback(async () => {
     if (syncStatus === 'error' && navigator.onLine && !syncInFlight.current) {
@@ -732,13 +753,13 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       await syncPendingHistory();
       await syncPendingWorkoutPlan();
       if (activeUserRef.current === userId) setSyncStatus('synced');
-    } catch {
-      if (activeUserRef.current === userId) setSyncStatus(navigator.onLine ? 'error' : 'offline');
+    } catch (error) {
+      reportSyncError(error);
     } finally {
       syncInFlight.current = false;
       if (activeUserRef.current !== userId) setIsCloudSyncReady(false);
     }
-  }, [syncStatus, history, isCloudSyncReady, isHydrated, planSchemaReady, planSync, syncPendingHistory, syncPendingWorkoutPlan, userId]);
+  }, [syncStatus, reportSyncError, history, isCloudSyncReady, isHydrated, planSchemaReady, planSync, syncPendingHistory, syncPendingWorkoutPlan, userId]);
 
   useEffect(() => {
     const onOnline = () => {
@@ -1013,7 +1034,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       const submittedRevision = localEntry.localRevision;
       try {
         setSyncStatus('syncing');
-        const { data, error } = await writeHistoryWithSchemaFallback(
+        const { data, error } = await writeHistoryChecked(
           (row) => localEntry.id
             ? guardHistoryWrite(supabase
                 .from('workout_history')
@@ -1060,8 +1081,8 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
           }));
           setSyncStatus('synced');
         }
-      } catch {
-        if (activeUserRef.current === userId) setSyncStatus('error');
+      } catch (error) {
+        reportSyncError(error);
       } finally {
         syncInFlight.current = false;
       }
@@ -1104,7 +1125,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         syncStatus: savedToCloud ? 'synced' : (navigator.onLine ? 'pending' : 'offline'),
       },
     };
-  }, [activeDay, isCloudSyncReady, closeRestTimer, completeSession, history, markFinishing, progress, selectedDate, session, sessionNote, userId, visibleHistory, workoutData, workoutTimer.elapsed]);
+  }, [activeDay, isCloudSyncReady, closeRestTimer, completeSession, reportSyncError, history, markFinishing, progress, selectedDate, session, sessionNote, userId, visibleHistory, workoutData, workoutTimer.elapsed]);
 
   const abandonSession = useCallback(() => {
     const workoutName = session.workoutName || activeDay;
@@ -1234,6 +1255,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     addExerciseToActiveSession,
     reopenHistoryEntry,
     finishWorkout,
+    refreshCloud,
     syncPendingSessions: syncPendingChanges,
     syncPendingChanges,
     syncPendingWorkoutPlan,
@@ -1317,8 +1339,11 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     fetchCloudData,
     deleteEntry: async (id, type) => {
       if (type === 'body') {
-        setBodyHistory((current) => current.filter((entry) => entry.id !== id));
-        if (id) await supabase.from('body_stats').delete().eq('id', id).eq('user_id', userId);
+        if (id == null || !navigator.onLine || activeUserRef.current !== userId) throw new Error('Medição indisponível.');
+        const { data, error } = await supabase.from('body_stats').delete()
+          .eq('id', id).eq('user_id', userId).select('id');
+        if (error || !data?.length) throw new Error('Exclusão não confirmada.');
+        if (activeUserRef.current === userId) setBodyHistory(current => current.filter(entry => entry.id !== id));
         return;
       }
       setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
@@ -1431,6 +1456,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     resumeSession,
     setSessionNote,
     setWorkoutData,
+    refreshCloud,
     syncPendingChanges,
     syncPendingWorkoutPlan,
     toggleSetComplete,
@@ -1462,7 +1488,8 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       timerState,
       workoutTimer,
       session,
-      syncStatus,
+      syncStatus: displayStatus,
+      syncError, queue, lastSync,
       planSync,
       planSchemaReady,
       canRecoverPersonalPlan,

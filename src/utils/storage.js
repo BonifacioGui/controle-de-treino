@@ -7,6 +7,7 @@ export const STORAGE_KEYS = Object.freeze({
   planBackups: 'solo:plan-backups',
   deviceId: 'solo:device-id',
   history: 'solo:history',
+  lastSync: 'solo:last-sync',
   bodyHistory: 'solo:body-history',
   progress: 'solo:progress',
   activeDay: 'solo:active-day',

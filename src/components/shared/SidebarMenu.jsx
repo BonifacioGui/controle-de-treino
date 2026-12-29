@@ -17,8 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { supabase } from '../../services/supabaseClient';
-import { getLocalDateKey } from '../../utils/dateUtils';
-import { getSoloBackup } from '../../utils/storage';
+import { downloadBackup } from '../../utils/dataCenter';
 import {
   getHapticCapability,
   getHapticCapabilityMessage,
@@ -73,6 +72,7 @@ const SidebarMenu = ({
   hasPendingChanges,
   syncStatus,
   onSync,
+  sessionActive,
   userId,
 }) => {
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -93,15 +93,7 @@ const SidebarMenu = ({
   };
 
   const handleBackup = () => {
-    const data = JSON.stringify(getSoloBackup(userId), null, 2);
-    const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `solo-backup-v4-${getLocalDateKey()}.json`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    downloadBackup(userId);
     handleClose();
   };
 
@@ -143,7 +135,7 @@ const SidebarMenu = ({
     conflict: 'Conflito na ficha',
     'migration-required': 'Atualização do banco necessária',
   }[syncStatus] || (hasPendingChanges ? 'Sincronização pendente' : 'Dados sincronizados');
-  const canSync = syncStatus === 'error' || (hasPendingChanges && syncStatus === 'synced');
+  const canSync = syncStatus === 'error' || (hasPendingChanges && ['synced', 'pending'].includes(syncStatus));
   const SyncIcon = hasPendingChanges || syncStatus !== 'synced' ? CloudOff : Cloud;
 
   return (
@@ -233,7 +225,7 @@ const SidebarMenu = ({
           ) : (
             <div className="rounded-xl border border-danger/50 bg-danger/5 p-4">
               <p className="flex items-center gap-2 text-sm font-black text-danger"><ShieldAlert size={18} /> Confirmar saída?</p>
-              <p className="mt-2 text-xs leading-relaxed text-muted">{hasPendingChanges ? 'Há alterações ainda não sincronizadas. Elas serão mantidas neste dispositivo e poderão ser enviadas quando você entrar novamente.' : 'Os dados locais do SOLO serão mantidos neste dispositivo.'}</p>
+              <p className="mt-2 text-xs leading-relaxed text-muted">{sessionActive && 'O treino em andamento só está neste aparelho. '}{hasPendingChanges ? 'Há alterações ainda não sincronizadas. Elas serão mantidas neste dispositivo e poderão ser enviadas quando você entrar novamente.' : 'Os dados locais do SOLO serão mantidos neste dispositivo.'}</p>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setConfirmLogout(false)} className="touch-target rounded-xl border border-border text-sm font-bold text-main">Cancelar</button>
                 <button type="button" onClick={handleLogout} className="touch-target rounded-xl bg-danger text-sm font-black text-on-danger">Sair</button>

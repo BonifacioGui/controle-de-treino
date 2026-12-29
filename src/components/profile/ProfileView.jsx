@@ -1,3 +1,4 @@
+import DataCenter from './DataCenter';
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle } from 'lucide-react';
@@ -30,7 +31,7 @@ import CharacterSheet from '../rpg/CharacterSheet';
 import BadgeList from '../rpg/BadgeList';
 import QuestBoard from '../rpg/QuestBoard';
 
-const ProfileView = ({ userId, userMetadata, stats, history, bodyHistory = [], deleteEntry }) => {
+const ProfileView = ({ dataCenter, userId, userMetadata, stats, history, bodyHistory = [], deleteEntry }) => {
   
   // ================= ESTADOS =================
   const [avatarUrl, setAvatarUrl] = useState(() => userMetadata?.avatar_url || userMetadata?.picture || userMetadata?.photo || (userId ? readUserStoredText(userId, STORAGE_KEYS.avatar, '') : '') || null);
@@ -132,32 +133,11 @@ const ProfileView = ({ userId, userMetadata, stats, history, bodyHistory = [], d
     const file = e.target.files[0];
     if (!file) return;
 
-    // 1. Mostra o preview instantâneo na tela (UX perfeita)
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setAvatarUrl(reader.result);
-      writeUserStoredText(userId, STORAGE_KEYS.avatar, reader.result);
-    };
-    reader.readAsDataURL(file);
-
     setIsUploadingAvatar(true);
-
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const userId = session?.user?.id;
-      if (!userId) throw new Error("Usuário não autenticado.");
-
-      const oldAvatarUrl = userMetadata?.avatar_url;
-      if (oldAvatarUrl && oldAvatarUrl.includes('avatars/')) {
-        // Pega só o nome do arquivo velho no final da URL
-        const oldFileName = oldAvatarUrl.split('avatars/')[1];
-        if (oldFileName) {
-          await supabase.storage.from('avatars').remove([oldFileName]);
-        }
-      }
-
-      // 3. UPLOAD DA FOTO NOVA
-      // Usamos Date.now() em vez de random para evitar cache do navegador
+      if (!userId || session?.user?.id !== userId) throw new Error('Confira a conta ativa.');
+      const oldFile = userMetadata?.avatar_url?.split('/avatars/')[1];
       const fileExt = file.name.split('.').pop();
       const fileName = `${userId}-${Date.now()}.${fileExt}`;
 
@@ -170,13 +150,17 @@ const ProfileView = ({ userId, userMetadata, stats, history, bodyHistory = [], d
       // 4. ATUALIZA O PERFIL AUTOMATICAMENTE
       const { data } = supabase.storage.from('avatars').getPublicUrl(fileName);
       const newUrl = data.publicUrl;
-      writeUserStoredText(userId, STORAGE_KEYS.avatar, newUrl);
 
       const { error: updateError } = await supabase.auth.updateUser({ 
         data: { avatar_url: newUrl } 
       });
 
       if (updateError) throw updateError;
+      setAvatarUrl(newUrl);
+      writeUserStoredText(userId, STORAGE_KEYS.avatar, newUrl);
+      if (oldFile?.startsWith(userId + '-') && !oldFile.includes('/') && oldFile !== fileName) {
+        await supabase.storage.from('avatars').remove([oldFile]);
+      }
       
       window.location.reload(); 
 
@@ -234,14 +218,13 @@ const ProfileView = ({ userId, userMetadata, stats, history, bodyHistory = [], d
     setIsSavingBio(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user?.id) {
-        const payload = {
-          user_id: session.user.id, date: bioDate, weight: parseDecimalInput(bioWeight), bf: parseDecimalInput(bioBf), lean_mass: calculatedLeanMass !== '--' ? parseDecimalInput(calculatedLeanMass) : null, waist: parseDecimalInput(bioWaist), abdomen: parseDecimalInput(bioAbdomen), hip: parseDecimalInput(bioHip), chest: parseDecimalInput(bioChest), shoulder: parseDecimalInput(bioShoulder), arm_left: parseDecimalInput(bioArmL), arm_right: parseDecimalInput(bioArmR), leg_left: parseDecimalInput(bioLegL), leg_right: parseDecimalInput(bioLegR), calf_left: parseDecimalInput(bioCalfL), calf_right: parseDecimalInput(bioCalfR), note: bioNote.trim() || null
-        };
-        const { error } = await supabase.from('body_stats').upsert(payload, { onConflict: 'user_id,date' });
-        if (error) throw error;
-        window.location.reload(); 
-      }
+      if (!userId || session?.user?.id !== userId) throw new Error('Confira a conta ativa.');
+      const payload = {
+        user_id: session.user.id, date: bioDate, weight: parseDecimalInput(bioWeight), bf: parseDecimalInput(bioBf), lean_mass: calculatedLeanMass !== '--' ? parseDecimalInput(calculatedLeanMass) : null, waist: parseDecimalInput(bioWaist), abdomen: parseDecimalInput(bioAbdomen), hip: parseDecimalInput(bioHip), chest: parseDecimalInput(bioChest), shoulder: parseDecimalInput(bioShoulder), arm_left: parseDecimalInput(bioArmL), arm_right: parseDecimalInput(bioArmR), leg_left: parseDecimalInput(bioLegL), leg_right: parseDecimalInput(bioLegR), calf_left: parseDecimalInput(bioCalfL), calf_right: parseDecimalInput(bioCalfR), note: bioNote.trim() || null
+      };
+      const { error } = await supabase.from('body_stats').upsert(payload, { onConflict: 'user_id,date' });
+      if (error) throw error;
+      window.location.reload();
     } catch (err) { setFeedback(`Não foi possível salvar a medição. Os dados anteriores continuam seguros. ${err.message}`); setIsSavingBio(false); }
   };
 
@@ -261,6 +244,8 @@ const ProfileView = ({ userId, userMetadata, stats, history, bodyHistory = [], d
         stats={levelStats}
         onExplainClass={() => setShowClassDetails(true)}
       />
+
+      {dataCenter && <DataCenter userId={userId} {...dataCenter} />}
 
       {feedback && <div role="alert" className="flex items-start gap-3 rounded-xl border border-warning/50 bg-warning/10 p-4 text-sm text-muted"><AlertTriangle className="shrink-0 text-warning" size={19} /><div className="flex-1">{feedback}</div><button type="button" onClick={() => setFeedback('')} aria-label="Fechar aviso" className="font-black text-main">×</button></div>}
 
@@ -306,16 +291,24 @@ const ProfileView = ({ userId, userMetadata, stats, history, bodyHistory = [], d
                 <AlertTriangle size={32} className="text-red-500" />
               </div>
               <div>
-                <h3 className="text-xl font-black text-red-500 uppercase tracking-widest">Deletar Scan?</h3>
+                <h3 className="text-xl font-black text-red-500 uppercase tracking-widest">Excluir medição?</h3>
                 <p className="text-[10px] text-muted font-bold uppercase tracking-widest mt-2 leading-relaxed">
-                  Esta ação é permanente e os dados serão obliterados do sistema SOLO.
+                  A medição será removida da sua conta e deste aparelho.
                 </p>
               </div>
               <div className="flex gap-3 pt-4 border-t border-border/50">
                 <button onClick={() => setItemToDelete(null)} className="flex-1 py-3 rounded-xl border border-border text-muted font-black uppercase text-xs hover:bg-input hover:text-main dark:hover:text-white transition-all active:scale-95 shadow-sm">
                   Cancelar
                 </button>
-                <button onClick={() => { deleteEntry(itemToDelete.id, itemToDelete.type); setItemToDelete(null); }} className="flex-1 py-3 rounded-xl bg-danger/10 border border-danger text-danger font-black uppercase text-xs hover:bg-danger hover:text-on-danger transition-all shadow-sm active:scale-95">
+                <button onClick={async () => {
+                  try {
+                    await deleteEntry(itemToDelete.id, itemToDelete.type);
+                  } catch {
+                    setFeedback('Exclusão não confirmada. Confira a conexão e sincronize antes de tentar novamente.');
+                  } finally {
+                    setItemToDelete(null);
+                  }
+                }} className="flex-1 py-3 rounded-xl bg-danger/10 border border-danger text-danger font-black uppercase text-xs hover:bg-danger hover:text-on-danger transition-all shadow-sm active:scale-95">
                   Confirmar
                 </button>
               </div>

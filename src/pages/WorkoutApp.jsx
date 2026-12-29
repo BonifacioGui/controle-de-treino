@@ -1,3 +1,4 @@
+import { deferUpdate } from '../utils/dataCenter';
 import SoloWordmark from '../components/shared/SoloWordmark';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -81,6 +82,7 @@ const AuthRecoveryScreen = ({ message, onRetry }) => (
 );
 
 const SYNC_COPY = {
+  pending: { label: 'Envio pendente', Icon: CloudOff, className: 'text-warning' },
   synced: { label: 'Sincronizado', Icon: Cloud, className: 'text-success' },
   syncing: { label: 'Sincronizando...', Icon: RefreshCw, className: 'text-primary' },
   offline: { label: 'Salvo neste dispositivo', Icon: CloudOff, className: 'text-warning' },
@@ -91,7 +93,7 @@ const SYNC_COPY = {
 
 const normalizeTheme = (value) => value === 'light' ? 'light' : 'dark';
 
-const WorkoutApp = () => {
+const WorkoutApp = ({ onUpdateBlocked }) => {
   const [authSession, setAuthSession] = useState(null);
   const [isSessionLoading, setIsSessionLoading] = useState(true);
   const [authError, setAuthError] = useState('');
@@ -138,6 +140,10 @@ const WorkoutApp = () => {
   const flameStyle = getFlameStyle(stats?.streak || 0);
   const sessionActive = [SESSION_STATUS.active, SESSION_STATUS.paused, SESSION_STATUS.finishing]
     .includes(state.session?.status);
+  const deferPwa = isSessionLoading || Boolean(userId && deferUpdate({
+    isHydrated: state.isHydrated, sessionActive, hasPendingChanges: state.hasPendingChanges, syncStatus: state.syncStatus,
+  }));
+  useEffect(() => { onUpdateBlocked?.(deferPwa); }, [onUpdateBlocked, deferPwa]);
   const currentPendingReport = reportUserId === userId ? pendingReport : null;
   const showCurrentCelebration = reportUserId === userId && showCelebration;
   const showCurrentLevelUp = reportUserId === userId && showLevelUp;
@@ -364,9 +370,9 @@ const WorkoutApp = () => {
           </div>
           <button
             type="button"
-            onClick={() => actions.syncPendingChanges()}
-            disabled={(!state.hasPendingChanges && state.syncStatus !== 'error') || state.syncStatus === 'syncing' || state.syncStatus === 'migration-required' || state.syncStatus === 'conflict'}
-            aria-label={syncCopy.label}
+            onClick={actions.refreshCloud}
+            disabled={state.syncStatus === 'offline' || state.syncStatus === 'syncing' || state.syncStatus === 'migration-required' || state.syncStatus === 'conflict'}
+            aria-label={syncCopy.label + ' · Sincronizar'}
             className={`flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl sm:px-3 text-xs font-bold ${syncCopy.className}`}
           >
             <SyncIcon size={17} className={state.syncStatus === 'syncing' ? 'animate-spin' : ''} /> <span className="hidden sm:inline">{syncCopy.label}</span>
@@ -460,7 +466,10 @@ const WorkoutApp = () => {
           )}
           {state.view === 'history' && <HistoryView history={state.history} bodyHistory={state.bodyHistory} deleteEntry={actions.deleteEntry} updateEntry={actions.updateHistoryEntry} reopenEntry={actions.reopenHistoryEntry} setView={setters.setView} />}
           {state.view === 'stats' && <StatsView bodyHistory={state.bodyHistory} history={state.history} workoutData={state.workoutData} setView={setters.setView} gender={authSession.user?.user_metadata?.gender} />}
-          {state.view === 'profile' && <ProfileView key={userId} userId={userId} userMetadata={authSession.user?.user_metadata} setView={setters.setView} stats={stats} history={state.history} quests={readUserStoredJSON(userId, STORAGE_KEYS.quests, [])} bodyHistory={state.bodyHistory} deleteEntry={actions.deleteEntry} />}
+          {state.view === 'profile' && <ProfileView dataCenter={{
+            status: state.syncStatus, queue: state.queue, lastSync: state.lastSync, error: state.syncError,
+            sessionActive, onSync: actions.refreshCloud, setWorkoutData: setters.setWorkoutData,
+          }} key={userId} userId={userId} userMetadata={authSession.user?.user_metadata} setView={setters.setView} stats={stats} history={state.history} quests={readUserStoredJSON(userId, STORAGE_KEYS.quests, [])} bodyHistory={state.bodyHistory} deleteEntry={actions.deleteEntry} />}
         </Suspense>
       </div>
 
@@ -545,7 +554,7 @@ const WorkoutApp = () => {
         onKeepRemote={() => actions.resolveWorkoutPlanConflict('remote')}
       />
 
-      <SidebarMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} theme={theme} setTheme={setTheme} experienceMode={experienceMode} setExperienceMode={setExperienceMode} hapticFeedback={hapticFeedback} setHapticFeedback={setHapticFeedback} restSoundEnabled={restSoundEnabled} setRestSoundEnabled={setRestSoundEnabled} restNotificationEnabled={restNotificationEnabled} setRestNotificationEnabled={setRestNotificationEnabled} restSoundVolume={restSoundVolume} setRestSoundVolume={setRestSoundVolume} restSoundType={restSoundType} setRestSoundType={setRestSoundType} setView={setters.setView} hasPendingChanges={state.hasPendingChanges} syncStatus={state.syncStatus} onSync={actions.syncPendingChanges} userId={userId} />
+      <SidebarMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} theme={theme} setTheme={setTheme} experienceMode={experienceMode} setExperienceMode={setExperienceMode} hapticFeedback={hapticFeedback} setHapticFeedback={setHapticFeedback} restSoundEnabled={restSoundEnabled} setRestSoundEnabled={setRestSoundEnabled} restNotificationEnabled={restNotificationEnabled} setRestNotificationEnabled={setRestNotificationEnabled} restSoundVolume={restSoundVolume} setRestSoundVolume={setRestSoundVolume} restSoundType={restSoundType} setRestSoundType={setRestSoundType} setView={setters.setView} hasPendingChanges={state.hasPendingChanges} syncStatus={state.syncStatus} sessionActive={sessionActive} onSync={actions.refreshCloud} userId={userId} />
 
       {!isAnyModalOpen && state.timerState?.active && state.timerState.endTime && (
         <RestTimer duration={state.timerState.duration} endTime={state.timerState.endTime} onAdjust={actions.adjustRestTimer} onSkip={actions.closeTimer} />

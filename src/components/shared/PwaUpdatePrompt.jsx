@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { RefreshCw, X } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
-const PwaUpdatePrompt = () => {
+const PwaUpdatePrompt = ({ blocked }) => {
   const updateButtonRef = useRef(null);
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -14,7 +14,7 @@ const PwaUpdatePrompt = () => {
   });
 
   useEffect(() => {
-    if (!needRefresh) return undefined;
+    if (!needRefresh || blocked) return undefined;
 
     const previouslyFocused = document.activeElement;
     updateButtonRef.current?.focus();
@@ -28,9 +28,9 @@ const PwaUpdatePrompt = () => {
       window.removeEventListener('keydown', handleKeyDown);
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     };
-  }, [needRefresh, setNeedRefresh]);
+  }, [blocked, needRefresh, setNeedRefresh]);
 
-  if (!needRefresh) return null;
+  if (!needRefresh || blocked) return null;
 
   return (
     <aside
@@ -49,7 +49,7 @@ const PwaUpdatePrompt = () => {
             Nova versão disponível
           </h2>
           <p id="pwa-update-description" className="mt-1 text-xs leading-relaxed text-muted">
-            Atualize quando estiver pronto. Treinos e alterações pendentes continuarão salvos neste dispositivo e serão reconciliados na nova versão.
+            A atualização recarrega o SOLO. Você pode fazer isso agora ou mais tarde.
           </p>
         </div>
         <button
