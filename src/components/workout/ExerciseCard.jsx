@@ -25,6 +25,7 @@ import {
 } from '../../utils/sessionModel';
 import {
   isValidSet,
+  getCanonicalLoad,
   getLoadModeOption,
   getSetLoadMode,
   LOAD_MODES,
@@ -42,7 +43,7 @@ import ExerciseGuide from './ExerciseGuide';
 import ExercisePerformanceSummary from './ExercisePerformanceSummary';
 import ExerciseSearchModal from './ExerciseSearchModal';
 
-const Field = ({ label, value, onChange, inputMode = 'decimal', placeholder }) => {
+const Field = ({ label, value, onChange, inputMode = 'decimal', placeholder = '—' }) => {
   const parsed = parseDecimalInput(value);
   const invalid = Boolean(value && (parsed === null || parsed < 0));
   return (
@@ -95,6 +96,7 @@ const ExerciseCard = ({
   const nextSet = Array.from({ length: expectedSets }).findIndex((_, i) => !activeSets[i]?.completed);
   const completedSets = activeSets.filter((set) => set.completed).length;
   const isDone = isExerciseCompleted(ex, exerciseProgress);
+  const [focusedRow, setFocusedRow] = useState(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showSwap, setShowSwap] = useState(false);
   const [showSwapSearch, setShowSwapSearch] = useState(false);
@@ -117,6 +119,17 @@ const ExerciseCard = ({
   const hasRecordedSets = hasRecordedExerciseData(exerciseProgress);
 
   const previousSets = lastExercise?.sets || [];
+  const rowValues = (index) => {
+    const previous = previousSets[index];
+    return suggestSet(exerciseProgress.sets?.[index] || {}, previous && {
+      ...previous, barWeight: previous.barWeight ?? lastExercise.barWeight,
+    }, effectiveExercise);
+  };
+  const bar = parseDecimalInput(effectiveExercise.barWeight) ?? 20;
+  const total = focusedRow === null ? null : getCanonicalLoad(rowValues(focusedRow), effectiveExercise);
+  const unitHint = loadMode === LOAD_MODES.perHand ? 'Peso de um halter'
+    : loadMode === LOAD_MODES.perSide ? `Por lado · barra de ${bar.toLocaleString('pt-BR')} kg`
+      : null;
 
   const applySwap = (scope) => {
     if (!swapChoice || swapChoice === displayName) {
@@ -145,25 +158,18 @@ const ExerciseCard = ({
 
   const renderFields = (set, setIndex) => {
     if (mode === 'duration') {
-      return <Field label={`Tempo da série ${setIndex + 1}, em segundos`} placeholder="SEG" value={set.duration} onChange={(event) => updateSetData(id, setIndex, 'duration', event.target.value, set)} />;
+      return <Field label={`Tempo da série ${setIndex + 1}, em segundos`} value={set.duration} onChange={(event) => updateSetData(id, setIndex, 'duration', event.target.value, set)} />;
     }
     if (mode === 'distance') {
-      return <Field label={`Distância da série ${setIndex + 1}, em quilômetros`} placeholder="KM" value={set.distance} onChange={(event) => updateSetData(id, setIndex, 'distance', event.target.value, set)} />;
+      return <Field label={`Distância da série ${setIndex + 1}, em quilômetros`} value={set.distance} onChange={(event) => updateSetData(id, setIndex, 'distance', event.target.value, set)} />;
     }
     if (mode === 'bodyweight' || mode === 'reps') {
-      return <Field label={`Repetições da série ${setIndex + 1}`} placeholder="REPS" inputMode="numeric" value={set.reps} onChange={(event) => updateSetData(id, setIndex, 'reps', event.target.value, set)} />;
+      return <Field label={`Repetições da série ${setIndex + 1}`} inputMode="numeric" value={set.reps} onChange={(event) => updateSetData(id, setIndex, 'reps', event.target.value, set)} />;
     }
-    const loadPlaceholder = loadMode === LOAD_MODES.perSide
-      ? 'LADO'
-      : loadMode === LOAD_MODES.perHand
-        ? 'HALTER'
-        : loadMode === LOAD_MODES.assisted
-          ? 'ASSIST.'
-          : 'KG';
     return (
       <>
-        <Field label={`${loadModeOption.label} da série ${setIndex + 1}, em quilos`} placeholder={loadPlaceholder} value={set.weight} onChange={(event) => updateSetData(id, setIndex, 'weight', event.target.value, set)} />
-        <Field label={`Repetições da série ${setIndex + 1}`} placeholder="REPS" inputMode="numeric" value={set.reps} onChange={(event) => updateSetData(id, setIndex, 'reps', event.target.value, set)} />
+        <Field label={`${loadModeOption.label} da série ${setIndex + 1}, em quilos`} value={set.weight} onChange={(event) => updateSetData(id, setIndex, 'weight', event.target.value, set)} />
+        <Field label={`Repetições da série ${setIndex + 1}`} inputMode="numeric" value={set.reps} onChange={(event) => updateSetData(id, setIndex, 'reps', event.target.value, set)} />
       </>
     );
   };
@@ -194,7 +200,7 @@ const ExerciseCard = ({
           <p className="mt-1 text-xs font-semibold text-muted">
             {exerciseProgress.skipped ? (completedSets ? 'Encerrado parcialmente' : 'Exercício pulado') : `${completedSets}/${expectedSets} séries`}
             {!exerciseProgress.skipped && ex.sets ? ` • Meta ${ex.sets}` : ''}
-            {volume > 0 ? ` • ${Math.round(volume).toLocaleString('pt-BR')} kg` : ''}
+            {volume > 0 ? ` • Volume ${volume.toLocaleString('pt-BR')} kg` : ''}
           </p>
         </div>
         {expanded ? <ChevronUp size={22} className="shrink-0 text-primary" /> : <ChevronDown size={22} className="shrink-0 text-muted" />}
@@ -221,18 +227,20 @@ const ExerciseCard = ({
           {ex.note && <p className="border-l-2 border-border pl-3 text-sm text-muted">{ex.note}</p>}
 
           <div className="space-y-2">
+            {unitHint && (
+              <p className="text-xs text-muted" aria-live="polite">
+                {unitHint}
+                {total !== null && <strong className="text-primary"> · {total.toLocaleString('pt-BR')} kg no total</strong>}
+              </p>
+            )}
             <div className="flex items-center gap-2 px-2 text-center text-xs font-semibold text-muted">
               <span className="w-6">Série</span>
-              {['strength', 'assisted'].includes(mode) && <span className="flex-1">{loadModeOption.shortLabel}</span>}
-              <span className="flex-1">{mode === 'duration' ? 'Segundos' : mode === 'distance' ? 'Km' : 'Reps'}</span>
+              {['strength', 'assisted'].includes(mode) && <span className="flex-1">{mode === 'assisted' ? 'Assistência (kg)' : 'Carga (kg)'}</span>}
+              <span className="flex-1">{mode === 'duration' ? 'Segundos' : mode === 'distance' ? 'Km' : 'Repetições'}</span>
               <span className="w-12">Feita</span>
             </div>
             {Array.from({ length: expectedSets }).map((_, setIndex) => {
-              const stored = exerciseProgress.sets?.[setIndex] || {};
-              const previous = previousSets[setIndex];
-              const set = suggestSet(stored, previous && {
-                ...previous, barWeight: previous.barWeight ?? lastExercise.barWeight,
-              }, effectiveExercise);
+              const set = rowValues(setIndex);
               const rpe = parseDecimalInput(set.rpe);
               const valid = set.completed || isValidSet(set, effectiveExercise);
               const rpeLabel = rpe === null ? null : rpe >= 10 ? 'máximo' : rpe >= 9 ? 'muito alto' : rpe >= 8 ? 'alto' : rpe >= 7 ? 'moderado' : 'leve';
@@ -240,7 +248,10 @@ const ExerciseCard = ({
                 <div key={setIndex} aria-current={!exerciseProgress.skipped && setIndex === nextSet ? 'step' : undefined} className={`exercise-set-row rounded-xl border px-2 py-1 ${set.completed ? 'is-complete border-transparent' : 'border-transparent'}`}>
                   <div className="flex items-center gap-2">
                     <span className="w-6 shrink-0 text-center font-mono text-sm font-semibold text-muted">{setIndex + 1}</span>
-                    <div className="flex min-w-0 flex-1 gap-2">{renderFields(set, setIndex)}</div>
+                    <div className="flex min-w-0 flex-1 gap-2"
+                      onFocus={() => setFocusedRow(setIndex)} onBlur={() => setFocusedRow(null)}>
+                      {renderFields(set, setIndex)}
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
@@ -340,11 +351,9 @@ const ExerciseCard = ({
                   }}
                 />
               </label>
-              <p className="rounded-xl bg-input px-3 py-2 text-xs text-muted">
-                <span className="font-bold text-main">Carga:</span> {loadModeOption.label}.
-                {loadMode === LOAD_MODES.perSide && ` Barra: ${Number(effectiveExercise.barWeight ?? 20).toLocaleString('pt-BR')} kg.`}
-                {loadMode === LOAD_MODES.assisted && ' Menos assistência com as mesmas repetições conta como recorde.'}
-              </p>
+              {mode === 'assisted' && (
+                <p className="text-xs text-muted">Menos assistência com as mesmas repetições conta como recorde.</p>
+              )}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button type="button" onClick={() => { setSwapChoice(displayName); setSwapWarning(''); setShowSwap(true); }} className="touch-target inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-warning/50 px-3 text-xs font-bold text-warning hover:bg-warning/10">
                   <RefreshCcw size={16} /> Substituir exercício

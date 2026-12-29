@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, Trash2, ArrowRight, ChevronDown, Search, X, Dumbbell, CheckSquare, Square, AlertTriangle, Cpu } from 'lucide-react';
-import { inferLegacyLoadMode, LOAD_MODE_OPTIONS, LOAD_MODES } from '../../utils/loadModel';
+import { getLoadModeOption, inferLegacyLoadMode, LOAD_MODE_OPTIONS, LOAD_MODES } from '../../utils/loadModel';
 import { filterExerciseCatalog, ALL_EXERCISES, EXERCISE_CATALOG } from '../../data/exerciseCatalog';
 import BackupImport from './BackupImport';
 import PlanRecoveryPreview from './PlanRecoveryPreview';
@@ -232,30 +232,37 @@ const ManageView = ({
                     .sort((a,b) => a-b).map(seconds => <option key={seconds} value={seconds}>{seconds ? seconds + ' s' : 'Desativado'}</option>)}
                 </select>
               </label>
-              <div className={`grid gap-3 ${inferLegacyLoadMode(ex) === LOAD_MODES.perSide ? 'sm:grid-cols-2' : ''}`}>
-                <label className="space-y-1">
-                  <span className="ml-1 block text-[10px] font-black uppercase tracking-[0.1em] text-muted">Como registrar a carga</span>
-                  <select
-                    value={ex.loadMode || inferLegacyLoadMode(ex)}
-                    onChange={(event) => editExerciseBase(activeDay, i, 'loadMode', event.target.value)}
-                    className="h-11 w-full rounded-lg border border-border bg-input px-3 text-sm font-bold text-main outline-none focus:border-primary"
-                  >
-                    {LOAD_MODE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
-                </label>
-                {(ex.loadMode || inferLegacyLoadMode(ex)) === LOAD_MODES.perSide && (
+              <details className="group rounded-xl border border-border px-3">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-sm">
+                  <span className="text-muted">Registro</span>
+                  <span className="ml-auto text-right font-semibold text-main">{getLoadModeOption(inferLegacyLoadMode(ex)).label}</span>
+                  <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-muted group-open:rotate-180" />
+                </summary>
+                <div className={`grid gap-3 pb-3 ${inferLegacyLoadMode(ex) === LOAD_MODES.perSide ? 'sm:grid-cols-2' : ''}`}>
                   <label className="space-y-1">
-                    <span className="ml-1 block text-[10px] font-black uppercase tracking-[0.1em] text-muted">Peso da barra (kg)</span>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={ex.barWeight ?? '20'}
-                      onChange={(event) => editExerciseBase(activeDay, i, 'barWeight', event.target.value)}
-                      className="h-11 w-full rounded-lg border border-border bg-input px-3 text-sm font-black text-main outline-none focus:border-primary"
-                    />
+                    <span className="ml-1 block text-[10px] font-black uppercase tracking-[0.1em] text-muted">Como preencher as séries</span>
+                    <select
+                      value={ex.loadMode || inferLegacyLoadMode(ex)}
+                      onChange={(event) => editExerciseBase(activeDay, i, 'loadMode', event.target.value)}
+                      className="h-11 w-full rounded-lg border border-border bg-input px-3 text-sm font-bold text-main outline-none focus:border-primary"
+                    >
+                      {LOAD_MODE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </select>
                   </label>
-                )}
-              </div>
+                  {(ex.loadMode || inferLegacyLoadMode(ex)) === LOAD_MODES.perSide && (
+                    <label className="space-y-1">
+                      <span className="ml-1 block text-[10px] font-black uppercase tracking-[0.1em] text-muted">Peso da barra (kg)</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={ex.barWeight ?? '20'}
+                        onChange={(event) => editExerciseBase(activeDay, i, 'barWeight', event.target.value)}
+                        className="h-11 w-full rounded-lg border border-border bg-input px-3 text-sm font-black text-main outline-none focus:border-primary"
+                      />
+                    </label>
+                  )}
+                </div>
+              </details>
 
             </div>
           </ExerciseEditor>
