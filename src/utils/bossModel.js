@@ -68,7 +68,7 @@ export const calculateBossMaxHp = (history = [], workoutName) => {
   return Math.max(5000, candidateHp, previousBossMaxHp);
 };
 
-export const createBossEncounter = ({ sessionId, workoutName, workout, history = [], relative = false }) => {
+export const createBossEncounter = ({ sessionId, workoutName, workout, history = [], relative = false, dateKey }) => {
   if (!sessionId || !workout?.exercises?.length || (!relative && !isBossEligibleWorkout(workout))) return null;
   const boss = selectBoss({ workoutName, workoutTitle: workout?.title });
 
@@ -90,6 +90,10 @@ export const createBossEncounter = ({ sessionId, workoutName, workout, history =
     evolutionStage: evolution.stage,
     evolutionLabel: evolution.label,
     maxHp,
+    ...(relative && dateKey && {
+      consistencyCredit: history.find(row => row.workoutName === workoutName
+        && row.dateKey < dateKey && row.bossEncounter)?.bossEncounter.nextCredit || 0,
+    }),
     plannedSets: relative ? workout.exercises.reduce((sum, ex) => sum + getExpectedSetCount(ex), 0) : undefined,
     damage: 0,
     baseDamage: 0,
@@ -175,9 +179,17 @@ export function applyRelativeDamage(encounter, score) {
   const baseDamage = Math.round(completion * (4000 + 2000 * score.relative));
   const powerBonus = Math.round(2500 * score.progress * completion);
   const criticalBonus = Math.min(1000, score.records.length * 250);
+  // Only full performance can use a credit. Replaying on the same date
+  // never stacks additional credit against the same boss.
+  const credit = encounter.consistencyCredit || 0;
+  const damage = baseDamage + powerBonus + criticalBonus;
+  const consistencyBonus = baseDamage === 6000 ? Math.min(credit, Math.max(0, encounter.maxHp - damage)) : 0;
+  const defeated = damage + consistencyBonus >= encounter.maxHp;
+  const nextCredit = defeated ? 0 : baseDamage === 6000 ? Math.min(1000, credit + 250) : credit;
   return applyDamage(encounter, {
+    ...(encounter.consistencyCredit != null && { consistencyBonus, nextCredit }),
     baseDamage, powerBonus, criticalBonus, criticalHits: score.records.length,
-    powerHits: score.records.length, damage: baseDamage + powerBonus + criticalBonus,
+    powerHits: score.records.length, damage: damage + consistencyBonus,
   });
 }
 

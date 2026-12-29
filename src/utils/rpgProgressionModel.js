@@ -63,9 +63,9 @@ export const RPG_ATTRIBUTE_INFO = Object.freeze({
 
 export const RPG_XP_INFO = Object.freeze({
   name: 'XP total',
-  summary: 'Soma a experiência salva em todas as sessões.',
-  howToEarn: `Confirme séries para gerar volume, supere o volume do último treino da mesma ficha para receber +${overloadPercent}% e conclua missões para ganhar bônus.`,
-  calculation: `XP do treino = ⌊volume confirmado × ${volumePercent}% × multiplicador⌋ + bônus de missões. O multiplicador é ${OVERLOAD_XP_MULTIPLIER.toLocaleString('pt-BR')}× somente em sobrecarga.`,
+  summary: 'O XP total soma os ganhos dos dias de treino.',
+  howToEarn: 'Complete séries válidas, melhore suas marcas e cumpra missões. Aquecimento não gera XP de série.',
+  calculation: 'Por dia, cada uma das primeiras 20 séries válidas rende 5 XP. Vale a melhor pontuação de desempenho do dia, mais as missões concluídas uma vez. Dividir o treino não repete o bônus inicial. Treinos antigos mantêm suas regras.',
 });
 
 const normalizeExerciseName = (value = '') => String(value)

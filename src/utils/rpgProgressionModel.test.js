@@ -60,7 +60,7 @@ describe('modelo explicável de progressão RPG', () => {
       expect(info.calculation.length).toBeGreaterThan(15);
     });
     expect(RPG_XP_INFO.howToEarn).toContain('missões');
-    expect(RPG_XP_INFO.calculation).toContain('5%');
+    expect(RPG_XP_INFO.calculation).toContain('20 séries válidas rende 5 XP');
   });
 
   it('centraliza os nomes públicos sem alterar as chaves internas', () => {

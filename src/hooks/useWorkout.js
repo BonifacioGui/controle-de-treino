@@ -63,7 +63,8 @@ import {
   restoreRestTimerState,
   shouldStartRestTimer,
 } from '../utils/restTimerModel';
-import { QUEST_RULES } from '../utils/questRules';
+import { dailyGoals } from '../utils/questSystem';
+import { scoreDay } from '../utils/dailyRewards';
 import {
   migrateLegacyStorage,
   appendUserPlanBackup,
@@ -846,30 +847,6 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     setSessionNoteState('');
   }, [activeDay, selectedDate, startSession, referenceHistory, workoutData]);
 
-  const evaluateQuests = useCallback((sessionData, dateKey) => {
-    if (!isSameLocalDay(dateKey, getLocalDateKey())) return { bonusXp: 0, newlyCompleted: [] };
-    const quests = readUserStoredJSON(userId, STORAGE_KEYS.quests, []);
-    const newlyCompleted = [];
-    const updated = quests.map((quest) => {
-      if (quest.completed) return quest;
-      const rule = QUEST_RULES[quest.type];
-      if (!rule || rule(sessionData) !== true) return quest;
-      const completedQuest = { ...quest, completed: true };
-      newlyCompleted.push(completedQuest);
-      return completedQuest;
-    });
-    return {
-      bonusXp: newlyCompleted.reduce((sum, quest) => sum + (Number(quest.reward) || 0), 0),
-      newlyCompleted,
-      commit: () => {
-        writeUserStoredJSON(userId, STORAGE_KEYS.quests, updated);
-        const questData = readUserStoredJSON(userId, STORAGE_KEYS.questData, {});
-        writeUserStoredJSON(userId, STORAGE_KEYS.questData, { ...questData, quests: updated });
-        window.dispatchEvent(new Event('quest_update'));
-      },
-    };
-  }, [userId]);
-
   const finishWorkout = useCallback(async ({ allowPartial = false } = {}) => {
     const safeDay = session.workoutName || (workoutData[activeDay] ? activeDay : Object.keys(workoutData)[0]);
     const workout = session.workoutSnapshot || workoutData[safeDay];
@@ -915,24 +892,19 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     const exercisesSwapped = exercises
       .filter(exercise => exercise.name !== exercise.plannedName).length;
     const partial = completion.incompleteSets > 0 || completion.skippedExercises > 0;
-    const questEvaluation = existingEntry
-      ? { bonusXp: existingEntry.bonusXp || 0, newlyCompleted: [] }
-      : evaluateQuests({
-          totalVolume,
-          duration: durationSeconds,
-          hasNote: Boolean(sessionNote.trim()),
-          totalSets: completion.totalSets,
-          completedSets: completion.completedSets,
-          exercisesSwapped,
-          prsBroken,
-          finished: !partial,
-        }, sessionDateKey);
-    const scoringVersion = existingEntry ? existingEntry.reportSnapshot?.scoringVersion || 2 : 3;
-    const xpGained = scoringVersion === 3 ? earnedSessionXp(score, questEvaluation.bonusXp) : calculateSessionXp({
-      totalVolume,
-      bonusXp: questEvaluation.bonusXp,
-      overloadStatus,
-    });
+    const scoringVersion = existingEntry ? existingEntry.reportSnapshot?.scoringVersion || 2 : 4;
+    const dailyGoal = existingEntry ? existingEntry.reportSnapshot?.dailyGoal
+      : isSameLocalDay(sessionDateKey, getLocalDateKey()) ? dailyGoals(sessionDateKey, workout, historyForMetrics) : null;
+    const priorDayState = historyForMetrics.find(row =>
+      row.dateKey === sessionDateKey && row.reportSnapshot?.dailyState)?.reportSnapshot.dailyState;
+    const daily = scoringVersion === 4 ? scoreDay(score, {
+      note: sessionNote, partial,
+      reportSnapshot: { dailyGoal, totalSets: completion.totalSets, completedSets: completion.completedSets },
+    }, priorDayState) : null;
+    const bonusXp = daily?.bonusXp ?? existingEntry?.bonusXp ?? 0;
+    const xpGained = daily?.earnedXp ?? (scoringVersion === 3 ? earnedSessionXp(score, bonusXp) : calculateSessionXp({
+      totalVolume, bonusXp, overloadStatus,
+    }));
     const statsBefore = calculateStats(visibleHistory);
     const badgesBefore = new Set(getUnlockedBadges(visibleHistory).filter((badge) => badge.unlocked).map((badge) => badge.id));
     const bossEncounter = updateBossEncounter(
@@ -957,6 +929,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     const reportSnapshot = {
       version: 2,
       scoringVersion,
+      ...(daily && { dailyGoal, totalSets: completion.totalSets, claimedQuests: daily.claimedQuests }),
       revisionToken: createSessionId(),
       records,
       recordNames: records.map(record => record.name),
@@ -989,7 +962,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       note: sessionNote,
       exercises,
       totalVolume,
-      bonusXp: questEvaluation.bonusXp,
+      bonusXp,
       duration: durationSeconds,
       hasNote: Boolean(sessionNote.trim()),
       exercisesSwapped,
@@ -1013,7 +986,6 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     }
     historyRef.current = localHistory;
     setHistory(localHistory);
-    questEvaluation.commit?.();
     setLastSessionStats({
       duration: Math.max(1, Math.floor(durationSeconds / 60)),
       volume: totalVolume,
@@ -1119,7 +1091,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       newLevel: statsAfter.level || 1,
       newStreak: calculateStreak(finalHistory),
       newBadges,
-      newlyCompletedQuests: questEvaluation.newlyCompleted,
+      newlyCompletedQuests: existingEntry ? [] : daily?.newlyCompleted || [],
       overloadStatus,
       partial,
       reportSnapshot: {
@@ -1132,7 +1104,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
         syncStatus: savedToCloud ? 'synced' : (navigator.onLine ? 'pending' : 'offline'),
       },
     };
-  }, [activeDay, isCloudSyncReady, closeRestTimer, completeSession, evaluateQuests, history, markFinishing, progress, selectedDate, session, sessionNote, userId, visibleHistory, workoutData, workoutTimer.elapsed]);
+  }, [activeDay, isCloudSyncReady, closeRestTimer, completeSession, history, markFinishing, progress, selectedDate, session, sessionNote, userId, visibleHistory, workoutData, workoutTimer.elapsed]);
 
   const abandonSession = useCallback(() => {
     const workoutName = session.workoutName || activeDay;

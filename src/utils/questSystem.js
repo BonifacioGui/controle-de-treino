@@ -1,79 +1,45 @@
-// src/utils/questSystem.js
-import { getSetLoadMode, isCanonicalLoadMode } from './loadModel';
-import { QUEST_RULES } from './questRules'; // Importa para usar aqui dentro
 import { getLocalDateKey } from './dateUtils';
 import { readUserStoredJSON, STORAGE_KEYS, writeUserStoredJSON } from './storage';
+import { getExercisePerformance } from './performanceModel';
+import { QUEST_RULES } from './questRules';
 
-const QUEST_POOL = [
-  { id: 'q1', title: 'Sobrecarga Crítica', desc: 'Bata 1 Novo PR no treino de hoje', reward: 150, type: 'pr', completed: false },
-  { id: 'q2', title: 'Resistência Biológica', desc: 'Treine por mais de 45 minutos', reward: 80, type: 'time_45', completed: false },
-  { id: 'q3', title: 'Relatório Tático', desc: 'Escreva uma anotação no final do treino', reward: 40, type: 'note', completed: false },
-  { id: 'q4', title: 'Adaptação', desc: 'Use o botão de trocar exercício', reward: 30, type: 'swap', completed: false },
-  { id: 'q5', title: 'Força Bruta', desc: 'Levante mais de 2.000kg totais', reward: 100, type: 'volume_2000', completed: false }
-];
+const focus = { id: 'focus', title: 'Plano cumprido', desc: 'Conclua o treino sem pular exercícios', reward: 60, type: 'perfect_focus' };
+const note = { id: 'q3', title: 'Diário de treino', desc: 'Registre uma observação sobre o treino', reward: 40, type: 'note' };
+const pr = { id: 'q1', title: 'Evolução pessoal', desc: 'Supere uma marca anterior em um exercício', reward: 60, type: 'pr' };
 
 export function eligibleQuests(workout, history = []) {
-  const exercises = workout?.exercises || [];
-  const weighted = exercises.some(ex => isCanonicalLoadMode(getSetLoadMode({}, ex)));
-  const hasReference = exercises.some(ex => history.some(session =>
-    session.exercises?.some(previous => previous.name === ex.name &&
-      previous.sets?.some(set => set.completed && getSetLoadMode(set, previous) === getSetLoadMode({}, ex)))));
-  return QUEST_POOL.filter(quest => {
-    if (quest.type === 'pr') return hasReference;
-    if (quest.type === 'volume_2000') return weighted;
-    if (quest.type === 'swap') return exercises.some(ex => ex.alternatives?.length);
-    return true;
-  });
+  const hasReference = (workout?.exercises || []).some(ex =>
+    getExercisePerformance(history, ex.name, ex).prRecord);
+  return hasReference ? [focus, note, pr] : [focus, note];
 }
 
-export const generateDailyQuests = (userId, workout, history) => {
+// The second slot alternates only when there is a comparable record.
+export function dailyGoals(date, workout, history = []) {
+  const today = history.find(row => row.dateKey === date && row.reportSnapshot?.dailyGoal);
+  if (today) return today.reportSnapshot.dailyGoal;
+  if (Number(date.slice(-2)) % 2 === 0) return focus.type;
+  const pool = eligibleQuests(workout, history.filter(row => row.dateKey < date));
+  return pool.includes(pr) ? pr.type : focus.type;
+}
+
+export function questsForGoal(goal) {
+  return [goal === pr.type ? pr : focus, note];
+}
+
+export const generateDailyQuests = (userId, workout, history = []) => {
   if (!userId) return [];
-  const today = getLocalDateKey();
-  const savedData = readUserStoredJSON(userId, STORAGE_KEYS.questData, {});
-
-  if (savedData.date !== today) {
-    const shuffled = eligibleQuests(workout, history);
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    const dailyQuests = shuffled.slice(0, 2);
-
-    const newData = {
-      date: today,
-      quests: dailyQuests
-    };
-
-    writeUserStoredJSON(userId, STORAGE_KEYS.questData, newData);
-    writeUserStoredJSON(userId, STORAGE_KEYS.quests, dailyQuests);
-    window.dispatchEvent(new Event('quest_update'));
-    return dailyQuests;
-  }
-  return savedData.quests || [];
-};
-
-export const validateWorkoutQuests = (sessionData, userId) => {
-  if (!userId) return [];
-  const dailyQuests = readUserStoredJSON(userId, STORAGE_KEYS.quests, []);
-  let questsUpdated = false;
-
-  const updatedQuests = dailyQuests.map(quest => {
-    if (quest.completed) return quest;
-
-    const checkRule = QUEST_RULES[quest.type];
-    
-    if (checkRule && checkRule(sessionData) === true) {
-      questsUpdated = true;
-      return { ...quest, completed: true };
-    }
-    return quest;
-  });
-
-  if (questsUpdated) {
-    writeUserStoredJSON(userId, STORAGE_KEYS.quests, updatedQuests);
+  const date = getLocalDateKey();
+  const goal = dailyGoals(date, workout, history);
+  const claimed = new Set(history.filter(row => row.dateKey === date)
+    .flatMap(row => row.reportSnapshot?.claimedQuests || []));
+  const quests = questsForGoal(goal).map(q => ({ ...q, completed: claimed.has(q.type) }));
+  const saved = readUserStoredJSON(userId, STORAGE_KEYS.questData, {});
+  if (saved.date !== date || JSON.stringify(saved.quests) !== JSON.stringify(quests)) {
+    writeUserStoredJSON(userId, STORAGE_KEYS.quests, quests);
+    writeUserStoredJSON(userId, STORAGE_KEYS.questData, { date, quests });
     window.dispatchEvent(new Event('quest_update'));
   }
-  return updatedQuests;
+  return quests;
 };
 
 export { QUEST_RULES };

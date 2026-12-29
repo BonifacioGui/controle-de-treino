@@ -121,6 +121,9 @@ const BossSection = ({ encounter, theme = 'dark', experienceMode = 'balanced', u
             <span className="font-bold text-main">Dano: {Math.round(encounter.damage).toLocaleString('pt-BR')} / {Math.round(encounter.maxHp).toLocaleString('pt-BR')} HP</span>
             <span className="font-mono font-black text-muted">{Math.round(progress)}%</span>
           </div>
+          {encounter.consistencyBonus > 0 && (
+            <p className="mt-2 text-xs font-bold text-primary">Constância +{encounter.consistencyBonus} de dano</p>
+          )}
           {criticalBonus > 0 && (
             <p className="mt-2 flex items-center gap-1 text-xs font-bold text-gold"><Sparkles size={14} /> {criticalHits} {criticalHits === 1 ? 'CRITICAL HIT' : 'CRITICAL HITS'} • bônus +{Math.round(criticalBonus).toLocaleString('pt-BR')}</p>
           )}

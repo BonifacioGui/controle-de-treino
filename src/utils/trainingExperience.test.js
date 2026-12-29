@@ -60,7 +60,7 @@ describe('treino e ficha', () => {
   });
   it('não oferece missão de tonelagem ou de PR na estreia sem carga', () => {
     const types = eligibleQuests({ exercises: [{ name: 'Prancha', loadMode: 'duration' }] }).map(q => q.type);
-    expect(types).toEqual(['time_45', 'note']);
+    expect(types).toEqual(['perfect_focus', 'note']);
     expect(eligibleQuests({ exercises: [plan] }, [{ exercises: [session(8)] }]).map(q => q.type)).toContain('pr');
   });
 });
