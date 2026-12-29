@@ -138,7 +138,7 @@ export const buildSessionExercises = (workout, progress, dateKey, workoutName) =
     return {
       name: performedName,
       exerciseId: effectiveExercise.exerciseId || catalogItem(performedName)?.id,
-      plannedName: exercise.name,
+      plannedName: exercise.plannedName || exercise.name,
       performedName,
       sets: getActiveSessionSets(exercise, exerciseProgress).map((set) => ({
         ...set,
@@ -169,4 +169,49 @@ export function moveSessionExercise(workout, index, delta) {
   if (from < 0 || ![-1, 1].includes(delta) || to < 0 || to >= order.length) return workout;
   [order[to], order[from]] = [order[from], order[to]];
   return { ...workout, displayOrder: order };
+}
+
+export function createHistoryEdit(entry, activeDay, selectedDate) {
+  const workoutSnapshot = {
+    title: entry.workoutTitle || entry.workoutName,
+    focus: entry.workoutFocus || '',
+    exercises: (entry.exercises || []).map((exercise) => ({
+      name: exercise.name,
+      plannedName: exercise.plannedName || exercise.name,
+      exerciseId: exercise.exerciseId,
+      sets: exercise.actualSets || `${Math.max(1, exercise.sets?.length || 1)}x`,
+      note: exercise.note || '',
+      alternatives: exercise.alternatives || [],
+      loadMode: exercise.loadMode,
+      barWeight: exercise.barWeight ?? null,
+    })),
+  };
+  const restoredProgress = Object.fromEntries((entry.exercises || []).map((exercise, index) => [
+    `${entry.dateKey}-${entry.workoutName}-${index}`,
+    {
+      sets: exercise.sets || [],
+      actualSets: exercise.actualSets,
+      skipped: exercise.skipped === true,
+    },
+  ]));
+  return {
+    sessionId: entry.sessionId,
+    workoutName: entry.workoutName,
+    workoutTitle: entry.workoutTitle,
+    workoutFocus: entry.workoutFocus,
+    workoutSnapshot,
+    dateKey: entry.dateKey,
+    elapsedSeconds: entry.duration,
+    note: entry.note,
+    progress: restoredProgress,
+    bossEncounter: entry.bossEncounter,
+    editTarget: {
+      revisionToken: entry.reportSnapshot?.revisionToken,
+      sessionId: entry.sessionId,
+      id: entry.id,
+      localId: entry.localId,
+      previousWorkoutName: activeDay,
+      previousDate: selectedDate,
+    },
+  };
 }

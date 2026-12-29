@@ -47,6 +47,7 @@ import {
   createSessionExercise,
   getSessionCompletion,
   getSessionProgress,
+  createHistoryEdit,
   moveSessionExercise,
   matchesProgressKey,
   SESSION_STATUS,
@@ -912,7 +913,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     const { records } = score;
     const prsBroken = records.length;
     const exercisesSwapped = exercises
-      .filter((exercise, index) => exercise.name !== workout.exercises[index].name).length;
+      .filter(exercise => exercise.name !== exercise.plannedName).length;
     const partial = completion.incompleteSets > 0 || completion.skippedExercises > 0;
     const questEvaluation = existingEntry
       ? { bonusXp: existingEntry.bonusXp || 0, newlyCompleted: [] }
@@ -1028,6 +1029,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     setSessionNoteState('');
     closeRestTimer();
     completeSession();
+    if (editTarget) setSelectedDate(editTarget.previousDate || getLocalDateKey());
     if (workoutDayAfterCompletion) {
       setActiveDay(workoutDayAfterCompletion);
       writeUserStoredText(userId, STORAGE_KEYS.activeDay, workoutDayAfterCompletion);
@@ -1144,6 +1146,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     setSessionNoteState('');
     closeRestTimer();
     resetSession();
+    if (session.editTarget) setSelectedDate(session.editTarget.previousDate || getLocalDateKey());
     const previousWorkoutName = session.editTarget?.previousWorkoutName;
     if (previousWorkoutName && workoutData[previousWorkoutName]) {
       setActiveDay(previousWorkoutName);
@@ -1191,33 +1194,13 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     if (sessionActive) throw new Error('Finalize ou descarte o treino atual antes de corrigir outra sessão.');
     const entry = visibleHistory.find((item) => item.id === id || item.localId === id);
     if (!entry) throw new Error('A sessão selecionada não foi encontrada.');
-    const workoutSnapshot = {
-      title: entry.workoutTitle || entry.workoutName,
-      focus: entry.workoutFocus || '',
-      exercises: (entry.exercises || []).map((exercise) => ({
-        name: exercise.name,
-        exerciseId: exercise.exerciseId,
-        sets: exercise.actualSets || `${Math.max(1, exercise.sets?.length || 1)}x`,
-        note: exercise.note || '',
-        alternatives: exercise.alternatives || [],
-        loadMode: exercise.loadMode,
-        barWeight: exercise.barWeight ?? null,
-      })),
-    };
-    const restoredProgress = Object.fromEntries((entry.exercises || []).map((exercise, index) => [
-      `${entry.dateKey}-${entry.workoutName}-${index}`,
-      {
-        sets: exercise.sets || [],
-        actualSets: exercise.actualSets,
-        skipped: exercise.skipped === true,
-      },
-    ]));
+    const draft = createHistoryEdit(entry, activeDay, selectedDate);
     const prefix = `${entry.dateKey}-${entry.workoutName}-`;
     setProgress((current) => {
       const withoutPrevious = Object.fromEntries(
         Object.entries(current).filter(([key]) => !matchesProgressKey(key, prefix)),
       );
-      const next = { ...withoutPrevious, ...restoredProgress };
+      const next = { ...withoutPrevious, ...draft.progress };
       progressRef.current = next;
       return next;
     });
@@ -1225,21 +1208,9 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     setSelectedDate(entry.dateKey);
     setSessionNoteState(entry.note || '');
     closeRestTimer();
-    reopenSession({
-      sessionId: entry.sessionId,
-      workoutName: entry.workoutName,
-      workoutTitle: entry.workoutTitle,
-      workoutFocus: entry.workoutFocus,
-      workoutSnapshot,
-      dateKey: entry.dateKey,
-      elapsedSeconds: entry.duration,
-      note: entry.note,
-      progress: restoredProgress,
-      bossEncounter: entry.bossEncounter,
-      editTarget: { revisionToken: entry.reportSnapshot?.revisionToken, sessionId: entry.sessionId, id: entry.id, localId: entry.localId, previousWorkoutName: activeDay },
-    });
+    reopenSession(draft);
     return true;
-  }, [activeDay, closeRestTimer, reopenSession, sessionActive, visibleHistory]);
+  }, [activeDay, closeRestTimer, reopenSession, selectedDate, sessionActive, visibleHistory]);
 
   const recoverWorkoutPlan = useCallback(() => {
     if (!canRecoverPersonalPlan) return false;

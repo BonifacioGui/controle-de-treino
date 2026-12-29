@@ -292,7 +292,7 @@ const WorkoutApp = () => {
 
   const workoutStatuses = useMemo(() => Object.fromEntries(
     Object.keys(state.workoutData || {}).map((day) => {
-      const latest = state.history.find((entry) => entry.workoutName === day);
+      const latest = state.referenceHistory.find((entry) => entry.workoutName === day);
       const days = latest ? daysBetweenLocalDates(latest.dateKey, state.selectedDate) : null;
       return [day, {
         completedOnDate: days === 0,
@@ -301,7 +301,7 @@ const WorkoutApp = () => {
         dateKey: latest?.dateKey || null,
       }];
     }),
-  ), [state.history, state.selectedDate, state.workoutData]);
+  ), [state.referenceHistory, state.selectedDate, state.workoutData]);
 
   const handleFinishWorkout = async (options) => {
     const result = await actions.finishWorkout(options);
