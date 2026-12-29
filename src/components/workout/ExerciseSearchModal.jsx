@@ -25,7 +25,7 @@ const ExerciseSearchModal = ({ exercises = ALL_EXERCISES, onSelect, onClose, all
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border bg-input/50 p-4">
-          <div><h3 id="exercise-search-title" className="text-sm font-bold text-main">Buscar exercício</h3><p className="mt-1 text-xs text-muted">Catálogo SOLO e exercício personalizado</p></div>
+          <div><h3 id="exercise-search-title" className="text-sm font-bold text-main">Buscar exercício</h3><p className="mt-1 text-xs text-muted">{allowCustom ? 'Catálogo SOLO e exercício personalizado' : 'Selecione um exercício da lista'}</p></div>
           <button type="button" onClick={onClose} aria-label="Fechar busca" className="touch-target flex items-center justify-center rounded-xl text-muted hover:text-main">
             <X size={20} />
           </button>
@@ -60,8 +60,8 @@ const ExerciseSearchModal = ({ exercises = ALL_EXERCISES, onSelect, onClose, all
               {exercise}
             </button>
           ))}
-          {filteredExercises.length === 0 && !normalizedTerm && (
-            <p className="p-5 text-center text-sm text-muted">Digite para buscar no catálogo.</p>
+          {filteredExercises.length === 0 && (!normalizedTerm || !allowCustom) && (
+            <p className="p-5 text-center text-sm text-muted">{normalizedTerm ? 'Nenhum exercício encontrado.' : 'Nenhum exercício disponível.'}</p>
           )}
         </div>
       </div>

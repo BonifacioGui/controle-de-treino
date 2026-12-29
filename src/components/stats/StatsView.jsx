@@ -176,7 +176,7 @@ const StatsView = ({ bodyHistory, history, workoutData, setIsModalOpen, gender }
           {selectedExercise || "SELECIONAR EXERCÍCIO"} <Search size={14} />
         </button>
         
-        <Section title="Evolução de carga" h="h-auto">
+        <Section title="Evolução da carga total" h="h-auto">
           <div className="w-full h-56 mt-4">
             {selectedExercise && loadData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 200 }}>
@@ -188,7 +188,7 @@ const StatsView = ({ bodyHistory, history, workoutData, setIsModalOpen, gender }
                     contentStyle={{ backgroundColor: 'var(--chart-tooltip-bg)', border: '1px solid var(--chart-tooltip-border)', color: 'var(--text-main)', fontSize: '12px', borderRadius: '10px' }}
                     labelStyle={{ color: 'var(--chart-text)' }}
                     itemStyle={{ color: 'var(--chart-secondary)', fontWeight: 'bold' }}
-                    formatter={(value) => [`${value} kg`, 'Carga canônica máxima']}
+                    formatter={(value) => [`${value} kg`, 'Maior carga total']}
                   />
                   {/* Se tiver apenas 1 ponto, a bolinha vai aparecer graças a esse "dot" */}
                   <Line type="monotone" dataKey="carga" stroke="var(--chart-secondary)" strokeWidth={3} dot={{ fill: 'var(--chart-secondary)', r: 4 }} activeDot={{ r: 6, stroke: 'var(--chart-tooltip-bg)', strokeWidth: 2 }} />
@@ -206,7 +206,8 @@ const StatsView = ({ bodyHistory, history, workoutData, setIsModalOpen, gender }
       {/* MODAL EXTERNO */}
       {isSelectorOpen && (
         <ExerciseSearchModal 
-          exercises={exercises} 
+          exercises={exercises}
+          allowCustom={false}
           onSelect={setSelectedExercise} 
           onClose={() => setIsSelectorOpen(false)} 
         />

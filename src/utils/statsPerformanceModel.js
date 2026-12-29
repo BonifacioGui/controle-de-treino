@@ -1,8 +1,7 @@
-import { getCanonicalName } from './exerciseParser';
-import { getSetLoadMode, isCanonicalLoadMode } from './loadModel';
+import { getLoadModeOption, getPerformanceLoadMode, getSetLoadMode, isCanonicalLoadMode } from './loadModel';
 import { formatLoadPr } from './performanceModel';
 import { getMaxCompletedLoadRecord } from './progressionUtils';
-import { isSameExercise } from './workoutUtils';
+import { isSameExercise, movementLabel } from './workoutUtils';
 
 const getPlanExercises = (workoutData = {}) => Object.values(workoutData || {})
   .flatMap((workout) => workout?.exercises || []);
@@ -15,46 +14,66 @@ const resolveExerciseSource = (exerciseName, history, workoutData) => (
   || null
 );
 
-export const getTrackableExerciseNames = (history = [], workoutData = {}) => {
-  const exercises = [...getPlanExercises(workoutData), ...getHistoryExercises(history)];
-  const names = new Map();
-  exercises.forEach((exercise) => {
-    if (!isCanonicalLoadMode(getSetLoadMode({}, exercise))) return;
-    const canonicalName = getCanonicalName(exercise.name);
-    if (canonicalName && !names.has(canonicalName)) names.set(canonicalName, canonicalName);
-  });
-  return [...names.values()].sort((left, right) => left.localeCompare(right, 'pt-BR'));
-};
+function loadOptions(history, workoutData) {
+  const modes = new Map();
+  const add = (exercise, mode) => {
+    if (!isCanonicalLoadMode(mode)) return;
+    const name = movementLabel(exercise.name);
+    if (!name) return;
+    if (!modes.has(name)) modes.set(name, new Set());
+    modes.get(name).add(mode);
+  };
+  for (const exercise of getPlanExercises(workoutData)) add(exercise, getSetLoadMode({}, exercise));
+  for (const exercise of getHistoryExercises(history)) {
+    if (exercise.skipped) continue;
+    const types = new Set((exercise.sets || []).map(set => getPerformanceLoadMode(set, exercise)));
+    for (const mode of types) add(exercise, mode);
+  }
+  const options = new Map();
+  for (const [name, types] of modes) {
+    for (const mode of types) {
+      const label = types.size === 1 ? name : `${name} · ${getLoadModeOption(mode).shortLabel}`;
+      options.set(label, { name, mode });
+    }
+  }
+  return options;
+}
+
+export const getTrackableExerciseNames = (history = [], workoutData = {}) =>
+  [...loadOptions(history, workoutData).keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
 export const getSemanticHallOfFame = (history = [], workoutData = {}, limit = 6) => {
-  const allHistoryExercises = getHistoryExercises(history);
-  return getTrackableExerciseNames(history, workoutData)
-    .map((name) => {
-      const source = resolveExerciseSource(name, history, workoutData);
-      const mode = getSetLoadMode({}, source || {});
-      const record = getMaxCompletedLoadRecord(allHistoryExercises, name, mode);
-      const formatted = formatLoadPr(record);
-      return record && formatted ? {
-        name,
-        mode,
-        canonicalLoad: record.canonicalLoad,
-        primary: formatted.primary,
-        secondary: formatted.secondary,
-      } : null;
-    })
-    .filter(Boolean)
-    .sort((left, right) => right.canonicalLoad - left.canonicalLoad)
+  const planned = new Set(getPlanExercises(workoutData).map(ex => movementLabel(ex.name)));
+  // Keep historical records even after the plan moves to another load mode.
+  const best = new Map();
+  for (const exercise of getHistoryExercises(history)) {
+    if (exercise.skipped) continue;
+    const name = movementLabel(exercise.name);
+    if (!name) continue;
+    const modes = new Set((exercise.sets || []).map(set => getPerformanceLoadMode(set, exercise)));
+    for (const mode of modes) {
+      if (!isCanonicalLoadMode(mode)) continue;
+      const record = getMaxCompletedLoadRecord([exercise], exercise.name, mode);
+      const key = JSON.stringify([name, mode]);
+      if (!record || best.get(key)?.canonicalLoad >= record.canonicalLoad) continue;
+      best.set(key, { name, mode, canonicalLoad: record.canonicalLoad, ...formatLoadPr(record) });
+    }
+  }
+  return [...best.values()]
+    .sort((left, right) => right.canonicalLoad - left.canonicalLoad
+      || Number(planned.has(right.name)) - Number(planned.has(left.name)))
     .slice(0, limit);
 };
 
 export const getSemanticLoadSeries = (history = [], exerciseName, workoutData = {}) => {
   if (!exerciseName) return [];
-  const source = resolveExerciseSource(exerciseName, history, workoutData);
-  const mode = getSetLoadMode({}, source || {});
+  const option = loadOptions(history, workoutData).get(exerciseName);
+  const name = option?.name || exerciseName;
+  const mode = option?.mode || getSetLoadMode({}, resolveExerciseSource(name, history, workoutData) || {});
   if (!isCanonicalLoadMode(mode)) return [];
   return history
     .map((session) => {
-      const record = getMaxCompletedLoadRecord(session.exercises || [], exerciseName, mode);
+      const record = getMaxCompletedLoadRecord(session.exercises || [], name, mode);
       return record ? { dateKey: session.dateKey, canonicalLoad: record.canonicalLoad, mode } : null;
     })
     .filter(Boolean);

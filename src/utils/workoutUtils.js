@@ -1,5 +1,5 @@
 // src/utils/workoutUtils.js
-import { catalogItem } from '../data/exerciseCatalog';
+import { CATALOG, catalogItem, normalizeExerciseSearch } from '../data/exerciseCatalog';
 import { getCanonicalName } from './exerciseParser';
 import { normalizeLocalDateKey, parseLocalDateKey } from './dateUtils';
 import { parseDecimalInput } from './numberUtils';
@@ -19,8 +19,8 @@ export const safeParseFloat = (val) => {
 export const calculate1RM = (weight, reps) => {
   const w = safeParseFloat(weight);
   const r = safeParseFloat(reps);
-  if (!w || !r || r === 0) return null;
-  return Math.round(w * (1 + r / 30)); // Fórmula de Epley padrão ouro
+  if (w <= 0 || !Number.isInteger(r) || r < 1 || r > 10) return null;
+  return r === 1 ? w : Math.round(w * (1 + r / 30));
 };
 
 export const getSmartSuggestion = (exerciseName, lastWeight) => {
@@ -33,18 +33,45 @@ export const getSmartSuggestion = (exerciseName, lastWeight) => {
 
 // --- CÉREBRO DO HISTÓRICO (Otimização de Busca) ---
 
-export const isSameExercise = (currentName, historyName) => {
-  if (!currentName || !historyName) return false;
+// A shortened label is safe only if it resolves back to the same movement.
+const shortNames = new Map();
+const catalogById = new Map(CATALOG.map(item => [item.id, item]));
+for (const item of CATALOG) {
+  const label = getCanonicalName(item.name);
+  shortNames.set(label, shortNames.has(label) ? null : item);
+}
+for (const id of ['rosca_direta_barra', 'supino_reto_barra', 'supino_inclinado_barra', 'supino_reto_halter', 'supino_inclinado_halter']) {
+  const item = catalogById.get(id);
+  shortNames.set(getCanonicalName(item.name), item);
+}
 
-  // Em vez de "chutar" com includes, comparamos os nomes canônicos oficiais
-  const current = catalogItem(currentName);
-  const previous = catalogItem(historyName);
-  if (current && previous) return current.id === previous.id;
-  const currentKey = getCanonicalName(currentName);
-  const historyKey = getCanonicalName(historyName);
-  
-  return currentKey === historyKey;
-};
+function resolveMovement(name) {
+  const exact = catalogItem(name);
+  if (exact) return exact;
+  if (/\bsmith\b/i.test(name)) {
+    const normalized = normalizeExerciseSearch(name).replace(/\s+(?:no |na )?smith$/, '');
+    return catalogItem(normalized + ' no Smith');
+  }
+  const label = getCanonicalName(name);
+  return catalogItem(label) || shortNames.get(label);
+}
+
+export function movementKey(name) {
+  return resolveMovement(name)?.id || (/smith/i.test(name) ? normalizeExerciseSearch(name) : getCanonicalName(name));
+}
+
+const labels = new Map(CATALOG.map(item => {
+  const label = getCanonicalName(item.name);
+  return [item.id, resolveMovement(label)?.id === item.id ? label : item.name];
+}));
+
+export function movementLabel(name) {
+  return labels.get(movementKey(name)) || (/smith/i.test(name) ? name : getCanonicalName(name));
+}
+
+export const isSameExercise = (currentName, historyName) => Boolean(
+  currentName && historyName && movementKey(currentName) === movementKey(historyName)
+);
 
 // --- UTILITÁRIOS GERAIS DE TEMPO E DATA (Para o WorkoutView não quebrar) ---
 

@@ -1,18 +1,17 @@
 import { getCanonicalLoad, getPerformanceLoadMode, isCanonicalLoadMode, isValidSet, LOAD_MODES } from './loadModel';
 import { parseDecimalInput } from './numberUtils';
-import { calculate1RM } from './workoutUtils';
-import { catalogItem } from '../data/exerciseCatalog';
-import { getCanonicalName } from './exerciseParser';
+import { calculate1RM, movementKey } from './workoutUtils';
 
 function metrics(exercises) {
   const groups = new Map();
   for (const [index, exercise] of exercises.entries()) {
     if (exercise.skipped) continue;
-    const identity = exercise.exerciseId || catalogItem(exercise.name)?.id
-      || catalogItem(getCanonicalName(exercise.name))?.id || getCanonicalName(exercise.name);
+    const identity = exercise.exerciseId || movementKey(exercise.name);
     for (const set of exercise.sets || []) {
       if (!set?.completed || set.technique === 'warmup' || !isValidSet(set, exercise)) continue;
       const mode = getPerformanceLoadMode(set, exercise);
+      const load = isCanonicalLoadMode(mode) ? getCanonicalLoad(set, { ...exercise, loadMode: mode }) : null;
+      if (isCanonicalLoadMode(mode) && !(load > 0)) continue;
       const key = JSON.stringify([identity, mode]);
       const group = groups.get(key) || { name: exercise.name, mode, values: new Map(), count: 0 };
       groups.set(key, group);
@@ -22,14 +21,15 @@ function metrics(exercises) {
       const best = (type, value) => values.set(type, Math.max(values.get(type) ?? -Infinity, value));
       const reps = parseDecimalInput(set.reps);
       if (isCanonicalLoadMode(mode)) {
-        const load = getCanonicalLoad(set, { ...exercise, loadMode: mode });
-        if (!(load > 0)) continue;
         best('Carga', load);
         best(`Repetições@${load}`, reps);
         values.set('Volume', (values.get('Volume') || 0) + load * reps);
-        if (reps <= 10) best('1RM estimado', reps === 1 ? load : calculate1RM(load, reps));
+        const estimate = calculate1RM(load, reps);
+        if (estimate !== null) best('1RM estimado', estimate);
       } else if (mode === LOAD_MODES.assisted) {
-        best(`Menor assistência@${reps}`, -parseDecimalInput(set.weight));
+        const assistance = parseDecimalInput(set.weight);
+        best(`Menor assistência@${reps}`, -assistance);
+        best(`Repetições@${assistance}`, reps);
       } else if (mode === LOAD_MODES.duration) best('Tempo', parseDecimalInput(set.duration));
       else if (mode === LOAD_MODES.distance) best('Distância', parseDecimalInput(set.distance));
       else best('Repetições', reps);
@@ -77,7 +77,9 @@ function comparePerformance(exercises, references, byIndex) {
     for (const [type, value] of group.values) {
       if (!prior?.has(type)) continue;
       const benchmark = prior.get(type);
-      if (value > benchmark) types.add(type.split('@')[0]);
+      // Equal fractional totals may differ by a few floating point units.
+      const tolerance = 1e-10 * Math.max(1, Math.abs(benchmark));
+      if (value - benchmark > tolerance) types.add(type.split('@')[0]);
       const fraction = benchmark > 0 ? value / benchmark : (1 - benchmark) / (1 - value);
       ratio = Math.max(ratio, Math.min(1, fraction));
     }

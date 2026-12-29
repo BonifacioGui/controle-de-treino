@@ -98,7 +98,7 @@ export const getBestCompletedSet = (exercise = {}) => {
     const reps = parsePositiveInteger(set.reps);
     if (isCanonicalLoadMode(mode)) {
       const canonicalLoad = getCanonicalLoad(set, effectiveExercise);
-      return canonicalLoad !== null && canonicalLoad >= 0 && reps !== null
+      return canonicalLoad !== null && canonicalLoad > 0 && reps !== null
         ? { set, exercise: effectiveExercise, mode, canonicalLoad, reps }
         : null;
     }
@@ -179,10 +179,12 @@ export const getExercisePerformance = (history = [], exerciseName, plannedExerci
 
 // Suggestions stay out of progress and volume until the user edits or confirms a row.
 export const suggestSet = (stored = {}, previous, exercise) => {
+  if ((previous?.technique === 'drop') !== (stored.technique === 'drop')) return stored;
   const fields = ['weight', 'reps', 'distance', 'duration'];
   if (!previous?.completed || previous.technique === 'warmup' || stored.technique === 'warmup' || stored.completed || stored.rpe ||
       fields.some((key) => (stored[key] ?? '') !== '')) return stored;
   const mode = getSetLoadMode({}, exercise);
+  if (previous.loadMode && getPerformanceLoadMode(previous, exercise) !== mode) return stored;
   if (mode === LOAD_MODES.perSide &&
       Number(previous.barWeight ?? 20) !== Number(exercise.barWeight ?? 20)) return stored;
   const keys = mode === LOAD_MODES.duration ? ['duration']
@@ -212,7 +214,7 @@ export function trainingInsight(exercises, plan) {
     && last.best.canonicalLoad === prior.best.canonicalLoad
     && Number(target[1]) > 0 && Number(target[3] || target[2]) > 0
     && [last, prior].every(row => row.sets.length >= Number(target[1])
-      && row.sets.every(set => parsePositiveInteger(set.reps) >= Number(target[3] || target[2])
+      && row.sets.every(set => set.technique !== 'drop' && parsePositiveInteger(set.reps) >= Number(target[3] || target[2])
         && getCanonicalLoad(set, row.best.exercise) === last.best.canonicalLoad
         && (set.rpe == null || set.rpe === '' || (parseDecimalInput(set.rpe) > 0 && parseDecimalInput(set.rpe) <= 8))))) {
     hint = 'Meta cumprida em dois treinos. Se a execução estiver confortável, considere o menor aumento de carga disponível.';
