@@ -1,7 +1,8 @@
 import { betaProfiles } from '../utils/betaRestore';
-import { deferUpdate } from '../utils/dataCenter';
+import { draftStorage, subscribeDrafts } from '../utils/draftStorage';
+import { downloadBackup, deferUpdate } from '../utils/dataCenter';
 import SoloWordmark from '../components/shared/SoloWordmark';
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -40,6 +41,7 @@ import {
   removeUserStoredItem,
   STORAGE_KEYS,
   getUserStorageKey,
+  workoutDraftKeys,
   writeStoredJSON,
   writeUserStoredJSON,
 } from '../utils/storage';
@@ -144,7 +146,20 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
   const flameStyle = getFlameStyle(stats?.streak || 0);
   const sessionActive = [SESSION_STATUS.active, SESSION_STATUS.paused, SESSION_STATUS.finishing]
     .includes(state.session?.status);
-  const deferPwa = isSessionLoading || Boolean(userId && deferUpdate({
+  const draftKeys = useMemo(() => userId ? workoutDraftKeys(userId) : [], [userId]);
+  const draftAtRisk = useSyncExternalStore(subscribeDrafts,
+    () => draftKeys.length > 0 && draftStorage().hasPending(draftKeys), () => false);
+  useEffect(() => {
+    if (!draftAtRisk) return;
+    const warn = event => {
+      if (draftStorage().retry(draftKeys)) return;
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [draftAtRisk, draftKeys]);
+  const deferPwa = draftAtRisk || isSessionLoading || Boolean(userId && deferUpdate({
     isHydrated: state.isHydrated, sessionActive, hasPendingChanges: state.hasPendingChanges, syncStatus: state.syncStatus,
   }));
   useEffect(() => { onUpdateBlocked?.(deferPwa); }, [onUpdateBlocked, deferPwa]);
@@ -322,7 +337,13 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
       levelUp: result.subiuDeNivel === true,
       totalXp: result.reportSnapshot?.totalXp ?? stats?.xp ?? null,
     };
-    writeUserStoredJSON(userId, STORAGE_KEYS.pendingShareCard, report);
+    // The history is already durable. A full device must not turn a
+    // failed celebration cache into a second attempt to finish the workout.
+    try {
+      writeUserStoredJSON(userId, STORAGE_KEYS.pendingShareCard, report);
+    } catch {
+      console.warn('Resumo disponível apenas nesta tela. O treino já foi registrado.');
+    }
     setPendingReport(report);
     setReportUserId(userId);
 
@@ -390,6 +411,15 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
           </button>
         </div>
       </header>
+
+      {draftAtRisk && <aside role="alert" className="sticky top-16 z-40 mx-auto max-w-xl rounded-xl border border-warning bg-card p-3 text-sm">
+        <strong className="text-warning">O aparelho não salvou todas as alterações.</strong>
+        <p>Não feche o app. Baixe uma cópia e confira o espaço livre sem apagar os dados do SOLO.</p>
+        <div className="flex flex-wrap gap-3">
+          <button className="touch-target font-bold text-primary" onClick={() => downloadBackup(userId)}>Baixar treino atual</button>
+          <button className="touch-target font-bold" onClick={() => draftStorage().retry(draftKeys)}>Tentar novamente</button>
+        </div>
+      </aside>}
 
       {authNotice && (
         <div role={authNotice.type === 'error' ? 'alert' : 'status'} className={`relative z-20 mx-4 mb-4 flex items-start gap-3 rounded-xl border p-3 text-sm ${authNotice.type === 'error' ? 'border-danger/50 bg-danger/10 text-danger' : 'border-success/50 bg-success/10 text-success'}`}>
@@ -517,6 +547,7 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
         <Suspense fallback={<ViewFallback />}>
           <WorkoutComplete
             onClose={closeReport}
+            onBackup={beta ? () => downloadBackup(userId) : undefined}
             sessionDuration={currentPendingReport.version === 2 ? (currentPendingReport.duration ?? null) : `${currentPendingReport.duration || 0} min`}
             sessionVolume={`${Math.round(currentPendingReport.volume || 0).toLocaleString('pt-BR')} kg`}
             sessionPoints={`+${currentPendingReport.earnedXp ?? currentPendingReport.xp ?? 0} XP`}

@@ -49,6 +49,7 @@ const WorkoutHighlights = ({ prs, recordNames, streak, bossEncounter }) => {
 
 const WorkoutComplete = ({
   onClose,
+  onBackup,
   sessionVolume = '0 kg',
   sessionDuration = '0 min',
   sessionPoints = '+0 XP',
@@ -304,6 +305,7 @@ const WorkoutComplete = ({
             <button type="button" onClick={handleShare} disabled={isGenerating || !generatedImage} className="touch-target inline-flex items-center justify-center gap-2 min-h-14 rounded-xl bg-primary text-base font-black text-on-primary disabled:opacity-40"><Share2 size={17} /> Compartilhar</button>
             <button type="button" onClick={handleDownload} disabled={isGenerating || !generatedImage} className="touch-target inline-flex items-center justify-center gap-2 rounded-xl bg-input px-4 text-sm font-black text-main disabled:opacity-40"><Download size={17} /><span className="sr-only">Baixar card</span></button>
           </div>
+          {onBackup && <button type="button" onClick={onBackup} className="touch-target mx-auto mt-2 block w-full max-w-[420px] rounded-xl border border-border text-sm font-bold text-main">Baixar backup com este treino</button>}
           <button type="button" onClick={onClose} className="touch-target mx-auto mt-2 block w-full max-w-[420px] rounded-xl text-sm font-bold text-muted">Concluir sem compartilhar</button>
 
           {feedback && <p role="status" className="mx-auto mt-3 max-w-[420px] rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm text-muted">{feedback}</p>}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { draftStorage } from '../utils/draftStorage';
 import { recoverSession } from '../utils/sessionRules';
 import { createSessionId, SESSION_STATUS } from '../utils/sessionModel';
 import {
@@ -61,10 +62,10 @@ export const useWorkoutSession = (userId) => {
   useEffect(() => {
     if (!userId || hydratedUserId !== userId) return;
     if (session.status === SESSION_STATUS.idle || session.status === SESSION_STATUS.completed) {
-      removeUserStoredItem(userId, STORAGE_KEYS.activeSession);
+      removeUserStoredItem(userId, STORAGE_KEYS.activeSession, draftStorage());
       return;
     }
-    writeUserStoredJSON(userId, STORAGE_KEYS.activeSession, { ...session, recovered: false });
+    writeUserStoredJSON(userId, STORAGE_KEYS.activeSession, { ...session, recovered: false }, draftStorage());
   }, [hydratedUserId, session, userId]);
 
   useEffect(() => {

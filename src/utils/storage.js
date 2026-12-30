@@ -1,3 +1,4 @@
+import { draftStorage } from './draftStorage';
 import { normalizeHistory, sortHistoryNewestFirst } from './historyModel';
 import { markPlanAsLegacy } from './planSync';
 
@@ -22,6 +23,9 @@ export const STORAGE_KEYS = Object.freeze({
   notifications: 'solo:notifications',
   migrationVersion: 'solo:migration-version',
 });
+
+export const workoutDraftKeys = userId => ['activeSession', 'progress', 'restTimer']
+  .map(name => getUserStorageKey(userId, STORAGE_KEYS[name]));
 
 const USER_STORAGE_PREFIX = 'solo:user';
 const USER_MIGRATION_VERSION = '4';
@@ -85,7 +89,7 @@ export const writeStoredText = (key, value, storage = localStorage) => {
 };
 
 export const readUserStoredJSON = (userId, key, fallback, storage = localStorage) => (
-  readStoredJSON(getUserStorageKey(userId, key), fallback, storage)
+  readStoredJSON(getUserStorageKey(userId, key), fallback, draftStorage(storage))
 );
 
 export const writeUserStoredJSON = (userId, key, value, storage = localStorage) => (

@@ -1,7 +1,8 @@
+import { draftStorage } from '../utils/draftStorage';
 import { dataStatus, summarizeQueue, writeHistoryChecked } from '../utils/dataCenter';
 import { projectRewards } from '../utils/rewardHistory';
 import { renameExercise } from '../data/exerciseCatalog';
-import { matchesSession, previousHistory, recordedAt, validateSession } from '../utils/sessionRules';
+import { recoverSession, matchesSession, previousHistory, recordedAt, validateSession } from '../utils/sessionRules';
 import { isValidSet } from '../utils/loadModel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../services/supabaseClient';
@@ -304,10 +305,13 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     setWorkoutDataState(plan);
     setPlanSync(normalizePlanSync(readUserStoredJSON(userId, STORAGE_KEYS.planSync, DEFAULT_PLAN_SYNC)));
     setActiveDay(savedDay && plan[savedDay] ? savedDay : getInitialWorkout(plan));
-    const savedProgress = readUserStoredJSON(userId, STORAGE_KEYS.progress, {});
+    const savedHistory = normalizeHistory(readUserStoredJSON(userId, STORAGE_KEYS.history, []));
+    const draft = recoverSession(readUserStoredJSON(userId, STORAGE_KEYS.activeSession, null), savedHistory);
+    // Hydrate both views of the draft together, before the first autosave.
+    const savedProgress = { ...readUserStoredJSON(userId, STORAGE_KEYS.progress, {}), ...draft?.progress };
     setProgress(savedProgress);
     progressRef.current = savedProgress;
-    setHistory(normalizeHistory(readUserStoredJSON(userId, STORAGE_KEYS.history, [])));
+    setHistory(savedHistory);
     setBodyHistory(normalizeBodyHistory(readUserStoredJSON(userId, STORAGE_KEYS.bodyHistory, [])));
     setTimerState(restoreRestTimerState(savedTimer));
     handledRestTimersRef.current.clear();
@@ -506,15 +510,18 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     if (!isHydrated) return;
     writeUserStoredJSON(userId, STORAGE_KEYS.workoutPlan, workoutData);
     writeUserStoredJSON(userId, STORAGE_KEYS.planSync, planSync);
-    writeUserStoredJSON(userId, STORAGE_KEYS.progress, progress);
     writeUserStoredJSON(userId, STORAGE_KEYS.bodyHistory, bodyHistory);
     writeUserStoredText(userId, STORAGE_KEYS.activeDay, activeDay);
-  }, [activeDay, bodyHistory, isHydrated, planSync, progress, userId, workoutData]);
+  }, [activeDay, bodyHistory, isHydrated, planSync, userId, workoutData]);
+
+  useEffect(() => {
+    if (isHydrated) writeUserStoredJSON(userId, STORAGE_KEYS.progress, progress, draftStorage());
+  }, [isHydrated, progress, userId]);
 
   useEffect(() => {
     if (!isHydrated) return;
-    if (timerState.active) writeUserStoredJSON(userId, STORAGE_KEYS.restTimer, timerState);
-    else removeUserStoredItem(userId, STORAGE_KEYS.restTimer);
+    if (timerState.active) writeUserStoredJSON(userId, STORAGE_KEYS.restTimer, timerState, draftStorage());
+    else removeUserStoredItem(userId, STORAGE_KEYS.restTimer, draftStorage());
   }, [isHydrated, timerState, userId]);
 
   useEffect(() => {
@@ -829,6 +836,14 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       ...currentProgress,
       [id]: { ...exerciseProgress, skipped: false, sets },
     };
+    if (sessionActive && userId) {
+      const snapshot = getSessionProgress(nextProgress, session.dateKey || selectedDate, session.workoutName || activeDay);
+      writeUserStoredJSON(userId, STORAGE_KEYS.activeSession, {
+        ...session, progress: snapshot, recovered: false, updatedAt: Date.now(),
+      }, draftStorage());
+      updateSessionSnapshot({ progress: snapshot });
+    }
+    writeUserStoredJSON(userId, STORAGE_KEYS.progress, nextProgress, draftStorage());
     progressRef.current = nextProgress;
     setProgress(nextProgress);
 
@@ -841,7 +856,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       else closeRestTimer();
       triggerHaptic(HAPTIC_TYPES.setComplete, { enabled: hapticFeedback });
     }
-  }, [activeDay, closeRestTimer, hapticFeedback, selectedDate, session.dateKey, session.workoutName, session.workoutSnapshot, startRestTimer, workoutData]);
+  }, [activeDay, closeRestTimer, hapticFeedback, selectedDate, session, sessionActive, startRestTimer, updateSessionSnapshot, userId, workoutData]);
 
   const beginSession = useCallback(() => {
     const workout = workoutData[activeDay];
