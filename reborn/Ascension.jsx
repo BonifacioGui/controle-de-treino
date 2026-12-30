@@ -1,3 +1,5 @@
+import {fighterArt} from './ascent';
+import { stageOf } from './ascent';
 import React, { useState } from 'react';
 import { Check, Trophy, Swords, Shield, Star, Crown, Flame, Lock, Copy, Trash2 } from 'lucide-react';
 import { Atlas } from './Atlas';
@@ -98,7 +100,9 @@ export function Rewards({ result }) {
           <Swords /> {result.damage} de dano
         </b>
       </div>
-      {result.levelUp && <p>Você subiu de nível!</p>}
+      {result.levelUp && (
+        <p>Você subiu de nível! {result.newForm && 'Nova forma desbloqueada · ' + result.newForm}</p>
+      )}
       {result.victory && <p>Vitória sobre {result.victory}!</p>}
       {result.prs.map((pr) => (
         <div key={pr.name}>
@@ -121,7 +125,7 @@ export function Ascension({ data, update, game }) {
         <button className="primary" onClick={() => update({ rpg: true })}>
           Mostrar gamificação
         </button>
-        <Atlas history={data.history} weekly={game.weekly} />
+        <Atlas fighter={data.fighter} update={update} history={data.history} weekly={game.weekly} />
       </>
     );
   return (
@@ -142,8 +146,11 @@ export function Ascension({ data, update, game }) {
       {mode === 'Jornada' && (
         <>
           <div className="questGrid">
-            <section className={'panel player stage' + (level >= 8 ? 3 : level >= 4 ? 2 : 1)}>
-              <div className="portrait" />
+            <section className={'panel player stage' + stageOf(level)}>
+              <div
+                className="portrait"
+                style={{ backgroundImage: fighterArt(data.fighter).backgroundImage }}
+              />
               <small className="tag">
                 <Shield />
                 Classe
@@ -233,12 +240,18 @@ export function Ascension({ data, update, game }) {
       )}
       {mode === 'Corpo' && (
         <>
-          <Atlas history={data.history} weekly={game.weekly} level={level} />
+          <Atlas
+            fighter={data.fighter}
+            update={update}
+            history={data.history}
+            weekly={game.weekly}
+            level={level}
+          />
           <details className="panel fold">
             <summary>Atributos e transformação</summary>
             <p>
-              A aura evolui no nível 4 e ganha reflexos dourados no nível 8. O mapa mostra séries registradas,
-              sem estimar recuperação.
+              A aura amarela evolui nos níveis 4, 8 e 12. O mapa mostra séries registradas, sem estimar
+              recuperação.
             </p>
             {attributes.map(([label, n, desc]) => (
               <div className="row task" key={label}>

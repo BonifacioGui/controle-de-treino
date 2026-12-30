@@ -1,3 +1,4 @@
+import {fighterArt} from './ascent';
 import React, { useState, useRef, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -25,10 +26,10 @@ import {
 import { plans, start, finish, offset, stamp, clock, total, demo } from './model';
 import { SymbolMark, Current, Print, Stamp } from './Identity';
 import styles from './style.css?inline';
-import purple from './violet.css?inline';
+import theme from './violet.css?inline';
 import { journey } from './ascent';
 import { Ascension, Rewards } from './Ascension';
-import { Atlas } from './Atlas';
+import { Atlas, FighterChoice } from './Atlas';
 const labels = ['Treinar', 'Fichas', 'Evolução', 'Ascensão'];
 const icons = [House, Dumbbell, ChartNoAxesCombined, Swords];
 const key = 'solo.reborn.1';
@@ -210,7 +211,12 @@ export default function App() {
               <button className="demo" onClick={() => show('info')}>
                 Demo
               </button>
-              <button aria-label="Meu perfil" className="avatar" onClick={() => nav(4)}>
+              <button
+                aria-label="Meu perfil"
+                className="avatar"
+                style={fighterArt(data.fighter)}
+                onClick={() => nav(4)}
+              >
                 GB
               </button>
             </div>
@@ -360,7 +366,13 @@ export default function App() {
                   ))}
                 </div>
               </section>
-              <Atlas history={h} weekly={game.weekly} level={rpg ? game.level : 1} />
+              <Atlas
+                fighter={data.fighter}
+                update={update}
+                history={h}
+                weekly={game.weekly}
+                level={rpg ? game.level : undefined}
+              />
               <h3>Histórico</h3>
               {h.length > 0 && (
                 <p className="guide">
@@ -395,6 +407,7 @@ export default function App() {
             <>
               <small className="tag">Perfil</small>
               <h2>Guilherme Bonifácio</h2>
+              <FighterChoice fighter={data.fighter} update={update} />
               {rpg && (
                 <button className="soft" onClick={() => nav(3)}>
                   <Swords />
@@ -600,6 +613,7 @@ export default function App() {
           )}
           {['entry', 'result'].includes(sheet) && (
             <Summary
+              fighter={data.fighter}
               game={game}
               rpg={rpg}
               x={sheet === 'entry' ? entry : h[0]}
@@ -612,7 +626,7 @@ export default function App() {
     </>
   );
 }
-function Summary({ x, done, close, game, rpg }) {
+function Summary({ fighter, x, done, close, game, rpg }) {
   return (
     <>
       <small className="tag">{done ? 'Treino concluído' : form(x.at) + (x.demo ? ' · Exemplo' : '')}</small>
@@ -625,7 +639,7 @@ function Summary({ x, done, close, game, rpg }) {
       <Stamp entry={x} />
       <details className="fold">
         <summary>Grupos trabalhados</summary>
-        <Atlas history={[x]} weekly={[x]} level={rpg ? game.level : 1} solo />
+        <Atlas fighter={fighter} history={[x]} weekly={[x]} level={rpg ? game.level : undefined} solo />
       </details>
       {[...new Set(x.rows.map((r) => r.name))].map((name) => (
         <div className="exercise" key={name}>
@@ -817,7 +831,7 @@ function Session({ s, rest, change, cancel, done }) {
 // Deliver the theme in the same bundle as the UI, even on a cold private-site load.
 createRoot(document.getElementById('root')).render(
   <>
-    <style>{styles + purple}</style>
+    <style>{styles + theme}</style>
     <App />
   </>,
 );

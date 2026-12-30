@@ -22,6 +22,13 @@ export const muscles = {
 export const regions = [...new Set(Object.values(muscles))];
 export const weekStart = (d) => stamp(offset(-((d.getDay() + 6) % 7), d));
 export const season = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+export const forms = [
+  { at: 1, name: 'Base' },
+  { at: 4, name: 'Despertar' },
+  { at: 8, name: 'Super' },
+  { at: 12, name: 'Ápice' },
+];
+export const stageOf = (n) => forms.filter((f) => n >= f.at).length - 1;
 export const level = (x) => 1 + Math.floor(x / 300);
 export const countByGroup = (entries) => {
   const out = {};
@@ -97,6 +104,8 @@ export function journey(history, goal, now = new Date()) {
       earned,
       damage,
       prs,
+      newForm:
+        stageOf(level(xp + earned)) > stageOf(level(xp)) ? forms[stageOf(level(xp + earned))].name : null,
       levelUp: level(xp + earned) > level(xp),
       victory: battle(before).wins < battle(before + damage).wins ? battle(before).name : null,
     });
@@ -190,4 +199,10 @@ export function readScore(text, week) {
   )
     throw new Error('Cole um código SOLO válido desta semana.');
   return { week, days: +days, demo: example === 'D' };
+}
+export function fighterArt(fighter) {
+  return {
+    backgroundImage: fighter === 'female' ? 'url(/female.webp)' : 'url(/male.webp)',
+    backgroundPosition: fighter === 'female' ? '22% 6%' : '21% 1%',
+  };
 }

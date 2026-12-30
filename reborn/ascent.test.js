@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { journey, countByGroup, weekStart, readScore, battle } from './ascent';
+import { stageOf, level, journey, countByGroup, weekStart, readScore, battle } from './ascent';
 import { start } from './model';
 
 const date = new Date(2026, 11, 30, 12);
@@ -75,4 +75,17 @@ it('mantém a sequência no início de uma nova semana até o domingo e troca o 
   expect(journey(rows, 3, new Date(2027, 0, 4)).streak).toBe(2);
   expect(journey(rows, 3, new Date(2027, 0, 11)).streak).toBe(0);
   expect(journey(rows, 3, new Date(2027, 0, 4)).seasonGoal[0]).not.toBe(dec.seasonGoal[0]);
+});
+
+it.each([
+  [0, 0],
+  [899, 0],
+  [900, 1],
+  [2099, 1],
+  [2100, 2],
+  [3299, 2],
+  [3300, 3],
+  [16000, 3],
+])('transformação automática com %i XP', (xp, index) => {
+  expect(stageOf(level(xp))).toBe(index);
 });
