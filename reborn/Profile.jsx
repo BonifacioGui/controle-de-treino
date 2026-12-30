@@ -2,14 +2,15 @@ import { rivals, equippedFrame } from './battle';
 import React, { useState } from 'react';
 import { Check, Lock, ChevronRight } from 'lucide-react';
 import { forms, stageOf, levelMeter, fighterArt } from './ascent';
-import { order, equipped, portrait, uniform, objective } from './classes';
+import { order, equipped, portrait, uniform, mastery, objective } from './classes';
 import { FighterChoice } from './Atlas';
-function Crest({ name }) {
+function Crest({ name, rank }) {
   const i = order.indexOf(name);
   return i < 0 ? null : (
     <i
       aria-hidden="true"
       className="crest"
+      data-rank={rank}
       style={{ backgroundPosition: (i % 3) * 50 + '% ' + Math.floor(i / 3) * 100 + '%' }}
     />
   );
@@ -20,7 +21,8 @@ export function Classes({ data, update, game, onChoose }) {
     <div className="choices">
       <p>Trocar de classe mantém o XP e o domínio de todas as especialidades.</p>
       <div className="uniforms">
-        {game.paths.slice(1).map(([title, n, t, desc]) => {
+        {game.paths.slice(1).map(([title]) => {
+          const { rank, value, target, label } = mastery(title, game);
           const locked = !game.unlocked.includes(title);
           return (
             <button
@@ -36,7 +38,8 @@ export function Classes({ data, update, game, onChoose }) {
               </span>
               <b>{title}</b>
               <small>
-                {Math.min(n, t)}/{t} {locked ? 'domínios' : desc}
+                {rank > 0 && <strong>Grau {rank} · </strong>}
+                {rank === 3 ? 'Domínio máximo' : value + '/' + target + ' ' + label}
               </small>
             </button>
           );
@@ -98,7 +101,7 @@ export function Profile({ data, game, update, nav }) {
                 '--rim': frame?.color,
               }}
             >
-              <Crest name={active} />
+              <Crest name={active} rank={mastery(active, game)?.rank} />
             </div>
           )}
           <div className="bioInfo">
@@ -109,7 +112,9 @@ export function Profile({ data, game, update, nav }) {
                 <div className="row">
                   <b>
                     {wearing
-                      ? 'Traje de ' + active
+                      ? 'Traje de ' +
+                        active +
+                        (mastery(active, game)?.rank ? ' · Grau ' + mastery(active, game).rank : '')
                       : preview === null
                         ? forms[i].name
                         : 'Prévia · ' + forms[i].name}

@@ -829,3 +829,30 @@
   font-size: 0.85rem;
   color: var(--gray);
 }
+.pastSets {
+  margin: 12px 0 20px;
+  color: #bdd0d1;
+  font-size: 0.92rem;
+}
+.pastSets summary {
+  cursor: pointer;
+  padding: 13px 0;
+}
+.pastSets .row {
+  padding: 6px 0;
+}
+.exercise .delta {
+  display: block;
+  margin-top: 4px;
+  color: #bdd0d1;
+}
+.heroPortrait .crest[data-rank='1'] {
+  outline: 2px solid #bc8966;
+}
+.heroPortrait .crest[data-rank='2'] {
+  outline: 3px double #d6e6ed;
+}
+.heroPortrait .crest[data-rank='3'] {
+  outline: 3px double #ffda73;
+  box-shadow: 0 0 16px #ffcb4680;
+}

@@ -51,3 +51,23 @@ export function objective(title, game) {
       return null;
   }
 }
+
+// Each rank is derived from the same activity as the original class goal.
+export function mastery(title, game) {
+  const paths = game.paths.slice(1, -1);
+  const path = paths.find(([name]) => name === title);
+  if (!path && title !== 'Monarca') return null;
+  const tiers = [1, 2, 4];
+  const count = (factor) => paths.filter(([, n, t]) => n >= t * factor).length;
+  const rank = tiers.filter((factor) =>
+    path ? path[1] >= path[2] * factor : count(factor) === paths.length,
+  ).length;
+  const factor = tiers[rank] ?? 4;
+  const target = path ? path[2] * factor : paths.length;
+  return {
+    rank,
+    target,
+    value: path ? Math.min(path[1], target) : count(factor),
+    label: path ? path[3] : 'classes no grau ' + (rank === 3 ? 3 : rank + 1),
+  };
+}

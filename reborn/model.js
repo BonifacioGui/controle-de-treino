@@ -70,7 +70,7 @@ export const clock = (s) => [Math.floor(s / 60), s % 60].map((x) => String(x).pa
 export function start(id, history, custom) {
   const rows = plans[id].moves.flatMap(([name, w, r, idKey], index) => {
     const last = history
-      .filter((h) => h.id === id)
+      .filter((h) => !h.demo && h.id === id)
       .map((h) => h.rows.filter((x) => x.done && exerciseId(x) === idKey))
       .find((x) => x.length);
     return Array.from({ length: 3 }, (_, n) => ({

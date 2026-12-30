@@ -1,3 +1,4 @@
+import { visibleHistory, recent, comparison, nextPending } from './coaching';
 import { equippedFrame } from './battle';
 import { Profile } from './Profile';
 import { Body } from './Body';
@@ -94,7 +95,9 @@ export default function App() {
     [selected, choose] = useState(0),
     [range, period] = useState(4),
     [error, fail] = useState('');
-  const { id, history: h, session: s, goal, rest, rpg } = data,
+  const h = React.useMemo(() => visibleHistory(data.history), [data.history]);
+  const visibleData = { ...data, history: h };
+  const { id, session: s, goal, rest, rpg } = data,
     p = plans[id],
     next = (id + 1) % 3;
   function save(newState) {
@@ -189,7 +192,7 @@ export default function App() {
       <h2>Seu espaço de teste</h2>
       <p>
         Você começou com três fichas, cargas ilustrativas e um histórico de exemplo. Ajuste os valores antes
-        de treinar.
+        de treinar. Após o primeiro treino salvo, apenas os seus registros contam para o progresso.
       </p>
       <p>
         Seus registros ficam só neste navegador. Nenhum dado da sua conta SOLO é alterado. Limpar os dados do
@@ -423,10 +426,10 @@ export default function App() {
               </section>
             </>
           )}
-          {page === 3 && <Ascension game={game} data={data} update={update} />}
+          {page === 3 && <Ascension game={game} data={visibleData} update={update} />}
           {page === 4 && (
             <>
-              <Profile {...{ data, game, update, nav }} />
+              <Profile {...{ data: visibleData, game, update, nav }} />
               {h.length > 0 && (
                 <section className="panel prints">
                   <div className="row">
@@ -481,7 +484,7 @@ export default function App() {
                   <Download />
                   Exportar dados locais
                 </button>
-                {h.some((x) => x.demo) && (
+                {data.history.some((x) => x.demo) && (
                   <button onClick={() => show('clear')}>
                     <RotateCcw />
                     Remover histórico de exemplo
@@ -627,6 +630,7 @@ export default function App() {
           )}
           {['entry', 'result'].includes(sheet) && (
             <Summary
+              history={h}
               fighter={data.fighter}
               game={game}
               rpg={rpg}
@@ -640,7 +644,7 @@ export default function App() {
     </>
   );
 }
-function Summary({ fighter, x, done, close, game, rpg }) {
+function Summary({ history, fighter, x, done, close, game, rpg }) {
   return (
     <>
       <small className="tag">{done ? 'Treino concluído' : form(x.at) + (x.demo ? ' · Exemplo' : '')}</small>
@@ -656,6 +660,7 @@ function Summary({ fighter, x, done, close, game, rpg }) {
         <Atlas fighter={fighter} history={[x]} weekly={[x]} level={rpg ? game.level : undefined} solo />
       </details>
       {[...new Set(x.rows.map(exerciseId))].map((id) => {
+        const delta = comparison(history, x, id);
         const name = displayName(x.rows.find((r) => exerciseId(r) === id));
         return (
           <div className="exercise" key={id}>
@@ -668,6 +673,7 @@ function Summary({ fighter, x, done, close, game, rpg }) {
                 .filter((r) => exerciseId(r) === id)
                 .map((r) => fmt(r.kg) + ' kg × ' + r.reps)
                 .join(' · ')}
+              {delta && <span className="delta">Melhor série · {delta}</span>}
             </small>
           </div>
         );
@@ -758,10 +764,8 @@ function Session({ history, s, rest, change, cancel, done }) {
     i = s.index,
     checked = s.rows.filter((r) => r.done).length;
   const moveId = exerciseId(s.rows.find((r) => r.index === i));
-  const previous = history
-    .map((x) => x.rows.filter((r) => r.done && exerciseId(r) === moveId))
-    .find((rows) => rows.length)
-    ?.sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0];
+  const records = React.useMemo(() => recent(history, moveId, s.start), [history, moveId, s.start]);
+  const next = nextPending(s.rows, i);
   const left = Math.max(0, Math.ceil((s.rest - now) / 1000));
   function set(v, patch = {}) {
     change({ rows: s.rows.map((r) => (r.index === v.index && r.n === v.n ? v : r)), ...patch });
@@ -801,11 +805,24 @@ function Session({ history, s, rest, change, cancel, done }) {
         </button>
       </div>
       <h2>{moves[i][0]}</h2>
-      <p>
-        {previous
-          ? 'Melhor série do último treino · ' + fmt(previous.kg) + ' kg × ' + previous.reps
-          : 'Confira a carga total e marque cada série.'}
-      </p>
+      {records.length ? (
+        <details className="pastSets" key={moveId}>
+          <summary>
+            Última melhor série · {fmt(records[0].row.kg)} kg × {records[0].row.reps}
+          </summary>
+          {records.map(({ at, row }, j) => (
+            <div className="row" key={j}>
+              <small>{form(at)}</small>
+              <b>
+                {fmt(row.kg)} kg × {row.reps}
+              </b>
+            </div>
+          ))}
+          <small>Maior carga total de cada treino. Em empate, vale a série com mais repetições.</small>
+        </details>
+      ) : (
+        <p>Confira a carga total e marque cada série.</p>
+      )}
       <div className="set">
         <small>Série</small>
         <small>Kg total</small>
@@ -854,13 +871,13 @@ function Session({ history, s, rest, change, cancel, done }) {
         >
           <ChevronLeft />
         </button>
-        {i < moves.length - 1 ? (
-          <button className="primary" onClick={() => change({ index: i + 1 })}>
-            Próximo exercício
+        {next !== undefined ? (
+          <button className="primary" onClick={() => change({ index: next })}>
+            {next < i ? 'Retomar pendências' : 'Próximo exercício'}
           </button>
         ) : (
           <button className="primary" disabled={!checked} onClick={done}>
-            Finalizar treino
+            {checked === s.rows.length ? 'Finalizar treino' : 'Revisar e finalizar'}
           </button>
         )}
       </div>

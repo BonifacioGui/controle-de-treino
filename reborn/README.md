@@ -14,3 +14,6 @@ O histórico de exemplo pode ser removido no Perfil. Os dados desta demonstraç�
 - Ainda não há sincronização real, migração de dados da produção nem validação com usuários. Não substituir o SOLO original por esta demonstração.
 - Novos treinos guardam a versão da batalha. Fichas completas com afinidade rendem até 12 pontos de dano extra dentro do teto diário. Temporadas iniciadas com as regras anteriores mantêm a vida inicial de 500 HP.
 - A primeira vitória contra cada tipo de chefe libera uma moldura opcional, vinculada ao histórico local. Remover registros de exemplo recalcula as conquistas e pode retirar a moldura.
+- Após o primeiro treino próprio, os exemplos continuam armazenados até a remoção manual, mas saem do histórico exibido, dos recordes, do mapa muscular e dos cálculos de progressão. Os valores iniciais das fichas ainda são ilustrativos.
+- A comparação usa a série de maior carga total de cada sessão, com desempate por repetições. O histórico anterior à sessão consultada é a única referência. Uma mudança em sentidos opostos é descrita como mudança de intensidade.
+- Os graus de domínio de classe usam uma, duas e quatro vezes a meta original. Monarca acompanha o menor grau entre as cinco especialidades. Os graus não concedem XP.
