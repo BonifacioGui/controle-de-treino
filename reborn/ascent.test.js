@@ -89,3 +89,28 @@ it.each([
 ])('transformação automática com %i XP', (xp, index) => {
   expect(stageOf(level(xp))).toBe(index);
 });
+it('registra dois tipos de recorde simultâneos apesar da mudança do nome', () => {
+  const a = workout(0, 28),
+    b = workout();
+  a.rows.forEach((r) => {
+    delete r.exerciseId;
+    r.name = r.name.toUpperCase();
+  });
+  b.rows[0].kg++;
+  b.rows[1].reps++;
+  b.rows[1].name = 'Outro nome';
+  expect(
+    journey([a, b], 4, date)
+      .log.get(b)
+      .prs.map((p) => p.kind),
+  ).toEqual(['Carga', 'Repetições']);
+});
+it('limita o ganho diário sem descartar treinos', () => {
+  const j = journey([workout(), workout(), workout()], 4, date);
+  expect([j.xp, j.boss.health, j.sets]).toEqual([200, 300, 54]);
+});
+it('libera classes básicas e reserva Monarca para o domínio das cinco', () => {
+  const j = journey([], 4, date);
+  expect(j.unlocked).toContain('Titã');
+  expect(j.unlocked).not.toContain('Monarca');
+});

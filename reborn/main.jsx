@@ -1,11 +1,15 @@
-import {fighterArt} from './ascent';
+import { Profile } from './Profile';
+import { Body } from './Body';
+import { stageOf } from './ascent';
+import { progress, exerciseId, displayName } from './model';
+import { fighterArt } from './ascent';
 import React, { useState, useRef, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   House,
   Dumbbell,
   ChartNoAxesCombined,
-  Swords,
+  UserRound,
   Play,
   Clock3,
   List,
@@ -29,9 +33,9 @@ import styles from './style.css?inline';
 import theme from './violet.css?inline';
 import { journey } from './ascent';
 import { Ascension, Rewards } from './Ascension';
-import { Atlas, FighterChoice } from './Atlas';
-const labels = ['Treinar', 'Fichas', 'Evolução', 'Ascensão'];
-const icons = [House, Dumbbell, ChartNoAxesCombined, Swords];
+import { Atlas } from './Atlas';
+const labels = ['Hoje', 'Fichas', 'Evolução', 'Perfil'];
+const icons = [House, Dumbbell, ChartNoAxesCombined, UserRound];
 const key = 'solo.reborn.1';
 const fmt = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 const form = (d, opts = { day: 'numeric', month: 'short' }) =>
@@ -76,7 +80,15 @@ export default function App() {
       return demo();
     }
   });
-  const [page, go] = useState(() => (['#ascensao', '#corpo'].includes(location.hash) ? 3 : 0)),
+  const [page, go] = useState(() =>
+      ['#ascensao', '#corpo'].includes(location.hash)
+        ? 3
+        : location.hash === '#perfil'
+          ? 4
+          : location.hash === '#medidas'
+            ? 2
+            : 0,
+    ),
     [sheet, show] = useState(''),
     [selected, choose] = useState(0),
     [range, period] = useState(4),
@@ -85,12 +97,14 @@ export default function App() {
     p = plans[id],
     next = (id + 1) % 3;
   function save(newState) {
-    set(newState);
     try {
       localStorage.setItem(key, JSON.stringify(newState));
+      set(newState);
       fail('');
+      return true;
     } catch {
-      fail('Sem espaço para salvar neste navegador.');
+      fail('Não foi possível salvar neste navegador. Seus dados anteriores foram mantidos.');
+      return false;
     }
   }
   useEffect(() => {
@@ -103,8 +117,7 @@ export default function App() {
   const update = (patch) => save({ ...data, ...patch });
   const close = () => show('');
   function nav(i) {
-    if (['#corpo', '#ascensao'].includes(location.hash))
-      window.history.replaceState(null, '', location.pathname + location.search);
+    if (location.hash) window.history.replaceState(null, '', location.pathname + location.search);
     go(i);
     close();
     window.scrollTo(0, 0);
@@ -127,7 +140,7 @@ export default function App() {
 
   const game = React.useMemo(() => journey(h, goal, today), [h, goal, today]);
   const mins = (i) => {
-    const log = h.filter((x) => x.id === i && x.rows.length === plans[i].moves.length * 3).slice(0, 5);
+    const log = h.filter((x) => x.id === i && progress(x).complete).slice(0, 5);
     return log.length
       ? Math.round(log.reduce((n, r) => n + r.seconds, 0) / 60 / log.length)
       : plans[i].moves.length * 8;
@@ -137,8 +150,7 @@ export default function App() {
     nav(0);
   }
   function complete() {
-    save(finish(data, Date.now()));
-    show('result');
+    if (save(finish(data, Date.now()))) show('result');
   }
   const stats = (n) => {
     const a = offset(-7 * n, monday);
@@ -200,7 +212,11 @@ export default function App() {
               {labels.map((l, i) => {
                 const Icon = icons[i];
                 return (
-                  <button key={l} aria-current={page === i ? 'page' : undefined} onClick={() => nav(i)}>
+                  <button
+                    key={l}
+                    aria-current={(i === 3 ? page >= 3 : page === i) ? 'page' : undefined}
+                    onClick={() => nav(i === 3 ? 4 : i)}
+                  >
                     <Icon />
                     {l}
                   </button>
@@ -214,7 +230,7 @@ export default function App() {
               <button
                 aria-label="Meu perfil"
                 className="avatar"
-                style={fighterArt(data.fighter)}
+                style={fighterArt(data.fighter, rpg ? stageOf(game.level) : 0)}
                 onClick={() => nav(4)}
               >
                 GB
@@ -225,6 +241,7 @@ export default function App() {
       )}
       {s ? (
         <Session
+          history={h}
           key={s.start}
           s={s}
           rest={rest}
@@ -238,7 +255,8 @@ export default function App() {
             <>
               <div className="greet">
                 <h2>
-                  Olá, Guilherme<span>.</span>
+                  Olá, {(data.name || 'Guilherme').split(' ')[0]}
+                  <span>.</span>
                 </h2>
                 <button onClick={() => show('calendar')}>
                   <CalendarDays />
@@ -366,6 +384,7 @@ export default function App() {
                   ))}
                 </div>
               </section>
+              <Body data={data} update={update} />
               <Atlas
                 fighter={data.fighter}
                 update={update}
@@ -405,15 +424,7 @@ export default function App() {
           {page === 3 && <Ascension game={game} data={data} update={update} />}
           {page === 4 && (
             <>
-              <small className="tag">Perfil</small>
-              <h2>Guilherme Bonifácio</h2>
-              <FighterChoice fighter={data.fighter} update={update} />
-              {rpg && (
-                <button className="soft" onClick={() => nav(3)}>
-                  <Swords />
-                  Nível {game.level} · Abrir Ascensão
-                </button>
-              )}
+              <Profile {...{ data, game, update, nav }} />
               {h.length > 0 && (
                 <section className="panel prints">
                   <div className="row">
@@ -436,7 +447,8 @@ export default function App() {
                   </div>
                 </section>
               )}
-              <section className="panel options">
+              <section id="prefs" className="panel options">
+                <h3>Ajustes</h3>
                 <button onClick={() => show('goal')}>
                   <Flame />
                   Meta semanal <b>{goal} dias</b>
@@ -493,10 +505,10 @@ export default function App() {
                 Treino {preview.letter} · {mins(selected)} min
               </small>
               <h2>{preview.name}</h2>
-              {preview.moves.map(([m]) => (
+              {preview.moves.map(([m], j) => (
                 <div key={m} className="exercise">
                   <span>{m}</span>
-                  <small>3 séries</small>
+                  <small>{data.templates[selected]?.filter((r) => r.index === j).length ?? 3} série(s)</small>
                 </div>
               ))}
               <button className="primary" onClick={() => open(selected)}>
@@ -641,17 +653,23 @@ function Summary({ fighter, x, done, close, game, rpg }) {
         <summary>Grupos trabalhados</summary>
         <Atlas fighter={fighter} history={[x]} weekly={[x]} level={rpg ? game.level : undefined} solo />
       </details>
-      {[...new Set(x.rows.map((r) => r.name))].map((name) => (
-        <div className="exercise" key={name}>
-          <span>{name}</span>
-          <small>
-            {x.rows
-              .filter((r) => r.name === name)
-              .map((r) => fmt(r.kg) + ' kg × ' + r.reps)
-              .join(' · ')}
-          </small>
-        </div>
-      ))}
+      {[...new Set(x.rows.map(exerciseId))].map((id) => {
+        const name = displayName(x.rows.find((r) => exerciseId(r) === id));
+        return (
+          <div className="exercise" key={id}>
+            <span>
+              {name}{' '}
+              {game.log.get(x)?.prs.some((pr) => pr.name === name) && <small className="tag">PR</small>}
+            </span>
+            <small>
+              {x.rows
+                .filter((r) => exerciseId(r) === id)
+                .map((r) => fmt(r.kg) + ' kg × ' + r.reps)
+                .join(' · ')}
+            </small>
+          </div>
+        );
+      })}
       {done && (
         <button className="primary" onClick={close}>
           Voltar ao início
@@ -685,7 +703,35 @@ function Edit({ rows, submit }) {
       <p>Carga total em kg e repetições por série</p>
       {temp.map((r, i) => (
         <React.Fragment key={i}>
-          {r.n === 0 && <h3>{r.name}</h3>}
+          {r.n === 0 && (
+            <div className="row">
+              <h3>{r.name}</h3>
+              <div className="setAdjust">
+                <button
+                  className="soft"
+                  aria-label={'Remover série de ' + r.name}
+                  disabled={temp.filter((x) => x.index === r.index).length <= 1}
+                  onClick={() =>
+                    set(temp.filter((x, j) => x.index !== r.index || temp[j + 1]?.index === r.index))
+                  }
+                >
+                  −
+                </button>
+                <button
+                  className="soft"
+                  aria-label={'Adicionar série de ' + r.name}
+                  disabled={temp.filter((x) => x.index === r.index).length >= 8}
+                  onClick={() => {
+                    const group = temp.filter((x) => x.index === r.index);
+                    const at = i + group.length;
+                    set([...temp.slice(0, at), { ...group.at(-1), n: group.length }, ...temp.slice(at)]);
+                  }}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          )}
           <div className="set">
             {r.n + 1}
             <Inputs r={r} edit={(v) => set(temp.map((a, j) => (i === j ? v : a)))} />
@@ -698,7 +744,7 @@ function Edit({ rows, submit }) {
     </>
   );
 }
-function Session({ s, rest, change, cancel, done }) {
+function Session({ history, s, rest, change, cancel, done }) {
   const [now, tick] = useState(Date.now),
     [menu, list] = useState(false);
   useEffect(() => {
@@ -709,6 +755,11 @@ function Session({ s, rest, change, cancel, done }) {
     moves = p.moves,
     i = s.index,
     checked = s.rows.filter((r) => r.done).length;
+  const moveId = exerciseId(s.rows.find((r) => r.index === i));
+  const previous = history
+    .map((x) => x.rows.filter((r) => r.done && exerciseId(r) === moveId))
+    .find((rows) => rows.length)
+    ?.sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0];
   const left = Math.max(0, Math.ceil((s.rest - now) / 1000));
   function set(v, patch = {}) {
     change({ rows: s.rows.map((r) => (r.index === v.index && r.n === v.n ? v : r)), ...patch });
@@ -748,7 +799,11 @@ function Session({ s, rest, change, cancel, done }) {
         </button>
       </div>
       <h2>{moves[i][0]}</h2>
-      <p>Confira a carga total e marque cada série.</p>
+      <p>
+        {previous
+          ? 'Melhor série do último treino · ' + fmt(previous.kg) + ' kg × ' + previous.reps
+          : 'Confira a carga total e marque cada série.'}
+      </p>
       <div className="set">
         <small>Série</small>
         <small>Kg total</small>
@@ -820,7 +875,10 @@ function Session({ s, rest, change, cancel, done }) {
               }}
             >
               {name}
-              <small>{s.rows.filter((r) => r.done && r.index === j).length}/3</small>
+              <small>
+                {s.rows.filter((r) => r.done && r.index === j).length}/
+                {s.rows.filter((r) => r.index === j).length}
+              </small>
             </button>
           ))}
         </Sheet>

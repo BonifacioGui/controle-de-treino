@@ -1,4 +1,6 @@
-import {fighterArt} from './ascent';
+import { Classes } from './Profile';
+import { levelMeter } from './ascent';
+import { fighterArt } from './ascent';
 import { stageOf } from './ascent';
 import React, { useState } from 'react';
 import { Check, Trophy, Swords, Shield, Star, Crown, Flame, Lock, Copy, Trash2 } from 'lucide-react';
@@ -105,7 +107,7 @@ export function Rewards({ result }) {
       )}
       {result.victory && <p>Vitória sobre {result.victory}!</p>}
       {result.prs.map((pr) => (
-        <div key={pr.name}>
+        <div key={pr.name + pr.kind}>
           <Trophy /> {pr.name} · Recorde de {pr.kind.toLowerCase()}
         </div>
       ))}
@@ -114,8 +116,9 @@ export function Rewards({ result }) {
 }
 
 export function Ascension({ data, update, game }) {
-  const { level, xp, boss, unlocked, paths, attributes, missions, badges } = game;
-  const active = unlocked.includes(data.title) ? data.title : unlocked.at(-1);
+  const { level, xp, boss, unlocked, attributes, missions, badges } = game;
+  const meter = levelMeter(xp);
+  const active = unlocked.includes(data.title) ? data.title : 'Atleta';
   const [mode, setMode] = useState(() => (location.hash === '#corpo' ? 'Corpo' : 'Jornada'));
   if (!data.rpg)
     return (
@@ -147,10 +150,7 @@ export function Ascension({ data, update, game }) {
         <>
           <div className="questGrid">
             <section className={'panel player stage' + stageOf(level)}>
-              <div
-                className="portrait"
-                style={{ backgroundImage: fighterArt(data.fighter).backgroundImage }}
-              />
+              <div className="portrait" style={fighterArt(data.fighter, stageOf(level))} />
               <small className="tag">
                 <Shield />
                 Classe
@@ -161,10 +161,12 @@ export function Ascension({ data, update, game }) {
               </button>
               <div className="meter">
                 <div className="row">
-                  <b>{xp % 300} / 300 XP</b>
+                  <b>
+                    {meter.value} / {meter.max} XP
+                  </b>
                   <small>Nível {level + 1}</small>
                 </div>
-                <progress value={xp % 300} max={300} aria-label="Progresso no nível" />
+                <progress value={meter.value} max={meter.max} aria-label="Progresso no nível" />
               </div>
             </section>
             <section data-phase={boss.phase} className={'panel enemy phase' + (boss.wins % 3)}>
@@ -225,14 +227,14 @@ export function Ascension({ data, update, game }) {
               </b>
             </div>
             <p>
-              Cada série concluída rende 3 XP e causa 4 de dano. Completar a ficha soma 26 XP e mais 28 de
-              dano. O primeiro registro do dia dá 30 XP. Cada exercício com recorde vale 5 XP, até 30 extras
-              por treino.
+              Cada uma das primeiras 18 séries previstas e concluídas rende 3 XP e causa 4 de dano. Completar
+              a ficha soma 26 XP e mais 28 de dano. O primeiro registro do dia dá 30 XP. Cada exercício com
+              recorde vale 5 XP, até 30 extras por treino. Limite diário de 200 XP e 200 de dano.
             </p>
             <p>
-              A cada 300 XP, você sobe de nível. O chefe muda a cada vitória e ganha até 500 HP adicionais. A
-              batalha recomeça no primeiro dia do mês. Você mantém XP, classes e medalhas. As missões
-              acompanham sua meta semanal e reiniciam toda segunda.
+              Até o nível 12 são 300 XP por nível. Depois, o custo aumenta em 20 XP a cada nível. O chefe muda
+              a cada vitória e ganha até 500 HP adicionais. A batalha recomeça no primeiro dia do mês. Você
+              mantém XP, classes e medalhas. As missões acompanham sua meta semanal e reiniciam toda segunda.
             </p>
           </details>
           <Circle game={game} data={data} update={update} />
@@ -250,7 +252,7 @@ export function Ascension({ data, update, game }) {
           <details className="panel fold">
             <summary>Atributos e transformação</summary>
             <p>
-              A aura amarela evolui nos níveis 4, 8 e 12. O mapa mostra séries registradas, sem estimar
+              Visualize as transformações no Perfil. O mapa mostra séries registradas, sem estimar
               recuperação.
             </p>
             {attributes.map(([label, n, desc]) => (
@@ -268,24 +270,7 @@ export function Ascension({ data, update, game }) {
         <>
           <section className="panel">
             <h3>Escolha sua classe</h3>
-            {paths.map(([label, n, t, desc]) => (
-              <button
-                className="line"
-                key={label}
-                disabled={n < t}
-                aria-pressed={label === active}
-                onClick={() => update({ title: label })}
-              >
-                {n < t ? <Lock /> : <Shield />}
-                <span>
-                  <b>{label}</b>
-                  <small>
-                    {t} · {desc}
-                  </small>
-                </span>
-                {label === active ? <Check /> : Math.min(n, t) + '/' + t}
-              </button>
-            ))}
+            <Classes {...{ data, game, update }} />
           </section>
           <section className="panel">
             <h3>Conquistas</h3>

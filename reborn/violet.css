@@ -1,26 +1,26 @@
 :root {
-  --amber: #ffb61c;
-  --gold: #fbbf24;
+  --amber: #51c6c1;
+  --gold: #61d6d1;
   --red: #fb7185;
 }
 .hero:before {
   filter: grayscale(1) contrast(1.08);
 }
 .hero .current {
-  stroke: #ffd04b;
+  stroke: #61d6d1;
 }
 .primary {
   color: #141619;
-  background: linear-gradient(115deg, #ffdf64, #ffaf1e);
+  background: linear-gradient(115deg, #83e6df, #52cdc9);
   box-shadow: inset 0 1px #ffffff26;
 }
 .primary:hover {
   color: #141619;
-  background: #ffe080;
+  background: #98f2ea;
 }
 .avatar {
   background: #202327 url(/male.webp) 19% 0/590% auto;
-  box-shadow: 0 0 0 2px #ffb61c5c;
+  box-shadow: 0 0 0 2px #51c6c15c;
   color: transparent;
 }
 .avatar:hover {
@@ -61,8 +61,8 @@
   border-radius: 10px;
 }
 .switcher button[aria-pressed='true'] {
-  background: #473614;
-  color: #ffe198;
+  background: #174143;
+  color: #a4f4ed;
 }
 .sections {
   margin-top: 18px;
@@ -279,7 +279,7 @@
 }
 .anatomy g.trained {
   fill: #ff6614b8;
-  stroke: #ffcd48;
+  stroke: #61d6d1;
   stroke-width: 1.8;
 }
 .anatomy g.chosen {
@@ -494,7 +494,7 @@
 .forms button[aria-pressed='true'] {
   color: var(--accent);
   box-shadow: inset 0 0 0 1px;
-  background: #33290f;
+  background: #133a3c;
 }
 .forms small {
   font-size: 0.72rem;
@@ -507,4 +507,181 @@
   .forms {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+.bioGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.bioGrid .panel {
+  margin: 0;
+  min-width: 0;
+}
+.panel.identity {
+  padding: 0;
+  overflow: hidden;
+  background: #10151b;
+}
+.heroPortrait {
+  width: min(100%, 400px);
+  aspect-ratio: 1;
+  margin: auto;
+  position: relative;
+  box-shadow: inset 0 -45px 35px -20px #10151b;
+}
+.identity:has(.heroPortrait) {
+  background: linear-gradient(black 50%, #10151b 65%);
+}
+.bioInfo {
+  padding: 20px 24px 24px;
+  overflow-wrap: anywhere;
+}
+.bioInfo progress {
+  width: 100%;
+  height: 8px;
+  margin-top: 12px;
+  accent-color: var(--accent);
+}
+.bioInfo h2 {
+  margin: 8px 0 20px;
+}
+.figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  margin: 18px 0 8px;
+}
+.figures b {
+  font: 800 2rem Sport;
+  display: block;
+}
+.figures small {
+  font-size: 0.8rem;
+}
+.bioGrid summary,
+.measures summary {
+  cursor: pointer;
+  padding: 16px 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+.profileSide details,
+.measures details {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.profileSide .line,
+.choices .line {
+  width: 100%;
+  text-align: left;
+  min-height: 65px;
+}
+.choices .line[aria-pressed='true'] {
+  color: var(--accent);
+}
+.crest {
+  background: url(/crests.webp) no-repeat;
+  background-size: 300% 200%;
+  width: 46px;
+  aspect-ratio: 1;
+  flex: none;
+  mix-blend-mode: screen;
+}
+.heroPortrait .crest {
+  position: absolute;
+  bottom: 6%;
+  right: 6%;
+  width: 22%;
+  border-radius: 50%;
+  background-color: black;
+  mix-blend-mode: normal;
+  box-shadow:
+    0 0 0 1px #61d6d169,
+    0 8px 20px #0009;
+}
+.measureFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+.measures label,
+.profileSide label {
+  display: grid;
+  gap: 6px;
+  color: var(--gray);
+  font-size: 0.85rem;
+}
+.measures input,
+.measures select,
+.profileSide input {
+  min-width: 0;
+  width: 100%;
+  border-radius: 10px;
+  background: #0b0f13;
+  color: white;
+  border: 1px solid #455865;
+  padding: 10px;
+  font: inherit;
+  min-height: 46px;
+  font-size: 1rem;
+}
+.profileSide form button {
+  margin: 12px 0;
+}
+.measures .task {
+  justify-content: space-between;
+}
+.setAdjust {
+  display: flex;
+  gap: 6px;
+}
+.setAdjust button {
+  padding: 0;
+  width: 44px;
+  justify-content: center;
+  font-size: 1.4rem;
+}
+.player .portrait {
+  inset: 0 0 auto auto;
+  width: 72%;
+  aspect-ratio: 1;
+  transform: none;
+  filter: none;
+  mask-image: linear-gradient(90deg, transparent, #000 40%);
+}
+.player {
+  background: black;
+}
+#prefs {
+  scroll-margin-top: 100px;
+}
+@media (max-width: 760px) {
+  .bioGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .bioInfo {
+    padding: 16px;
+  }
+  .measures select {
+    padding: 6px;
+    font-size: 0.8rem;
+  }
+  .profileSide .line b,
+  .choices .line b {
+    font-size: 0.94rem;
+  }
+}
+
+.anatomy.neutral img {
+  filter: none;
+}
+.anatomy.neutral .trained {
+  fill: #61d6d15c;
+  stroke: #61d6d1;
+}
+.anatomy.neutral .chosen.trained {
+  fill: #61d6d1ac;
+  stroke: white;
 }

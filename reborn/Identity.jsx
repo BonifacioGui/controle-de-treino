@@ -39,14 +39,14 @@ async function poster(entry){
   const c=canvas.getContext('2d');
   const bg=c.createRadialGradient(510,820,0,540,850,970);
   bg.addColorStop(0,'#2d3034');
-  bg.addColorStop(1,'#09090b');
+  bg.addColorStop(1,'#0b0f13');
   c.fillStyle=bg;
   c.fillRect(0,0,1080,1920);
   c.save();
   c.translate(102,96);
   c.scale(1.7,1.7);
   c.transform(1,0,-0.25,1,0,0);
-  c.strokeStyle='#ffcd48';
+  c.strokeStyle='#61d6d1';
   c.lineWidth=3.1;
   glyph.forEach(d=>c.stroke(new Path2D(d)));
   c.restore();
@@ -73,7 +73,7 @@ async function poster(entry){
   }
   c.restore();
   c.textAlign='left';
-  text(entry.demo?'TREINO DE EXEMPLO':'TREINO CONCLUÍDO',84,1420,'800 32px Manrope','#ffcd48');
+  text(entry.demo?'TREINO DE EXEMPLO':'TREINO CONCLUÍDO',84,1420,'800 32px Manrope','#61d6d1');
   text(plans[entry.id].name.toLocaleUpperCase('pt-BR'),80,1545,'800 110px Sport');
   c.fillStyle='#3b3e42';
   c.fillRect(84,1615,912,2);

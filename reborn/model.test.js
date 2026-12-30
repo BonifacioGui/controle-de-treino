@@ -15,7 +15,7 @@ it('retoma um treino parcial e avança só depois de salvar uma série', () => {
 });
 
 import { contours } from './signature';
-it('desenha uma curva por série, estável após reabrir e sensível à carga e às repetições',()=>{
+it('desenha uma curva por série, estável após reabrir e sensível à carga e às repetições', () => {
   const x = demo().history[0];
   const print = contours(x);
   expect(print).toHaveLength(x.rows.length);
@@ -25,4 +25,18 @@ it('desenha uma curva por série, estável após reabrir e sensível à carga e 
   x.rows[0].kg -= 1;
   x.rows[0].reps += 1;
   expect(contours(x)).not.toEqual(print);
+});
+import { progress } from './model';
+it('preserva o planejamento personalizado e impede séries duplicadas de completar a ficha', () => {
+  const state = demo();
+  state.session = start(
+    0,
+    [],
+    start(0, []).rows.filter((r) => r.n < 2),
+  );
+  state.session.rows.forEach((r) => (r.done = true));
+  const entry = finish(state, Date.now()).history[0];
+  expect(progress(entry)).toEqual({ count: 12, complete: true });
+  entry.rows[1] = entry.rows[0];
+  expect(progress(entry).complete).toBe(false);
 });

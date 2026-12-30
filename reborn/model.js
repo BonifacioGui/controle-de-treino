@@ -4,12 +4,12 @@ export const plans = [
     art: 'back',
     letter: 'B',
     moves: [
-      ['Puxada frontal', 40, 10],
-      ['Remada curvada', 36, 8],
-      ['Remada baixa', 35, 10],
-      ['Pulldown', 20, 12],
-      ['Rosca direta', 16, 10],
-      ['Rosca martelo', 14, 10],
+      ['Puxada frontal', 40, 10, 'lat-pull'],
+      ['Remada curvada', 36, 8, 'bent-row'],
+      ['Remada baixa', 35, 10, 'cable-row'],
+      ['Pulldown', 20, 12, 'pullover'],
+      ['Rosca direta', 16, 10, 'bar-curl'],
+      ['Rosca martelo', 14, 10, 'hammer-curl'],
     ],
   },
   {
@@ -17,12 +17,12 @@ export const plans = [
     art: 'legs',
     letter: 'C',
     moves: [
-      ['Agachamento livre', 40, 8],
-      ['Leg press 45°', 100, 10],
-      ['Cadeira extensora', 30, 12],
-      ['Mesa flexora', 25, 12],
-      ['Elevação pélvica', 50, 10],
-      ['Panturrilha em pé', 30, 12],
+      ['Agachamento livre', 40, 8, 'squat'],
+      ['Leg press 45°', 100, 10, 'press45'],
+      ['Cadeira extensora', 30, 12, 'leg-extension'],
+      ['Mesa flexora', 25, 12, 'prone-curl'],
+      ['Elevação pélvica', 50, 10, 'hip-thrust'],
+      ['Panturrilha em pé', 30, 12, 'standing-calf'],
     ],
   },
   {
@@ -30,14 +30,35 @@ export const plans = [
     art: 'chest',
     letter: 'A',
     moves: [
-      ['Supino reto', 40, 8],
-      ['Supino inclinado', 30, 10],
-      ['Crucifixo', 16, 12],
-      ['Tríceps na polia', 20, 12],
-      ['Tríceps francês', 12, 10],
+      ['Supino reto', 40, 8, 'bench'],
+      ['Supino inclinado', 30, 10, 'incline-bench'],
+      ['Crucifixo', 16, 12, 'fly'],
+      ['Tríceps na polia', 20, 12, 'pushdown'],
+      ['Tríceps francês', 12, 10, 'overhead-extension'],
     ],
   },
 ];
+const canonical = (name) =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+const moves = plans.flatMap((plan) => plan.moves);
+const byName = new Map(moves.map(([name, , , id]) => [canonical(name), id]));
+const byId = new Map(moves.map(([name, , , id]) => [id, name]));
+export const exerciseId = (row) =>
+  row.exerciseId || byName.get(canonical(row.name)) || 'legacy:' + canonical(row.name);
+export const displayName = (row) => byId.get(exerciseId(row)) || row.name;
+const slot = (row) => exerciseId(row) + '/' + row.n;
+export function progress(entry) {
+  const expected = new Set(
+    entry.planned ?? plans[entry.id].moves.flatMap(([, , , id]) => [0, 1, 2].map((n) => id + '/' + n)),
+  );
+  const completed = new Set(entry.rows.filter((r) => r.done && expected.has(slot(r))).map(slot));
+  return { count: completed.size, complete: expected.size > 0 && completed.size === expected.size };
+}
 export const stamp = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('/');
 export function offset(n, d = new Date()) {
   let day = new Date(d);
@@ -47,13 +68,14 @@ export function offset(n, d = new Date()) {
 export const total = (rows) => rows.reduce((n, r) => n + r.kg * r.reps, 0);
 export const clock = (s) => [Math.floor(s / 60), s % 60].map((x) => String(x).padStart(2, '0')).join(':');
 export function start(id, history, custom) {
-  const rows = plans[id].moves.flatMap(([name, w, r], index) => {
+  const rows = plans[id].moves.flatMap(([name, w, r, idKey], index) => {
     const last = history
       .filter((h) => h.id === id)
-      .map((h) => h.rows.filter((x) => x.name === name))
+      .map((h) => h.rows.filter((x) => x.done && exerciseId(x) === idKey))
       .find((x) => x.length);
     return Array.from({ length: 3 }, (_, n) => ({
       name,
+      exerciseId: idKey,
       index,
       n,
       kg: last?.find((a) => a.n === n)?.kg ?? w,
@@ -61,7 +83,13 @@ export function start(id, history, custom) {
       done: false,
     }));
   });
-  return { id, rows: custom || rows, start: Date.now(), index: 0, rest: 0 };
+  return {
+    id,
+    rows: custom ? custom.map((r) => ({ ...r, exerciseId: exerciseId(r), done: false })) : rows,
+    start: Date.now(),
+    index: 0,
+    rest: 0,
+  };
 }
 export function demo() {
   const history = Array.from({ length: 18 }, (_, k) => {
@@ -85,6 +113,12 @@ export function finish(state, now) {
   const s = state.session,
     rows = s.rows.filter((r) => r.done);
   if (!rows.length) return state;
-  const entry = { id: s.id, rows, seconds: Math.max(1, Math.floor((now - s.start) / 1000)), at: now };
+  const entry = {
+    id: s.id,
+    planned: s.rows.map(slot),
+    rows,
+    seconds: Math.max(1, Math.floor((now - s.start) / 1000)),
+    at: now,
+  };
   return { ...state, session: null, history: [entry, ...state.history], id: (s.id + 1) % 3 };
 }

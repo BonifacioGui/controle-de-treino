@@ -15,8 +15,8 @@
 }
 :root {
   color-scheme: dark;
-  --accent: #ffcd48;
-  --gray: #a5acae;
+  --accent: #61d6d1;
+  --gray: #adb9c5;
   --line: #ffffff14;
   --panel: #171a1e;
 }
@@ -26,11 +26,11 @@ button {
   font:
     16px Manrope,
     system-ui;
-  color: #fafafa;
+  color: #f1f5f7;
 }
 body {
   min-height: 100dvh;
-  background: radial-gradient(ellipse at 42% 0%, #1b1e22, transparent 64%) !important;
+  background: radial-gradient(ellipse at 42% 0%, #10151b, transparent 64%) !important;
 }
 button,
 nav,
@@ -179,7 +179,7 @@ nav [aria-current]:after {
 .avatar {
   background: #303337;
   color: #eceff3;
-  border: 1px solid #716240;
+  border: 1px solid #508584;
   width: 44px;
   border-radius: 50%;
   font-size: 0.88rem;
@@ -413,7 +413,7 @@ dialog {
   border: 1px solid var(--line);
   border-radius: 24px;
   padding: 0;
-  background: #181b1f;
+  background: #19212a;
   max-height: 86dvh;
   color: white;
 }
@@ -776,7 +776,7 @@ article h3 {
   mask-image:linear-gradient(100deg,transparent 4%, #0008 30%,black 85%);
 }
 .caption,.rank>*:not(.current){position:relative}
-.hero:after{background:linear-gradient(90deg,#13161a 0%,#13161a 22%,#1b1e22b5 37%,transparent 66%),linear-gradient(0deg,#080d0c88,transparent 33%)}
+.hero:after{background:linear-gradient(90deg,#13161a 0%,#13161a 22%,#10151bb5 37%,transparent 66%),linear-gradient(0deg,#080d0c88,transparent 33%)}
 .hero h1{text-shadow:0 1px 24px #0f1216}
 .primary{border-radius:16px 4px 16px 4px}
 .rank{position:relative;overflow:hidden}
@@ -803,7 +803,7 @@ article h3 {
 .tracks .filled{background:var(--accent)}
 .tracks .active{background:#677582}
 @media(max-width:940px){
- .hero:after{background:linear-gradient(90deg,#0e1115ef,#1b1e2250 55%,transparent)}
+ .hero:after{background:linear-gradient(90deg,#0e1115ef,#10151b50 55%,transparent)}
  .current{left:32%;opacity:.7}
 }
 @media(max-width:740px){
