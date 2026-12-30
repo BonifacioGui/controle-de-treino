@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { plans, start, finish, offset, stamp, clock, total, demo } from './model';
 import {SymbolMark, Current, Print, Stamp} from './Identity';
-import './style.css';
+import styles from './style.css?inline';
 const labels = ['Hoje', 'Treinos', 'Evolução', 'Perfil'];
 const icons = [House, Dumbbell, ChartNoAxesCombined, UserRound];
 const key = 'solo.reborn.1';
@@ -752,4 +752,10 @@ function Session({ s, rest, change, cancel, done }) {
     </main>
   );
 }
-createRoot(document.getElementById('root')).render(<App />);
+// Deliver the theme in the same bundle as the UI, even on a cold private-site load.
+createRoot(document.getElementById('root')).render(
+  <>
+    <style>{styles}</style>
+    <App />
+  </>,
+);
