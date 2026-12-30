@@ -1,8 +1,8 @@
 import { Profile } from './Profile';
 import { Body } from './Body';
-import { stageOf } from './ascent';
+
 import { progress, exerciseId, displayName } from './model';
-import { fighterArt } from './ascent';
+import { portrait } from './classes';
 import React, { useState, useRef, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -230,7 +230,7 @@ export default function App() {
               <button
                 aria-label="Meu perfil"
                 className="avatar"
-                style={fighterArt(data.fighter, rpg ? stageOf(game.level) : 0)}
+                style={portrait(data, game)}
                 onClick={() => nav(4)}
               >
                 GB

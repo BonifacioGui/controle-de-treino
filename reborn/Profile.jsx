@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Check, Lock, ChevronRight } from 'lucide-react';
 import { forms, stageOf, levelMeter, fighterArt } from './ascent';
+import { order, equipped, portrait, uniform, objective } from './classes';
 import { FighterChoice } from './Atlas';
 function Crest({ name }) {
-  const i = ['Guardião', 'Estrategista', 'Titã', 'Caçador', 'Berserker', 'Monarca'].indexOf(name);
+  const i = order.indexOf(name);
   return i < 0 ? null : (
     <i
       aria-hidden="true"
@@ -12,32 +13,50 @@ function Crest({ name }) {
     />
   );
 }
-export function Classes({ data, update, game }) {
-  const active = game.unlocked.includes(data.title) ? data.title : 'Atleta';
+export function Classes({ data, update, game, onChoose }) {
+  const active = equipped(data, game);
   return (
     <div className="choices">
-      <p>Escolha livremente. Trocar de classe mantém seu XP e o domínio de cada especialidade.</p>
-      {game.paths.slice(1).map(([label, n, t, desc]) => {
-        const locked = !game.unlocked.includes(label);
-        return (
-          <button
-            key={label}
-            className="line"
-            disabled={locked}
-            aria-pressed={active === label}
-            onClick={() => update({ title: label })}
-          >
-            <Crest name={label} />
-            <span>
-              <b>{label}</b>
+      <p>Trocar de classe mantém o XP e o domínio de todas as especialidades.</p>
+      <div className="uniforms">
+        {game.paths.slice(1).map(([title, n, t, desc]) => {
+          const locked = !game.unlocked.includes(title);
+          return (
+            <button
+              key={title}
+              aria-pressed={active === title}
+              disabled={locked}
+              onClick={() => {
+                if (update({ title, look: 'class' })) onChoose?.();
+              }}
+            >
+              <span className="miniArt" style={uniform(data.fighter, title)}>
+                {locked ? <Lock /> : active === title ? <Check /> : null}
+              </span>
+              <b>{title}</b>
               <small>
-                {label === 'Monarca' ? 'Domine as cinco classes' : desc} · {Math.min(n, t)}/{t}
+                {Math.min(n, t)}/{t} {locked ? 'domínios' : desc}
               </small>
-            </span>
-            {locked ? <Lock /> : active === label ? <Check /> : n >= t ? <small>Domínio</small> : null}
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
+      {!game.unlocked.includes('Monarca') && <small>Monarca exige o domínio das cinco especialidades.</small>}
+    </div>
+  );
+}
+export function ClassGoal({ game, active }) {
+  const task = objective(active, game);
+  if (!task) return null;
+  const [label, n, t] = task;
+  return (
+    <div className="classGoal">
+      <div className="row">
+        <small className="tag">{active} · Semana</small>
+        <b>{n >= t ? 'Concluída' : n + ' / ' + t}</b>
+      </div>
+      <div>{label}</div>
+      <progress aria-label={label} value={Math.min(n, t)} max={t} />
     </div>
   );
 }
@@ -45,8 +64,13 @@ export function Profile({ data, game, update, nav }) {
   const [preview, show] = useState(null);
   const actual = stageOf(game.level),
     i = preview ?? actual;
-  const active = game.unlocked.includes(data.title) ? data.title : 'Atleta';
+  const active = equipped(data, game);
   const meter = levelMeter(game.xp);
+  const wearing = active !== 'Atleta' && data.look !== 'level' && preview === null;
+  const chooseLook = (look) => {
+    show(null);
+    update({ look });
+  };
   const name = data.name || 'Guilherme Bonifácio';
   return (
     <>
@@ -65,8 +89,8 @@ export function Profile({ data, game, update, nav }) {
             <div
               className="heroPortrait"
               role="img"
-              aria-label={'Avatar · ' + forms[i].name}
-              style={fighterArt(data.fighter, i)}
+              aria-label={'Avatar · ' + (wearing ? active : forms[i].name)}
+              style={preview === null ? portrait(data, game) : fighterArt(data.fighter, i)}
             >
               <Crest name={active} />
             </div>
@@ -77,20 +101,38 @@ export function Profile({ data, game, update, nav }) {
             {data.rpg && (
               <>
                 <div className="row">
-                  <b>{preview === null ? forms[i].name : 'Prévia · ' + forms[i].name}</b>
+                  <b>
+                    {wearing
+                      ? 'Traje de ' + active
+                      : preview === null
+                        ? forms[i].name
+                        : 'Prévia · ' + forms[i].name}
+                  </b>
                   <small>
                     {meter.value} / {meter.max} XP
                   </small>
                 </div>
                 <progress aria-label="Progresso do nível atual" value={meter.value} max={meter.max} />
-                <div className="forms">
-                  {forms.map((f, j) => (
-                    <button key={f.at} aria-pressed={i === j} onClick={() => show(j === actual ? null : j)}>
-                      <small>Nv. {f.at}</small>
-                      {f.name}
+                {active !== 'Atleta' && (
+                  <div className="switcher look">
+                    <button aria-pressed={wearing} onClick={() => chooseLook('class')}>
+                      Traje da classe
                     </button>
-                  ))}
-                </div>
+                    <button aria-pressed={!wearing} onClick={() => chooseLook('level')}>
+                      Forma do nível
+                    </button>
+                  </div>
+                )}
+                {!wearing && (
+                  <div className="forms">
+                    {forms.map((f, j) => (
+                      <button key={f.at} aria-pressed={i === j} onClick={() => show(j === actual ? null : j)}>
+                        <small>Nv. {f.at}</small>
+                        {f.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {preview !== null && (
                   <button className="link" onClick={() => show(null)}>
                     Voltar à minha forma
@@ -117,9 +159,10 @@ export function Profile({ data, game, update, nav }) {
           {data.history.some((r) => r.demo) && <small>Inclui treinos de exemplo.</small>}
           {data.rpg && (
             <>
-              <details className="classPicker">
+              <ClassGoal game={game} active={active} />
+              <details className="classPicker" open={active === 'Atleta'}>
                 <summary>{active === 'Atleta' ? 'Escolher classe' : 'Classe · ' + active}</summary>
-                <Classes {...{ data, game, update }} />
+                <Classes {...{ data, game, update }} onChoose={() => show(null)} />
               </details>
               <button className="line" onClick={() => nav(3)}>
                 <span>

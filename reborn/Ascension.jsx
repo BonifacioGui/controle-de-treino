@@ -1,6 +1,6 @@
-import { Classes } from './Profile';
+import { Classes, ClassGoal } from './Profile';
 import { levelMeter } from './ascent';
-import { fighterArt } from './ascent';
+import { portrait } from './classes';
 import { stageOf } from './ascent';
 import React, { useState } from 'react';
 import { Check, Trophy, Swords, Shield, Star, Crown, Flame, Lock, Copy, Trash2 } from 'lucide-react';
@@ -150,7 +150,7 @@ export function Ascension({ data, update, game }) {
         <>
           <div className="questGrid">
             <section className={'panel player stage' + stageOf(level)}>
-              <div className="portrait" style={fighterArt(data.fighter, stageOf(level))} />
+              <div className="portrait" style={portrait(data, game)} />
               <small className="tag">
                 <Shield />
                 Classe
@@ -190,6 +190,7 @@ export function Ascension({ data, update, game }) {
             </section>
           </div>
           <section className="panel quests">
+            <ClassGoal game={game} active={active} />
             <div className="row">
               <h3>Missões da semana</h3>
               <small>
