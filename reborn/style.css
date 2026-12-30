@@ -237,12 +237,6 @@ main > * + * {
   font-weight: 800;
   font-size: 0.8rem;
 }
-.tag i {
-  width: 24px;
-  height: 14px;
-  background: repeating-linear-gradient(90deg, var(--mint) 0 5px, transparent 5px 8px);
-  transform: skew(-21deg);
-}
 .tag em {
   opacity: 0.55;
 }
@@ -483,12 +477,6 @@ article .primary,
 }
 .rank {
   background: radial-gradient(circle at right, #1f443b, transparent 80%), var(--panel);
-}
-.rank > svg {
-  float: right;
-  color: var(--mint);
-  width: 74px;
-  height: 74px;
 }
 .rank h1,
 .panel h1 {
@@ -754,10 +742,6 @@ article h3 {
   .session {
     padding-bottom: 36px;
   }
-  .rank > svg {
-    width: 44px;
-    height: 44px;
-  }
 }
 @media (max-width: 510px) {
   .greet {
@@ -765,7 +749,7 @@ article h3 {
   }
   .greet button {
     margin-top: 4px;
-    text-transform: capitalize;
+    text-transform: none;
   }
   .caption {
     padding-top: clamp(120px, 18vh, 194px);
@@ -777,3 +761,61 @@ article h3 {
     transition: none !important;
   }
 }
+.logo{font-style:normal;letter-spacing:-.035em;font-size:2.3rem;transform:skewX(-8deg)}
+.logo svg{width:40px;height:40px;transform:skewX(8deg)}
+.tag svg{height:24px;width:24px}
+.current{
+  pointer-events:none;
+  position:absolute;
+  width:43%;
+  height:100%;
+  left:28%;
+  top:0;
+  fill:none;
+  stroke:var(--mint);
+  mask-image:linear-gradient(100deg,transparent 4%, #0008 30%,black 85%);
+}
+.caption,.rank>*:not(.current){position:relative}
+.hero:after{background:linear-gradient(90deg,#101918 0%,#101918 22%,#0e1918b5 37%,transparent 66%),linear-gradient(0deg,#080d0c88,transparent 33%)}
+.hero h1{text-shadow:0 1px 24px #0b1213}
+.primary{border-radius:16px 4px 16px 4px}
+.rank{position:relative;overflow:hidden}
+.rank>.current{left:48%;width:60%;height:100%;opacity:.82}
+.rank progress{width:min(400px,90%)}
+.rank p{max-width:52%;text-wrap:balance}
+.print{display:block;width:100%;height:auto}
+.smallPrint{width:52px;height:52px}
+.gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:10px 0}
+.gallery button{display:block;min-width:0;padding-bottom:12px;border-radius:16px;background:#111516}
+.gallery button:hover{background:#20312c}
+.gallery svg{transition:transform .25s}
+.gallery button:hover svg{transform:rotate(7deg)}
+.guide{max-width:630px;margin-top:6px;font-size:.94rem}
+.stamp{border-radius:18px;background:radial-gradient(ellipse at 50% 35%,#1d3933,#0c1213 68%);padding:0 16px 18px;margin-block:18px}
+.stamp .print{max-height:clamp(165px,32vh,300px)}
+.stamp .row{gap:8px;flex-wrap:wrap}
+.stamp .row>div{margin-right:auto}
+.stamp .circle{min-height:44px;width:44px}
+.stamp .tag{margin:0 0 3px}
+.tracks{display:flex;gap:3px;height:8px;transform:skew(-19deg)}
+.tracks i{flex:1;background:#293132;border-radius:1px}
+.tracks i:nth-child(3n):not(:last-child){margin-right:6px}
+.tracks .filled{background:var(--mint)}
+.tracks .active{background:#4a6961}
+@media(max-width:940px){
+ .hero:after{background:linear-gradient(90deg,#0a1112ef,#0e191850 55%,transparent)}
+ .current{left:32%;opacity:.7}
+}
+@media(max-width:740px){
+ .hero:after{background:linear-gradient(0deg,#0b1313 1%,#0b1213dd 18%,transparent 81%),linear-gradient(90deg,#05070892,transparent 90%)}
+ .hero .current{width:90%;height:95%;left:22%;top:27%;transform:rotate(61deg);opacity:.92;mask-image:linear-gradient(180deg,black 20%,#0007 49%,transparent 78%)}
+ .hero .caption{background:linear-gradient(40deg,#0b121373,transparent 70%)}
+ .gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .rank>.current{left:56%;width:70%;opacity:.45}
+ .rank p{max-width:75%}
+ .smallPrint{width:37px;height:37px}
+ .logo{font-size:1.9rem}
+ .logo svg{height:34px;width:34px}
+ .stamp .soft{padding:0 12px}
+}
+@media(prefers-reduced-motion:reduce){.gallery button:hover svg{transform:none}}

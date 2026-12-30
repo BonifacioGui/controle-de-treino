@@ -14,16 +14,18 @@ import {
   X,
   Timer,
   Trophy,
+
   Flame,
   CalendarDays,
   Layers,
   SlidersHorizontal,
   Download,
   RotateCcw,
-  Medal,
+
   Repeat2,
 } from 'lucide-react';
 import { plans, start, finish, offset, stamp, clock, total, demo } from './model';
+import {SymbolMark, Current, Print, Stamp} from './Identity';
 import './style.css';
 const labels = ['Hoje', 'Treinos', 'Evolução', 'Perfil'];
 const icons = [House, Dumbbell, ChartNoAxesCombined, UserRound];
@@ -34,9 +36,7 @@ const form = (d, opts = { day: 'numeric', month: 'short' }) =>
 function Logo() {
   return (
     <strong className="logo">
-      <svg viewBox="0 0 42 36">
-        <path fill="currentColor" d="M11 2H42L36 10H5ZM4 14H32L26 22H0ZM6 26H30L24 34H0Z" />
-      </svg>
+      <SymbolMark/>
       SOLO
     </strong>
   );
@@ -218,13 +218,14 @@ export default function App() {
                 </h2>
                 <button onClick={() => show('calendar')}>
                   <CalendarDays />
-                  {form(today, { weekday: 'long', day: 'numeric', month: 'long' })}
+                  {form(today, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase())}
                 </button>
               </div>
               <section className={'hero ' + p.art} style={{ '--art': 'url(/' + p.art + '.webp)' }}>
+                <Current id={id}/>
                 <div className="caption">
                   <small className="tag">
-                    <i />
+                    <SymbolMark/>
                     Treino de hoje <em>/</em> {p.letter}
                   </small>
                   <h1>
@@ -283,6 +284,7 @@ export default function App() {
                             if (log) review(log);
                             else show('calendar');
                           }}
+                          aria-label={form(d)+(yes?', treino concluído':'')+(now?', hoje':'')}
                           className={now ? 'now' : ''}
                         >
                           <small>{['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'][i]}</small>
@@ -339,10 +341,12 @@ export default function App() {
                 </div>
               </section>
               <h3>Histórico</h3>
+              {h.length>0&&<p className="guide">Abra um treino para ver sua marca. Cada linha representa uma série, e as curvas variam com a carga e as repetições.</p>}
               <section className="panel">
                 {h.length === 0 && <p>Seu primeiro treino vai aparecer aqui.</p>}
                 {h.map((x, i) => (
                   <button key={i} className="line" onClick={() => review(x)}>
+                    <Print entry={x} mini/>
                     <span>
                       <small>
                         {form(x.at)}
@@ -363,7 +367,7 @@ export default function App() {
               <h2>Guilherme Bonifácio</h2>
               {rpg && (
                 <section className="panel rank">
-                  <Medal />
+                  <Current id={id}/>
                   <small className="tag">Trajetória · Nível {1 + Math.floor(days / 5)}</small>
                   <h1>{days >= 15 ? 'Guardião' : days >= 5 ? 'Atleta' : 'Iniciante'}</h1>
                   <progress max={5} value={days % 5} />
@@ -372,6 +376,10 @@ export default function App() {
                   </p>
                 </section>
               )}
+              {h.length>0&&<section className="panel prints">
+                <div className="row"><h3>Suas marcas</h3><button className="link" onClick={()=>nav(2)}>Ver histórico</button></div>
+                <div className="gallery">{h.slice(0,6).map((x,i)=><button key={i} aria-label={plans[x.id].name+' · '+form(x.at)} onClick={()=>review(x)}><Print entry={x}/><small>{form(x.at)}</small></button>)}</div>
+              </section>}
               <section className="panel options">
                 <button onClick={() => show('goal')}>
                   <Flame />
@@ -558,13 +566,14 @@ export default function App() {
 function Summary({ x, done, close }) {
   return (
     <>
-      {done && <Trophy className="accent" />}
+
       <small className="tag">{done ? 'Treino concluído' : form(x.at) + (x.demo ? ' · Exemplo' : '')}</small>
       <h2>{plans[x.id].name}</h2>
       <p>
         {clock(x.seconds)} · {x.rows.length} {x.rows.length === 1 ? 'série' : 'séries'} · {fmt(total(x.rows))}{' '}
         kg de volume
       </p>
+      <Stamp entry={x}/>
       {[...new Set(x.rows.map((r) => r.name))].map((name) => (
         <div className="exercise" key={name}>
           <span>{name}</span>
@@ -650,10 +659,12 @@ function Session({ s, rest, change, cancel, done }) {
           Finalizar
         </button>
       </div>
-      <progress value={checked} max={s.rows.length} />
+      <div className="tracks" role="progressbar" aria-label="Séries completas" aria-valuemin={0} aria-valuenow={checked} aria-valuemax={s.rows.length}>
+        {s.rows.map((r,j)=><i key={j} className={r.done?'filled':r.index===i?'active':''}/>)}
+      </div>
       <div className="row">
         <small className="tag">
-          Exercício {i + 1} de {moves.length}
+          <SymbolMark/> Exercício {i + 1} de {moves.length}
         </small>
         <button className="soft" onClick={() => list(true)}>
           <List />

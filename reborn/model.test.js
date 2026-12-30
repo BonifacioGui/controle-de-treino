@@ -13,3 +13,16 @@ it('retoma um treino parcial e avança só depois de salvar uma série', () => {
   expect(resumed.rows[0].kg).toBe(40);
   expect(resumed.rows[2].kg).toBe(47.5);
 });
+
+import { contours } from './signature';
+it('desenha uma curva por série, estável após reabrir e sensível à carga e às repetições',()=>{
+  const x = demo().history[0];
+  const print = contours(x);
+  expect(print).toHaveLength(x.rows.length);
+  expect(contours(JSON.parse(JSON.stringify(x)))).toEqual(print);
+  x.rows[0].kg += 1;
+  expect(contours(x)).not.toEqual(print);
+  x.rows[0].kg -= 1;
+  x.rows[0].reps += 1;
+  expect(contours(x)).not.toEqual(print);
+});
