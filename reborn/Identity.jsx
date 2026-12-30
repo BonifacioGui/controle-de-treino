@@ -38,15 +38,15 @@ async function poster(entry){
   canvas.height=1920;
   const c=canvas.getContext('2d');
   const bg=c.createRadialGradient(510,820,0,540,850,970);
-  bg.addColorStop(0,'#14362f');
-  bg.addColorStop(1,'#090c0d');
+  bg.addColorStop(0,'#322052');
+  bg.addColorStop(1,'#09090b');
   c.fillStyle=bg;
   c.fillRect(0,0,1080,1920);
   c.save();
   c.translate(102,96);
   c.scale(1.7,1.7);
   c.transform(1,0,-0.25,1,0,0);
-  c.strokeStyle='#83f7cd';
+  c.strokeStyle='#c4b5fd';
   c.lineWidth=3.1;
   glyph.forEach(d=>c.stroke(new Path2D(d)));
   c.restore();
@@ -73,13 +73,13 @@ async function poster(entry){
   }
   c.restore();
   c.textAlign='left';
-  text(entry.demo?'TREINO DE EXEMPLO':'TREINO CONCLUÍDO',84,1420,'800 32px Manrope','#83f7cd');
+  text(entry.demo?'TREINO DE EXEMPLO':'TREINO CONCLUÍDO',84,1420,'800 32px Manrope','#c4b5fd');
   text(plans[entry.id].name.toLocaleUpperCase('pt-BR'),80,1545,'800 110px Sport');
-  c.fillStyle='#354441';
+  c.fillStyle='#40334f';
   c.fillRect(84,1615,912,2);
   const stats=[['Séries',entry.rows.length],['Tempo',clock(entry.seconds)],['Volume (kg)',total(entry.rows).toLocaleString('pt-BR',{maximumFractionDigits:1})]];
   stats.forEach(([label,value],i)=>{
-    text(label,84+i*303,1712,'600 32px Manrope','#a5bcb4');
+    text(label,84+i*303,1712,'600 32px Manrope','#beb4cd');
     text(value,84+i*303,1800,'800 74px Sport');
   });
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error()),'image/png'));

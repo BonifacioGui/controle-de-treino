@@ -1,0 +1,78 @@
+import { describe, it, expect } from 'vitest';
+import { journey, countByGroup, weekStart, readScore, battle } from './ascent';
+import { start } from './model';
+
+const date = new Date(2026, 11, 30, 12);
+const workout = (id = 0, day = 30) => ({
+  id,
+  at: new Date(2026, 11, day, 12).getTime(),
+  rows: start(id, []).rows.map((r) => ({ ...r, done: true })),
+});
+describe('Ascensão', () => {
+  it('não conta série em aberto, mesmo ao reabrir um treino', () => {
+    const x = workout();
+    x.rows.forEach((r) => (r.done = false));
+    const j = journey([x], 4, date);
+    expect(j.xp).toBe(0);
+    expect(j.boss.health).toBe(500);
+    expect(countByGroup([x])).toEqual({});
+  });
+  it('classifica todas as séries das três fichas uma vez', () => {
+    const groups = countByGroup([workout(0), workout(1), workout(2)]);
+    expect(Object.values(groups).flat()).toHaveLength(51);
+    expect(groups.Costas).toHaveLength(12);
+    expect(groups.Peito).toHaveLength(9);
+    expect(groups.Quadríceps).toHaveLength(9);
+    expect(groups.Tríceps).toHaveLength(6);
+  });
+  it('bonifica só o primeiro registro por dia e dispensa carga absoluta', () => {
+    const a = workout(),
+      b = workout(1);
+    b.rows.forEach((r) => (r.kg *= 4));
+    const j = journey([b, a], 4, date);
+    expect(j.log.get(a).earned).toBe(110);
+    expect(j.log.get(b).earned).toBe(80);
+    expect(j.weekDays).toBe(1);
+    expect(j.boss.health).toBe(300);
+    expect(j.records).toBe(0);
+  });
+  it('distingue recordes de repetições e de carga sem repetir por série', () => {
+    const x = workout(),
+      y = workout(0, 29);
+    x.rows[0].kg += 2;
+    x.rows[1].kg += 2;
+    x.rows[3].reps++;
+    expect(
+      journey([x, y], 4, date)
+        .log.get(x)
+        .prs.map((p) => p.kind),
+    ).toEqual(['Carga', 'Repetições']);
+  });
+  it('troca de chefe sem perder excedente e preserva vitórias e XP após virar o mês', () => {
+    const h = Array.from({ length: 5 }, (_, i) => workout(0, 30 - i));
+    const dec = journey(h, 4, date),
+      jan = journey(h, 4, new Date(2027, 0, 1));
+    expect(dec.log.get(h[0]).victory).toBe('Vigia do Eclipse');
+    expect(dec.boss.max).toBe(600);
+    expect(battle(512).health).toBe(588);
+    expect(jan.boss.health).toBe(500);
+    expect(jan.wins).toBe(1);
+    expect(jan.xp).toBe(dec.xp);
+    expect(jan.unlocked).toContain('Guardião');
+    expect(jan.weekDays).toBe(dec.weekDays);
+  });
+  it('rejeita placares inválidos, excessivos ou fora da semana', () => {
+    const week = weekStart(date);
+    expect(readScore('SOLO1|' + week + '|3|D', week).demo).toBe(true);
+    for (const bad of ['SOLO1|' + week + '|8|R', 'SOLO1|2026/12/21|1|R', 'invalid'])
+      expect(() => readScore(bad, week)).toThrow();
+  });
+});
+it('mantém a sequência no início de uma nova semana até o domingo e troca o desafio mensal', () => {
+  const rows = [workout(0, 30), workout(1, 22)];
+  const dec = journey(rows, 3, date);
+  expect(dec.streak).toBe(2);
+  expect(journey(rows, 3, new Date(2027, 0, 4)).streak).toBe(2);
+  expect(journey(rows, 3, new Date(2027, 0, 11)).streak).toBe(0);
+  expect(journey(rows, 3, new Date(2027, 0, 4)).seasonGoal[0]).not.toBe(dec.seasonGoal[0]);
+});

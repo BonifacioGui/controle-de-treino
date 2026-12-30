@@ -1,0 +1,438 @@
+:root {
+  --violet: #8b5cf6;
+  --gold: #fbbf24;
+  --red: #fb7185;
+}
+.hero:before {
+  filter: sepia(0.18) hue-rotate(219deg) saturate(2);
+}
+.hero .current {
+  stroke: #ae87ff;
+}
+.primary {
+  color: white;
+  background: linear-gradient(115deg, #7947eb, #6e3dd5);
+  box-shadow: inset 0 1px #ffffff26;
+}
+.primary:hover {
+  color: white;
+  background: #7949e8;
+}
+.avatar {
+  background: #241a31 url(/atlas.webp) 19% 0/590% auto;
+  box-shadow: 0 0 0 2px #8b5cf65c;
+  color: transparent;
+}
+.avatar:hover {
+  color: transparent;
+  box-shadow: 0 0 0 2px var(--lilac);
+}
+.gold,
+.reward div,
+.gold svg,
+.reward b,
+.enemy .tag,
+.task,
+.meter .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gold,
+.gold svg,
+.reward div:not(.row) {
+  color: var(--gold);
+}
+.switcher {
+  display: flex;
+  gap: 4px;
+  margin-block: 12px;
+  border-radius: 14px;
+  background: #100f14;
+  padding: 4px;
+  max-width: 420px;
+}
+.switcher button {
+  flex: 1;
+  min-height: 44px;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  color: #ccc6db;
+  border-radius: 10px;
+}
+.switcher button[aria-pressed='true'] {
+  background: #342553;
+  color: #ece7ff;
+}
+.sections {
+  margin-top: 18px;
+}
+.questGrid,
+.maplayout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.player,
+.enemy {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  min-height: 315px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 30px;
+}
+.player h1,
+.enemy h1 {
+  font-size: clamp(2.4rem, 4vw, 3.9rem);
+  margin: 18px 0;
+  max-width: 62%;
+  text-wrap: balance;
+}
+.enemy h1 {
+  max-width: 55%;
+}
+.enemy .tag {
+  color: #ffa1b0;
+  text-shadow: 0 1px 4px black;
+}
+.enemy p {
+  color: #eddde2;
+  font-size: 0.9rem;
+}
+.portrait,
+.enemy:before,
+.enemy:after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  z-index: -1;
+}
+.portrait {
+  background: #08060c url(/atlas.webp) 0% 0%/119% auto no-repeat;
+  transform: scaleX(-1);
+}
+.player:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #161120 0%, #181126d4 37%, transparent 66%),
+    linear-gradient(0deg, #140e1f, transparent 38%);
+}
+.enemy:before {
+  background: url(/eclipse.webp) 60% 32% / cover no-repeat;
+}
+.enemy:after {
+  background:
+    linear-gradient(90deg, #170d16 0%, #180c12bd 34%, transparent 70%),
+    linear-gradient(0deg, #160d13, transparent 45%);
+}
+.enemy.phase1:before {
+  filter: saturate(1.7) brightness(1.24);
+}
+.enemy.phase2:before {
+  filter: hue-rotate(-27deg) contrast(1.14);
+}
+.enemy progress {
+  accent-color: #f43f5e;
+}
+.meter {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 24px;
+  text-shadow: 0 1px 5px #000;
+}
+.meter small {
+  color: #ddd5e4;
+}
+.meter progress {
+  height: 12px;
+}
+.task,
+.peer {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 14px;
+}
+.task span {
+  flex: 1;
+}
+.task progress {
+  width: 25%;
+  height: 10px;
+}
+.task b {
+  font-variant-numeric: tabular-nums;
+}
+.task:last-child {
+  border: 0;
+}
+.task svg,
+.line[aria-pressed='true'],
+.reward strong {
+  color: var(--lilac);
+}
+.quests > small,
+.fold small {
+  display: block;
+  margin-top: 12px;
+}
+.fold summary {
+  cursor: pointer;
+  font-weight: 750;
+  line-height: 1.5;
+  padding: 10px 0;
+}
+.fold summary::marker {
+  color: var(--lilac);
+}
+.fold p,
+.fold code,
+.fold form {
+  display: block;
+  margin: 14px 0;
+}
+.fold form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.fold input {
+  background: #101015;
+  border: 1px solid #ffffff24;
+  border-radius: 12px;
+  padding: 12px;
+  max-width: 100%;
+}
+.peer b {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.medal[data-earned='false'] {
+  opacity: 0.62;
+}
+.medal[data-earned='true'] svg,
+.medal[data-earned='true'] > small {
+  color: var(--rarity, #e4e4ef);
+}
+.medal[data-rarity='Rara'] {
+  --rarity: #89c9ff;
+}
+.medal[data-rarity='Épica'] {
+  --rarity: var(--lilac);
+}
+.medal[data-rarity='Lendária'] {
+  --rarity: var(--gold);
+}
+.reward {
+  background: #261b3b;
+  padding: 16px;
+  border-radius: 16px;
+  margin: 12px 0;
+}
+.reward b {
+  font-size: 0.9rem;
+  color: var(--red);
+}
+.reward strong {
+  font-size: 1.2rem;
+}
+.reward div:not(.row) {
+  margin-top: 10px;
+  font-size: 0.925rem;
+}
+.maplayout {
+  align-items: center;
+  gap: 24px;
+}
+.anatomy {
+  position: relative;
+  isolation: isolate;
+  margin: auto;
+  max-width: 520px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #08070c;
+  width: 100%;
+}
+.anatomy img,
+.anatomy svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.anatomy img {
+  filter: grayscale(1) brightness(0.85);
+}
+.anatomy svg {
+  position: absolute;
+  inset: 0;
+}
+.anatomy.charged img,
+.stage1 .portrait {
+  filter: saturate(0.65);
+}
+.anatomy.stage2 img,
+.stage2 .portrait {
+  filter: brightness(1.15) saturate(1.6);
+}
+.anatomy.stage3 img,
+.stage3 .portrait {
+  filter: brightness(1.22) saturate(1.5);
+}
+.anatomy.stage3:before,
+.anatomy.stage3:after,
+.player.stage3 .portrait:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 15% 15% at 25% 6%, #ffbe249c, transparent),
+    radial-gradient(ellipse 15% 15% at 75% 6%, #ffbe249c, transparent);
+  mix-blend-mode: screen;
+}
+.anatomy.stage3:after {
+  background: linear-gradient(0deg, #fbbf2418, transparent 26%);
+}
+.anatomy g {
+  fill: transparent;
+  stroke: transparent;
+  cursor: pointer;
+}
+.anatomy g.trained {
+  fill: #8b5cf69c;
+  stroke: #c4b5fd;
+  stroke-width: 1.8;
+}
+.anatomy g.chosen {
+  fill: #ffffff17;
+  stroke: var(--gold);
+  stroke-width: 3;
+}
+.anatomy g.chosen.trained {
+  fill: #ffb12196;
+}
+.anatomy g:hover,
+.anatomy g:focus-visible {
+  stroke: white;
+  stroke-width: 3;
+}
+.maplayout h3 {
+  font-size: 1.5rem;
+  margin: 14px 0;
+}
+.breakdown .row {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.groupList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 18px 0;
+}
+.groupList button {
+  min-height: 44px;
+  border: 1px solid #ffffff1c;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  gap: 6px;
+  padding: 0 11px;
+}
+.groupList svg {
+  color: var(--lilac);
+  width: 16px;
+}
+.groupList button[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.compact .maplayout {
+  display: block;
+}
+.compact .anatomy {
+  margin: 14px auto;
+}
+.compact.panel {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+@media (max-width: 860px) {
+  .questGrid,
+  .maplayout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .player,
+  .enemy {
+    min-height: 265px;
+    padding: 20px;
+  }
+  .portrait {
+    background-size: 115% auto;
+  }
+  .player h1,
+  .enemy h1 {
+    font-size: clamp(2rem, 9vw, 3rem);
+  }
+  .task {
+    font-size: 0.91rem;
+    gap: 8px;
+  }
+  .task progress {
+    width: 18%;
+  }
+  .maplayout .anatomy {
+    max-width: 440px;
+  }
+  .switcher {
+    max-width: none;
+  }
+  .switcher button {
+    font-size: 0.84rem;
+  }
+  .atlas .soft {
+    padding: 0 10px;
+    font-size: 0.81rem;
+  }
+  .atlas h3 {
+    font-size: 1.02rem;
+  }
+  .maplayout h3 {
+    font-size: 1.25rem;
+  }
+}
+@media (max-width: 365px) {
+  .atlas .soft svg,
+  .task progress {
+    display: none;
+  }
+  .questGrid .tag {
+    letter-spacing: 0.06em;
+  }
+  .enemy h1 {
+    max-width: 65%;
+  }
+  .reward .row {
+    flex-wrap: wrap;
+  }
+  nav button {
+    font-size: 0.72rem;
+  }
+}
+.enemy[data-phase='Desperto']:before {
+  transform: scale(1.09);
+  transform-origin: 70% 40%;
+}
+.enemy[data-phase='Fúria']:before {
+  transform: scale(1.19);
+  transform-origin: 70% 40%;
+  filter: saturate(1.85) brightness(1.3);
+}

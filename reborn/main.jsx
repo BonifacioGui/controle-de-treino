@@ -4,7 +4,7 @@ import {
   House,
   Dumbbell,
   ChartNoAxesCombined,
-  UserRound,
+  Swords,
   Play,
   Clock3,
   List,
@@ -14,21 +14,23 @@ import {
   X,
   Timer,
   Trophy,
-
   Flame,
   CalendarDays,
   Layers,
   SlidersHorizontal,
   Download,
   RotateCcw,
-
   Repeat2,
 } from 'lucide-react';
 import { plans, start, finish, offset, stamp, clock, total, demo } from './model';
-import {SymbolMark, Current, Print, Stamp} from './Identity';
+import { SymbolMark, Current, Print, Stamp } from './Identity';
 import styles from './style.css?inline';
-const labels = ['Hoje', 'Treinos', 'Evolução', 'Perfil'];
-const icons = [House, Dumbbell, ChartNoAxesCombined, UserRound];
+import purple from './violet.css?inline';
+import { journey } from './ascent';
+import { Ascension, Rewards } from './Ascension';
+import { Atlas } from './Atlas';
+const labels = ['Treinar', 'Fichas', 'Evolução', 'Ascensão'];
+const icons = [House, Dumbbell, ChartNoAxesCombined, Swords];
 const key = 'solo.reborn.1';
 const fmt = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 const form = (d, opts = { day: 'numeric', month: 'short' }) =>
@@ -36,7 +38,7 @@ const form = (d, opts = { day: 'numeric', month: 'short' }) =>
 function Logo() {
   return (
     <strong className="logo">
-      <SymbolMark/>
+      <SymbolMark />
       SOLO
     </strong>
   );
@@ -73,7 +75,7 @@ export default function App() {
       return demo();
     }
   });
-  const [page, go] = useState(0),
+  const [page, go] = useState(() => (['#ascensao', '#corpo'].includes(location.hash) ? 3 : 0)),
     [sheet, show] = useState(''),
     [selected, choose] = useState(0),
     [range, period] = useState(4),
@@ -90,9 +92,18 @@ export default function App() {
       fail('Sem espaço para salvar neste navegador.');
     }
   }
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(data));
+    } catch {
+      /* Edits report storage failures via save. */
+    }
+  }, [data]);
   const update = (patch) => save({ ...data, ...patch });
   const close = () => show('');
   function nav(i) {
+    if (['#corpo', '#ascensao'].includes(location.hash))
+      window.history.replaceState(null, '', location.pathname + location.search);
     go(i);
     close();
     window.scrollTo(0, 0);
@@ -101,12 +112,19 @@ export default function App() {
     choose(i);
     show('detail');
   }
-  const today = new Date(),
-    monday = offset(-((today.getDay() + 6) % 7)),
+  const [today, setToday] = useState(() => new Date());
+  useEffect(() => {
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
+    const timer = setTimeout(() => setToday(new Date()), Math.max(100, midnight.getTime() - Date.now() + 50));
+    return () => clearTimeout(timer);
+  }, [today]);
+  const monday = offset(-((today.getDay() + 6) % 7)),
     week = Array.from({ length: 7 }, (_, i) => offset(i, monday));
   const trained = new Set(h.map((x) => stamp(new Date(x.at))));
   const count = week.filter((d) => trained.has(stamp(d))).length;
-  const days = trained.size;
+
+  const game = React.useMemo(() => journey(h, goal, today), [h, goal, today]);
   const mins = (i) => {
     const log = h.filter((x) => x.id === i && x.rows.length === plans[i].moves.length * 3).slice(0, 5);
     return log.length
@@ -192,7 +210,7 @@ export default function App() {
               <button className="demo" onClick={() => show('info')}>
                 Demo
               </button>
-              <button aria-label="Meu perfil" className="avatar" onClick={() => nav(3)}>
+              <button aria-label="Meu perfil" className="avatar" onClick={() => nav(4)}>
                 GB
               </button>
             </div>
@@ -218,14 +236,16 @@ export default function App() {
                 </h2>
                 <button onClick={() => show('calendar')}>
                   <CalendarDays />
-                  {form(today, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase())}
+                  {form(today, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) =>
+                    c.toUpperCase(),
+                  )}
                 </button>
               </div>
               <section className={'hero ' + p.art} style={{ '--art': 'url(/' + p.art + '.webp)' }}>
-                <Current id={id}/>
+                <Current id={id} />
                 <div className="caption">
                   <small className="tag">
-                    <SymbolMark/>
+                    <SymbolMark />
                     Treino de hoje <em>/</em> {p.letter}
                   </small>
                   <h1>
@@ -284,7 +304,7 @@ export default function App() {
                             if (log) review(log);
                             else show('calendar');
                           }}
-                          aria-label={form(d)+(yes?', treino concluído':'')+(now?', hoje':'')}
+                          aria-label={form(d) + (yes ? ', treino concluído' : '') + (now ? ', hoje' : '')}
                           className={now ? 'now' : ''}
                         >
                           <small>{['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'][i]}</small>
@@ -309,7 +329,7 @@ export default function App() {
           {page === 1 && (
             <>
               <small className="tag">Minha rotina</small>
-              <h2>Treinos</h2>
+              <h2>Fichas</h2>
               <section className="panel">{[id, next, (id + 2) % 3].map(planRow)}</section>
               <p>Abra uma ficha para ajustar as cargas e repetições ou escolher o treino de hoje.</p>
             </>
@@ -340,19 +360,28 @@ export default function App() {
                   ))}
                 </div>
               </section>
+              <Atlas history={h} weekly={game.weekly} level={rpg ? game.level : 1} />
               <h3>Histórico</h3>
-              {h.length>0&&<p className="guide">Abra um treino para ver sua marca. Cada linha representa uma série, e as curvas variam com a carga e as repetições.</p>}
+              {h.length > 0 && (
+                <p className="guide">
+                  Abra um treino para ver sua marca. Cada linha representa uma série, e as curvas variam com a
+                  carga e as repetições.
+                </p>
+              )}
               <section className="panel">
                 {h.length === 0 && <p>Seu primeiro treino vai aparecer aqui.</p>}
                 {h.map((x, i) => (
                   <button key={i} className="line" onClick={() => review(x)}>
-                    <Print entry={x} mini/>
+                    <Print entry={x} mini />
                     <span>
                       <small>
                         {form(x.at)}
                         {x.demo ? ' · Exemplo' : ''}
                       </small>
                       <b>{plans[x.id].name}</b>
+                      {game.log.get(x)?.prs.length > 0 && (
+                        <small className="gold">{game.log.get(x).prs.length} PR</small>
+                      )}
                     </span>
                     <span>{fmt(total(x.rows))} kg</span>
                     <ChevronRight />
@@ -361,25 +390,39 @@ export default function App() {
               </section>
             </>
           )}
-          {page === 3 && (
+          {page === 3 && <Ascension game={game} data={data} update={update} />}
+          {page === 4 && (
             <>
               <small className="tag">Perfil</small>
               <h2>Guilherme Bonifácio</h2>
               {rpg && (
-                <section className="panel rank">
-                  <Current id={id}/>
-                  <small className="tag">Trajetória · Nível {1 + Math.floor(days / 5)}</small>
-                  <h1>{days >= 15 ? 'Guardião' : days >= 5 ? 'Atleta' : 'Iniciante'}</h1>
-                  <progress max={5} value={days % 5} />
-                  <p>
-                    {days} dias treinados · mais {5 - (days % 5)} para o próximo nível
-                  </p>
+                <button className="soft" onClick={() => nav(3)}>
+                  <Swords />
+                  Nível {game.level} · Abrir Ascensão
+                </button>
+              )}
+              {h.length > 0 && (
+                <section className="panel prints">
+                  <div className="row">
+                    <h3>Suas marcas</h3>
+                    <button className="link" onClick={() => nav(2)}>
+                      Ver histórico
+                    </button>
+                  </div>
+                  <div className="gallery">
+                    {h.slice(0, 6).map((x, i) => (
+                      <button
+                        key={i}
+                        aria-label={plans[x.id].name + ' · ' + form(x.at)}
+                        onClick={() => review(x)}
+                      >
+                        <Print entry={x} />
+                        <small>{form(x.at)}</small>
+                      </button>
+                    ))}
+                  </div>
                 </section>
               )}
-              {h.length>0&&<section className="panel prints">
-                <div className="row"><h3>Suas marcas</h3><button className="link" onClick={()=>nav(2)}>Ver histórico</button></div>
-                <div className="gallery">{h.slice(0,6).map((x,i)=><button key={i} aria-label={plans[x.id].name+' · '+form(x.at)} onClick={()=>review(x)}><Print entry={x}/><small>{form(x.at)}</small></button>)}</div>
-              </section>}
               <section className="panel options">
                 <button onClick={() => show('goal')}>
                   <Flame />
@@ -391,7 +434,7 @@ export default function App() {
                 </button>
                 <button onClick={() => update({ rpg: !rpg })}>
                   <Trophy />
-                  Progressão de nível <b>{rpg ? 'Ativa' : 'Desativada'}</b>
+                  Gamificação <b>{rpg ? 'Ativa' : 'Desativada'}</b>
                 </button>
                 <button onClick={() => show('info')}>
                   <Layers />
@@ -556,24 +599,34 @@ export default function App() {
             </>
           )}
           {['entry', 'result'].includes(sheet) && (
-            <Summary x={sheet === 'entry' ? entry : h[0]} done={sheet === 'result'} close={() => nav(0)} />
+            <Summary
+              game={game}
+              rpg={rpg}
+              x={sheet === 'entry' ? entry : h[0]}
+              done={sheet === 'result'}
+              close={() => nav(0)}
+            />
           )}
         </Sheet>
       )}
     </>
   );
 }
-function Summary({ x, done, close }) {
+function Summary({ x, done, close, game, rpg }) {
   return (
     <>
-
       <small className="tag">{done ? 'Treino concluído' : form(x.at) + (x.demo ? ' · Exemplo' : '')}</small>
       <h2>{plans[x.id].name}</h2>
       <p>
         {clock(x.seconds)} · {x.rows.length} {x.rows.length === 1 ? 'série' : 'séries'} · {fmt(total(x.rows))}{' '}
         kg de volume
       </p>
-      <Stamp entry={x}/>
+      {rpg && <Rewards result={game.log.get(x)} />}
+      <Stamp entry={x} />
+      <details className="fold">
+        <summary>Grupos trabalhados</summary>
+        <Atlas history={[x]} weekly={[x]} level={rpg ? game.level : 1} solo />
+      </details>
       {[...new Set(x.rows.map((r) => r.name))].map((name) => (
         <div className="exercise" key={name}>
           <span>{name}</span>
@@ -659,12 +712,21 @@ function Session({ s, rest, change, cancel, done }) {
           Finalizar
         </button>
       </div>
-      <div className="tracks" role="progressbar" aria-label="Séries completas" aria-valuemin={0} aria-valuenow={checked} aria-valuemax={s.rows.length}>
-        {s.rows.map((r,j)=><i key={j} className={r.done?'filled':r.index===i?'active':''}/>)}
+      <div
+        className="tracks"
+        role="progressbar"
+        aria-label="Séries completas"
+        aria-valuemin={0}
+        aria-valuenow={checked}
+        aria-valuemax={s.rows.length}
+      >
+        {s.rows.map((r, j) => (
+          <i key={j} className={r.done ? 'filled' : r.index === i ? 'active' : ''} />
+        ))}
       </div>
       <div className="row">
         <small className="tag">
-          <SymbolMark/> Exercício {i + 1} de {moves.length}
+          <SymbolMark /> Exercício {i + 1} de {moves.length}
         </small>
         <button className="soft" onClick={() => list(true)}>
           <List />
@@ -755,7 +817,7 @@ function Session({ s, rest, change, cancel, done }) {
 // Deliver the theme in the same bundle as the UI, even on a cold private-site load.
 createRoot(document.getElementById('root')).render(
   <>
-    <style>{styles}</style>
+    <style>{styles + purple}</style>
     <App />
   </>,
 );
