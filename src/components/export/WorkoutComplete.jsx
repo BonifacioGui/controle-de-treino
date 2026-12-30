@@ -186,7 +186,7 @@ const WorkoutComplete = ({
     link.click();
   };
 
-  const savedInCloud = syncStatus === 'synced';
+  const savedInCloud = import.meta.env.MODE !== 'beta' && syncStatus === 'synced';
   const durationLabel = formatShareDuration(sessionDuration) || '—';
 
   return (
@@ -297,7 +297,7 @@ const WorkoutComplete = ({
           </details>
           <div className={`mx-auto mt-4 flex max-w-[420px] items-center justify-center gap-2 text-xs ${savedInCloud ? 'text-muted' : 'text-warning'}`}>
             {savedInCloud ? <Cloud aria-hidden="true" size={14} className="text-success" /> : <CloudOff aria-hidden="true" size={14} />}
-            <span>{savedInCloud ? 'Treino sincronizado' : 'Salvo neste dispositivo · aguardando sincronização'}</span>
+            <span>{import.meta.env.MODE === 'beta' ? 'Beta · salvo neste aparelho' : savedInCloud ? 'Treino sincronizado' : 'Salvo neste dispositivo · aguardando sincronização'}</span>
           </div>
 
           <div className="mx-auto mt-4 grid max-w-[420px] grid-cols-[1fr_auto] gap-2">

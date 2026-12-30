@@ -2,7 +2,14 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const beta = mode === 'beta'
+  const base = beta ? '/' : '/controle-de-treino/'
+  return {
+  resolve: { alias: beta ? [{
+    find: /^(?:.*\/)?supabaseClient(?:\.js)?$/,
+    replacement: new URL('./src/services/betaClient.js', import.meta.url).pathname,
+  }] : [] },
   build: {
     rollupOptions: {
       output: {
@@ -18,18 +25,26 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    beta && {
+      name: 'solo-beta',
+      transformIndexHtml: html => html.replaceAll('SOLO — Treino Gamificado', 'SOLO Beta')
+        .replace(/<meta property="og:(url|image)".*?>|<meta name="twitter:image".*?>/g, '')
+        .replace('logo-solo512px.png', 'beta-512.png')
+        .replace('</head>', '<link rel="apple-touch-icon" href="/beta-192.png"></head>'),
+    },
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
       manifest: {
-        name: 'Solo',
-        short_name: 'Solo',
+        name: beta ? 'SOLO Beta' : 'Solo',
+        short_name: beta ? 'SOLO Beta' : 'Solo',
         description: 'Sistema Tático de Treino',
         theme_color: '#000000', 
         background_color: '#000000',
         display: 'standalone',
         orientation: 'portrait',
-        icons: [
+        lang: 'pt-BR',
+        icons: beta ? [192, 512].map(size => ({ src: 'beta-' + size + '.png', sizes: size + 'x' + size, type: 'image/png' })) : [
           {
             src: 'logo-solo192px.png', 
             sizes: '192x192',
@@ -51,7 +66,7 @@ export default defineConfig({
         // Faz a migração única do antigo autoUpdate para o fluxo de atualização com confirmação.
         importScripts: ['sw-prompt-migration.js'],
         // Se o usuário entrar numa rota que não existe offline, joga ele pro index principal:
-        navigateFallback: '/controle-de-treino/index.html',
+        navigateFallback: base + 'index.html',
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -77,5 +92,6 @@ export default defineConfig({
       }
     })
   ],
-  base: '/controle-de-treino/',
+  base,
+  }
 })

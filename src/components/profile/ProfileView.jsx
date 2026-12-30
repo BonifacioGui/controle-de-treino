@@ -11,7 +11,7 @@ import {
   calculateWaistHipRatio,
   formatBiometricValue,
 } from '../../utils/biometricsModel';
-import { readUserStoredText, STORAGE_KEYS, writeUserStoredText } from '../../utils/storage';
+import { readUserStoredJSON, writeUserStoredJSON, readUserStoredText, STORAGE_KEYS, writeUserStoredText } from '../../utils/storage';
 import {
   getClassDetails,
   getGoalLabels,
@@ -133,6 +133,7 @@ const ProfileView = ({ dataCenter, userId, userMetadata, stats, history, bodyHis
     const file = e.target.files[0];
     if (!file) return;
 
+    if (import.meta.env.MODE === 'beta') return setFeedback('Fotos de perfil estão desativadas no Beta.');
     setIsUploadingAvatar(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -222,6 +223,15 @@ const ProfileView = ({ dataCenter, userId, userMetadata, stats, history, bodyHis
       const payload = {
         user_id: session.user.id, date: bioDate, weight: parseDecimalInput(bioWeight), bf: parseDecimalInput(bioBf), lean_mass: calculatedLeanMass !== '--' ? parseDecimalInput(calculatedLeanMass) : null, waist: parseDecimalInput(bioWaist), abdomen: parseDecimalInput(bioAbdomen), hip: parseDecimalInput(bioHip), chest: parseDecimalInput(bioChest), shoulder: parseDecimalInput(bioShoulder), arm_left: parseDecimalInput(bioArmL), arm_right: parseDecimalInput(bioArmR), leg_left: parseDecimalInput(bioLegL), leg_right: parseDecimalInput(bioLegR), calf_left: parseDecimalInput(bioCalfL), calf_right: parseDecimalInput(bioCalfR), note: bioNote.trim() || null
       };
+      if (import.meta.env.MODE === 'beta') {
+        const rows = readUserStoredJSON(userId, STORAGE_KEYS.bodyHistory, []);
+        const previous = rows.find(row => row.date === bioDate);
+        writeUserStoredJSON(userId, STORAGE_KEYS.bodyHistory,
+          [{ ...payload, id: previous?.id ?? crypto.randomUUID() }, ...rows.filter(row => row.date !== bioDate)]
+            .sort((a,b) => b.date.localeCompare(a.date)));
+        window.location.reload();
+        return;
+      }
       const { error } = await supabase.from('body_stats').upsert(payload, { onConflict: 'user_id,date' });
       if (error) throw error;
       window.location.reload();

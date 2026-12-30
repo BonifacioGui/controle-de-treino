@@ -240,7 +240,9 @@ export const getSoloBackup = (userId, storage = localStorage, exportedAt = new D
     quests: readUserStoredJSON(userId, STORAGE_KEYS.quests, [], storage),
     questData: readUserStoredJSON(userId, STORAGE_KEYS.questData, {}, storage),
     notifications: readUserStoredJSON(userId, STORAGE_KEYS.notifications, {}, storage),
-    settings: readStoredJSON(STORAGE_KEYS.settings, {}, storage),
+    settings: import.meta.env.MODE === 'beta'
+      ? readUserStoredJSON(userId, STORAGE_KEYS.settings, {}, storage)
+      : readStoredJSON(STORAGE_KEYS.settings, {}, storage),
   },
 });
 

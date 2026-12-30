@@ -376,8 +376,8 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
   }, [updateSessionNote]);
 
   const queue = useMemo(() => summarizeQueue(history, planSync), [history, planSync]);
-  const hasPendingChanges = Boolean(queue.plan || queue.workouts || queue.deletions);
-  const displayStatus = dataStatus(syncStatus, hasPendingChanges, planSchemaReady, planSync.conflict);
+  const hasPendingChanges = import.meta.env.MODE !== 'beta' && Boolean(queue.plan || queue.workouts || queue.deletions);
+  const displayStatus = import.meta.env.MODE === 'beta' ? 'local' : dataStatus(syncStatus, hasPendingChanges, planSchemaReady, planSync.conflict);
   useEffect(() => {
     if (!isHydrated || !isCloudSyncReady || displayStatus !== 'synced' || !navigator.onLine) return;
     const confirmed = new Date().toISOString();
@@ -385,8 +385,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     writeUserStoredText(userId, STORAGE_KEYS.lastSync, confirmed);
   }, [displayStatus, isCloudSyncReady, isHydrated, userId]);
   const fetchCloudData = useCallback(async (signal = new AbortController().signal) => {
-    if (!isHydrated || !userId) return;
-
+    if (import.meta.env.MODE === 'beta' || !isHydrated || !userId) return;
     try {
       setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
       const [bodyResult, historyResult] = await Promise.all([
@@ -477,7 +476,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     }
   }, [isHydrated, reportSyncError, planSync, session.dateKey, session.status, session.workoutName, userId, workoutData]);
 
-  const shouldReadCloud = isHydrated && !isCloudSyncReady && syncStatus !== 'error' && syncStatus !== 'offline';
+  const shouldReadCloud = import.meta.env.MODE !== 'beta' && isHydrated && !isCloudSyncReady && syncStatus !== 'error' && syncStatus !== 'offline';
   useEffect(() => {
     if (!shouldReadCloud || !navigator.onLine) return;
     const controller = new AbortController();
@@ -1339,6 +1338,10 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     fetchCloudData,
     deleteEntry: async (id, type) => {
       if (type === 'body') {
+        if (import.meta.env.MODE === 'beta') {
+          setBodyHistory(current => current.filter(entry => entry.id !== id));
+          return;
+        }
         if (id == null || !navigator.onLine || activeUserRef.current !== userId) throw new Error('Medição indisponível.');
         const { data, error } = await supabase.from('body_stats').delete()
           .eq('id', id).eq('user_id', userId).select('id');

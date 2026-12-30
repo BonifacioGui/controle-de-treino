@@ -112,7 +112,7 @@ const ExerciseSummary = ({ exercise }) => {
 const SessionCard = ({ session, onDelete, onCardAction, onReopen }) => {
   const [expanded, setExpanded] = useState(false);
   const entryId = session.id || session.localId;
-  const synced = session.syncStatus === 'synced';
+  const synced = import.meta.env.MODE !== 'beta' && session.syncStatus === 'synced';
   const volumeStatus = VOLUME_STATUS_PRESENTATION[session.overloadStatus];
 
   return (

@@ -129,6 +129,7 @@ const SidebarMenu = ({
 
   const isSyncing = syncStatus === 'syncing';
   const syncLabel = {
+    local: 'Beta · salvo neste aparelho',
     error: 'Tentar sincronizar novamente',
     offline: 'Sem conexão',
     syncing: 'Sincronizando…',
@@ -220,7 +221,7 @@ const SidebarMenu = ({
         </div>
 
         <div className="border-t border-border pt-5">
-          {!confirmLogout ? (
+          {syncStatus === 'local' ? <p className="text-sm text-muted">SOLO Beta · Ambiente separado da conta oficial.</p> : !confirmLogout ? (
             <button type="button" onClick={() => setConfirmLogout(true)} className="touch-target flex w-full items-center justify-center gap-2 rounded-xl border border-danger/40 bg-danger/5 font-black text-danger"><LogOut size={18} /> Sair da conta</button>
           ) : (
             <div className="rounded-xl border border-danger/50 bg-danger/5 p-4">

@@ -1,3 +1,4 @@
+import BetaCenter from './BetaCenter';
 import React, { useState } from 'react';
 import { Cloud, ChevronDown, RefreshCw, Download } from 'lucide-react';
 import { downloadBackup, inspectBackup } from '../../utils/dataCenter';
@@ -31,6 +32,7 @@ export default function DataCenter({ userId, status, queue, lastSync, sessionAct
       setMessage('Não foi possível conferir o arquivo. Escolha um backup JSON do SOLO de até 20 MB.');
     } finally { setReading(false); }
   }
+  if (import.meta.env.MODE === 'beta') return <BetaCenter userId={userId} sessionActive={sessionActive} />;
   const busy = status === 'syncing';
   const button = 'touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-border px-2 font-semibold text-main disabled:opacity-50';
   return <details className="group rounded-2xl border border-border bg-card px-4 text-sm text-muted">

@@ -1,3 +1,4 @@
+import { betaProfiles } from '../utils/betaRestore';
 import { deferUpdate } from '../utils/dataCenter';
 import SoloWordmark from '../components/shared/SoloWordmark';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -38,6 +39,7 @@ import {
   readUserStoredJSON,
   removeUserStoredItem,
   STORAGE_KEYS,
+  getUserStorageKey,
   writeStoredJSON,
   writeUserStoredJSON,
 } from '../utils/storage';
@@ -91,6 +93,8 @@ const SYNC_COPY = {
   'migration-required': { label: 'Atualização do banco necessária', Icon: AlertTriangle, className: 'text-warning' },
 };
 
+const beta = import.meta.env.MODE === 'beta';
+const settingsKey = beta ? getUserStorageKey(betaProfiles()[0], STORAGE_KEYS.settings) : STORAGE_KEYS.settings;
 const normalizeTheme = (value) => value === 'light' ? 'light' : 'dark';
 
 const WorkoutApp = ({ onUpdateBlocked }) => {
@@ -103,7 +107,7 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
   ));
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const userId = authSession?.user?.id || null;
-  const initialSettings = useMemo(() => readStoredJSON(STORAGE_KEYS.settings, {}), []);
+  const initialSettings = useMemo(() => readStoredJSON(settingsKey, {}), []);
   const [theme, setTheme] = useState(() => normalizeTheme(initialSettings.theme));
   const [experienceMode, setExperienceMode] = useState(() => initialSettings.experienceMode || 'balanced');
   const [hapticFeedback, setHapticFeedback] = useState(() => (
@@ -273,8 +277,8 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.setAttribute('data-experience', experienceMode);
-    const settings = readStoredJSON(STORAGE_KEYS.settings, {});
-    writeStoredJSON(STORAGE_KEYS.settings, {
+    const settings = readStoredJSON(settingsKey, {});
+    writeStoredJSON(settingsKey, {
       ...settings,
       theme,
       experienceMode,
@@ -368,7 +372,7 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
             <Flame size={18} className={flameStyle.iconClass} />
             <span className={`whitespace-nowrap text-xs font-black ${flameStyle.color}`}>{formatDayCount(stats?.streak || 0)}</span>
           </div>
-          <button
+          {beta ? <button className="touch-target px-2 font-bold text-sm text-primary" onClick={() => setters.setView('profile')}>BETA</button> : <button
             type="button"
             onClick={actions.refreshCloud}
             disabled={state.syncStatus === 'offline' || state.syncStatus === 'syncing' || state.syncStatus === 'migration-required' || state.syncStatus === 'conflict'}
@@ -376,7 +380,7 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
             className={`flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl sm:px-3 text-xs font-bold ${syncCopy.className}`}
           >
             <SyncIcon size={17} className={state.syncStatus === 'syncing' ? 'animate-spin' : ''} /> <span className="hidden sm:inline">{syncCopy.label}</span>
-          </button>
+          </button>}
           <button type="button" onClick={() => setIsNotificationCenterOpen(true)} aria-label={`Abrir notificações${notificationCenter.unreadCount > 0 ? `, ${notificationCenter.unreadCount} não lidas` : ''}`} className="touch-target relative flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-muted hover:text-primary">
             <Bell size={21} />
             {notificationCenter.unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1 text-[9px] font-black text-white shadow-[0_0_8px_rgba(var(--secondary),0.65)]">{Math.min(99, notificationCenter.unreadCount)}</span>}
@@ -441,10 +445,10 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
           )}
           {state.view === 'workout' && !state.activeWorkout && (
             <section className="rounded-2xl border border-dashed border-primary/40 bg-card/70 p-6 text-center">
-              <h2 className="text-xl font-black text-main">Nenhum treino cadastrado</h2>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">Importe sua ficha em PDF ou cole o treino em texto. Você poderá revisar tudo antes de salvar.</p>
-              <ol className="mx-auto mt-5 max-w-sm space-y-2 text-left text-sm text-muted"><li><span className="font-black text-primary">1.</span> Importe ou crie seu treino.</li><li><span className="font-black text-primary">2.</span> Escolha o protocolo.</li><li><span className="font-black text-primary">3.</span> Inicie e confirme cada série.</li></ol>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2"><button type="button" onClick={() => setters.setView('importer')} className="touch-target rounded-xl bg-primary font-black text-on-primary">Importar treino</button><button type="button" onClick={() => setters.setView('manage')} className="touch-target rounded-xl border border-primary font-black text-primary">Criar manualmente</button></div>
+              <h2 className="text-xl font-black text-main">{beta ? 'Seu primeiro treino no Beta' : 'Nenhum treino cadastrado'}</h2>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">{beta ? 'Traga uma cópia do SOLO ou crie um treino. Os registros do Beta ficam separados da sua conta oficial.' : 'Importe sua ficha em PDF ou cole o treino em texto. Você poderá revisar tudo antes de salvar.'}</p>
+              {!beta && <ol className="mx-auto mt-5 max-w-sm space-y-2 text-left text-sm text-muted"><li><span className="font-black text-primary">1.</span> Importe ou crie seu treino.</li><li><span className="font-black text-primary">2.</span> Escolha o protocolo.</li><li><span className="font-black text-primary">3.</span> Inicie e confirme cada série.</li></ol>}
+              <div className="mt-6 grid gap-3 sm:grid-cols-2"><button type="button" onClick={() => setters.setView(beta ? 'profile' : 'importer')} className="touch-target rounded-xl bg-primary font-black text-on-primary">{beta ? 'Restaurar backup' : 'Importar treino'}</button><button type="button" onClick={() => setters.setView('manage')} className="touch-target rounded-xl border border-primary font-black text-primary">Criar manualmente</button></div>
             </section>
           )}
           {state.view === 'importer' && (
