@@ -1,3 +1,4 @@
+import { changeGoal } from '../utils/doubleProgression';
 import { draftStorage } from '../utils/draftStorage';
 import { dataStatus, summarizeQueue, writeHistoryChecked } from '../utils/dataCenter';
 import { projectRewards } from '../utils/rewardHistory';
@@ -801,7 +802,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       if (sets[index].completed && exercise && !isValidSet(sets[index], getEffectiveExercise(exercise, exerciseProgress))) {
         sets[index] = { ...sets[index], completed: false, finishedAt: null };
       }
-      const next = { ...currentProgress, [id]: { ...exerciseProgress, sets } };
+      const next = { ...currentProgress, [id]: { ...exerciseProgress, goalDraft: undefined, sets } };
       progressRef.current = next;
       return next;
     });
@@ -834,7 +835,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     };
     const nextProgress = {
       ...currentProgress,
-      [id]: { ...exerciseProgress, skipped: false, sets },
+      [id]: { ...exerciseProgress, goalDraft: undefined, skipped: false, sets },
     };
     if (sessionActive && userId) {
       const snapshot = getSessionProgress(nextProgress, session.dateKey || selectedDate, session.workoutName || activeDay);
@@ -1278,6 +1279,11 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     moveExercise: (index, delta) => updateSessionSnapshot(current => ({
       workoutSnapshot: moveSessionExercise(current.workoutSnapshot, index, delta),
     })),
+    applyGoal: (id, draft) => setProgress(current => {
+      const next = changeGoal(current, id, draft);
+      progressRef.current = next;
+      return next;
+    }),
     updateSessionSets: (id, value) => setProgress((current) => {
       const next = { ...current, [id]: { ...current[id], actualSets: value } };
       progressRef.current = next;

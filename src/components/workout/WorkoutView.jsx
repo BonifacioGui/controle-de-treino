@@ -286,6 +286,7 @@ const WorkoutView = ({
                     isCurrent={currentExerciseIndex === index}
                     expanded={expandedExerciseId === id}
                     onToggle={() => setExpandedExerciseId((current) => toggleExpandedExerciseId(current, id))}
+                    applyGoal={actions.applyGoal}
                     updateSetData={actions.updateSetData}
                     updateSessionSets={actions.updateSessionSets}
                     onSwap={actions.onSwap}

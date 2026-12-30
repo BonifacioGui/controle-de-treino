@@ -28,3 +28,14 @@ describe('entrada compacta de séries', () => {
     expect(html.match(/<input /g)).toHaveLength(2);
   });
 });
+
+it('mantém a meta opcional fechada e oculta a ação depois da edição', () => {
+  const ex = { name:'Supino', sets:'2x8-10', loadMode:'total' };
+  const sets = [10,9].map(reps => ({weight:40,reps,completed:true}));
+  const history = [{dateKey:'2026-12-20',exercises:[{...ex,sets}]}];
+  const card = progress => renderToStaticMarkup(<ExerciseCard ex={ex} id="a"
+    index={0} exerciseCount={1} expanded history={history} progress={progress} />);
+  expect(card({})).toContain('Meta opcional · +1 repetição na série 2');
+  expect(card({})).not.toContain('<details open');
+  expect(card({a:{sets:[{weight:41}]}})).not.toContain('Preencher sem concluir séries');
+});

@@ -1,3 +1,4 @@
+import { nextGoal } from './doubleProgression';
 import {
   formatEnteredLoad,
   getCanonicalLoad,
@@ -217,12 +218,16 @@ export function suggestRow(current, index, lastExercise, exercise) {
 export function trainingInsight(exercises, plan) {
   const recent = [];
   const sessions = new Set();
+  let missingResult = false;
   for (const exercise of exercises) {
     if (exercise.skipped || sessions.has(exercise.sessionIndex)) continue;
     const rows = exercise.sessionIndex == null ? [exercise]
       : exercises.filter(row => !row.skipped && row.sessionIndex === exercise.sessionIndex);
     const best = getBestPerformanceRecord(rows);
-    if (!best) continue;
+    if (!best) {
+      if (recent.length < 2) missingResult = true;
+      continue;
+    }
     if (exercise.sessionIndex != null) sessions.add(exercise.sessionIndex);
     recent.push({ date: exercise.dateKey, best, sets: getCompletedSets(exercise),
       comparable: rows.length === 1 && !(Number(exercise.actualSets) > exercise.sets.length)
@@ -233,15 +238,9 @@ export function trainingInsight(exercises, plan) {
   const [last, prior] = recent;
   if (!last) return null;
   const mode = last.best.mode;
-  const target = String(plan.sets || '').match(/^\s*(\d+)\s*[x×]\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*$/i);
+  const goal = missingResult ? null : nextGoal(recent, plan);
   let hint = '';
-  if (prior && target && isCanonicalLoadMode(mode) && last.best.canonicalLoad > 0
-    && last.best.canonicalLoad === prior.best.canonicalLoad
-    && Number(target[1]) > 0 && Number(target[2]) > 0 && Number(target[3] || target[2]) >= Number(target[2])
-    && [last, prior].every(row => row.comparable && row.sets.length >= Number(target[1])
-      && row.sets.every(set => set.technique !== 'drop' && parsePositiveInteger(set.reps) >= Number(target[3] || target[2])
-        && getCanonicalLoad(set, row.best.exercise) === last.best.canonicalLoad
-        && (set.rpe == null || set.rpe === '' || (parseDecimalInput(set.rpe) > 0 && parseDecimalInput(set.rpe) <= 8))))) {
+  if (goal?.kind === 'load') {
     hint = 'Meta cumprida em dois treinos. Se a execução estiver confortável, considere o menor aumento de carga disponível.';
   } else if (recent.length === 4 && recent.every(row => row.comparable && isSamePerformanceRecord(last.best, row.best))) {
     hint = 'Melhor série igual em quatro treinos. Confira se a meta continua adequada.';
@@ -267,7 +266,7 @@ export function trainingInsight(exercises, plan) {
     }
     if (delta) comparison = (delta > 0 ? '+' : '') + formatNumber(delta) + ' ' + unit;
   }
-  return { hint, comparison, recent: recent.map(row => ({
+  return { goal, hint, comparison, recent: recent.map(row => ({
     date: row.date, summary: formatPerformanceSet(row.best.set, row.best.exercise),
   })) };
 }

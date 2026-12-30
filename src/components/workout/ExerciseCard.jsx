@@ -1,3 +1,5 @@
+import ProgressionGoal from './ProgressionGoal';
+import { canApplyGoal, canUndoGoal } from '../../utils/doubleProgression';
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -79,6 +81,7 @@ const ExerciseCard = ({
   expanded,
   onToggle,
   updateSetData,
+  applyGoal,
   updateSessionSets,
   toggleSetComplete,
   skipExercise,
@@ -111,8 +114,10 @@ const ExerciseCard = ({
     [history, displayName, effectiveExercise],
   );
   const { lastExercise } = performance;
-  const insight = useMemo(() => expanded ? trainingInsight(performance.exercises, ex) : null,
-    [expanded, performance, ex]);
+  const insight = useMemo(() => expanded ? trainingInsight(performance.exercises, effectiveExercise) : null,
+    [expanded, performance, effectiveExercise]);
+  const offerGoal = canApplyGoal(insight?.goal, exerciseProgress, expectedSets);
+  const showHint = insight?.hint && !insight.goal;
   const suggestions = showSwap ? suggestedAlternatives(displayName,
     [ex.name, ...(ex.alternatives || []).map(getAlternativeName)]) : [];
   const volume = calculateCompletedVolume(activeSets, effectiveExercise);
@@ -218,6 +223,15 @@ const ExerciseCard = ({
             </div>
           </div>
 
+          {offerGoal && <ProgressionGoal
+            key={JSON.stringify([id, displayName, insight.goal])}
+            goal={insight.goal} exercise={effectiveExercise}
+            onApply={rows => applyGoal(id, rows)}
+          />}
+          {canUndoGoal(exerciseProgress) && <div className="flex items-center justify-between gap-2 text-sm">
+            <span role="status" className="text-muted">Meta preenchida · confirme cada série</span>
+            <button type="button" className="touch-target font-semibold text-primary" onClick={() => applyGoal(id, null)}>Desfazer</button>
+          </div>}
           {ex.note && <p className="border-l-2 border-border pl-3 text-sm text-muted">{ex.note}</p>}
 
           <div className="space-y-2">
@@ -290,11 +304,11 @@ const ExerciseCard = ({
           {insight && (
             <details className="rounded-xl bg-input px-3 text-sm">
               <summary className="cursor-pointer py-3 font-semibold text-primary">
-                {insight.hint ? 'Revisar progressão' : 'Últimos treinos'}
+                {showHint ? 'Revisar progressão' : 'Últimos treinos'}
                 {insight.comparison && <span className="ml-2 text-xs text-muted">{insight.comparison}</span>}
               </summary>
               <div className="space-y-2 pb-3">
-                {insight.hint && <p className="text-main">{insight.hint}</p>}
+                {showHint && <p className="text-main">{insight.hint}</p>}
                 <p className="text-xs text-muted">Melhor série de cada treino, do mais recente ao mais antigo</p>
                 {insight.recent.map((row, i) => <p key={i} className="flex justify-between gap-3 text-xs">
                   <span className="text-muted">{formatLocalDate(row.date)}</span>
