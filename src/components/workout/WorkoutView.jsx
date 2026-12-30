@@ -11,6 +11,8 @@ import {
   Plus,
   RotateCcw,
 } from 'lucide-react';
+import { todayPlan } from '../../features/coaching';
+import { getUserStorageKey } from '../../utils/storage';
 import WorkoutHeader from './WorkoutHeader';
 import BossSection from './BossSection';
 import ExerciseCard from './ExerciseCard';
@@ -64,7 +66,7 @@ const WorkoutView = ({
   actions,
   userId,
   previewQuests,
-  openPlan,
+  openPlan, chooseDay,
 }) => {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [finishConfirmation, setFinishConfirmation] = useState(null);
@@ -176,6 +178,10 @@ const WorkoutView = ({
     }
   };
 
+  const weekKey = userId ? getUserStorageKey(userId,'weekly-target') : null;
+  const [target,setTarget] = useState(() => weekKey && typeof window !== 'undefined' ? localStorage.getItem(weekKey) || '' : '');
+  const today = useMemo(() => sessionActive ? null : todayPlan(workoutData,calendarHistory,selectedDate,activeDay),
+    [sessionActive,workoutData,calendarHistory,selectedDate,activeDay]);
   const selected = parseLocalDateKey(selectedDate) || new Date();
   const trained = useMemo(() => new Set(calendarHistory.map((entry) => entry.dateKey)), [calendarHistory]);
   if (!currentWorkout) return null;
@@ -208,6 +214,8 @@ const WorkoutView = ({
         />
 
         {!sessionActive && !isTutorialDay && (
+          <details className="v2-week">
+            <summary>{today.sessions}{target ? ' de ' + target : ''} {today.sessions === 1 && !target ? 'treino' : 'treinos'} na semana</summary>
           <ol aria-label="Treinos da semana" className="flex justify-around text-xs font-bold">
             {Array.from('STQQSSD', (day, index) => {
               const date = new Date(selected);
@@ -224,23 +232,36 @@ const WorkoutView = ({
               );
             })}
           </ol>
+          <label className="mt-3 flex items-center justify-between text-sm">Meta semanal
+            <select className="touch-target rounded-lg bg-input px-3" value={target} onChange={e=>{
+              setTarget(e.target.value);
+              if(weekKey) localStorage.setItem(weekKey,e.target.value);
+            }}>
+              <option value="">Sem meta</option>
+              {[1,2,3,4,5,6,7].map(n=><option value={n} key={n}>{n}</option>)}
+            </select>
+          </label></details>
         )}
         <section className={sessionActive ? 'pb-2' : 'pb-3'}>
           {!sessionActive && (
             <div className={isTutorialDay ? '' : 'training-cover'}>
               {!isTutorialDay && <img src={selectCover(currentWorkout)} alt="" />}
               <div className="relative">
-                <p className="mb-1 text-xs font-bold uppercase tracking-widest text-primary">{currentWorkout.focus || 'Foco geral'}</p>
+                <p className="mb-1 text-xs font-bold uppercase tracking-widest text-primary">{today.recommended === activeDay ? 'Treino recomendado' : 'Sua escolha'} · {activeDay}</p>
                 <h1 className="text-balance break-words text-[clamp(1.5rem,6.9vw,2.25rem)] font-bold leading-[1.1] tracking-tight">{currentWorkout.title || `Treino ${activeDay}`}</h1>
                 <p className="mt-3 text-sm font-medium opacity-80">
+                  {today.groups.length>0 && <span className="mb-2 block lowercase first-letter:uppercase">{today.groups.join(' · ')}</span>}
                   {currentWorkout.exercises?.length || 0} exercícios
-                  {lastSession && <span title={formatLocalDate(lastSession.dateKey)}> · Último treino {daysSinceLast === 0 ? 'hoje' : daysSinceLast === 1 ? 'ontem' : daysSinceLast > 1 ? `há ${daysSinceLast} dias` : formatLocalDate(lastSession.dateKey, { year: undefined })}</span>}
+                  {today.minutes && <span title={`Mediana dos últimos ${today.samples} treinos completos`}> · ≈ {today.minutes} min</span>}
+                  {!today.minutes && lastSession && <span title={formatLocalDate(lastSession.dateKey)}> · Último treino {daysSinceLast === 0 ? 'hoje' : daysSinceLast === 1 ? 'ontem' : daysSinceLast > 1 ? `há ${daysSinceLast} dias` : formatLocalDate(lastSession.dateKey, { year: undefined })}</span>}
                 </p>
               </div>
             </div>
           )}
           {!sessionActive && !isTutorialDay && (
             <>
+              {today.note && <p className="mt-3 text-sm text-muted">{today.note}</p>}
+              {today.recommended && today.recommended!==activeDay && <button className="touch-target text-left text-sm font-bold text-primary" onClick={()=>chooseDay(today.recommended)}>Ver sugestão · {workoutData[today.recommended].title || today.recommended}</button>}
               {completedToday && (
                 <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-success"><CheckCircle2 aria-hidden="true" size={13} /> {selectedDate === getLocalDateKey() ? 'Registrado hoje' : 'Registrado nesta data'} · você ainda pode repetir</p>
               )}
@@ -330,7 +351,7 @@ const WorkoutView = ({
         )}
 
         {!sessionActive && !isTutorialDay && currentWorkout.exercises.length > 0 && (
-          <section aria-label="Exercícios da ficha">
+          <details aria-label="Exercícios da ficha"><summary>Ver ficha · {completion.totalSets} séries</summary>
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-main">Exercícios</h2>
               <span className="text-sm text-muted">{completion.totalSets} séries</span>
@@ -358,10 +379,10 @@ const WorkoutView = ({
                 </li>
               ))}
             </ol>
-          </section>
+          </details>
         )}
         {!sessionActive && !isTutorialDay && experienceMode !== 'discreet' && (
-          <WorkoutQuestSummary userId={userId} questsOverride={previewQuests} />
+          <details><summary>Missões do dia</summary><WorkoutQuestSummary userId={userId} questsOverride={previewQuests} /></details>
         )}
 
         {syncStatus === 'offline' && sessionActive && (
@@ -379,7 +400,7 @@ const WorkoutView = ({
       </main>
 
       {guideExercise && (
-        <ExerciseGuide exerciseName={guideExercise} onClose={() => setGuideExercise(null)} />
+        <ExerciseGuide history={history} exerciseName={guideExercise} onClose={() => setGuideExercise(null)} />
       )}
 
       {isExerciseSearchOpen && (

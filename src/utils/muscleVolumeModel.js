@@ -7,7 +7,7 @@ import { calculateCompletedVolume } from './sessionModel';
 const CORE_MUSCLE_GROUPS = ['PEITO', 'COSTAS', 'PERNAS', 'BRAÇOS', 'OMBROS', 'CORE'];
 const FALLBACK_MUSCLE_GROUP = 'OUTROS';
 
-const getVolumeMuscleGroup = (exerciseName) => {
+export const getVolumeMuscleGroup = (exerciseName) => {
   const item = catalogItem(exerciseName);
   if (item) return item.group.toLocaleUpperCase('pt-BR');
   const normalizedName = String(exerciseName || '')

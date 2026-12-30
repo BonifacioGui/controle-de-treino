@@ -238,7 +238,7 @@ export function trainingInsight(exercises, plan) {
   const [last, prior] = recent;
   if (!last) return null;
   const mode = last.best.mode;
-  const goal = missingResult ? null : nextGoal(recent, plan);
+  let goal = missingResult ? null : nextGoal(recent, plan);
   let hint = '';
   if (goal?.kind === 'load') {
     hint = 'Meta cumprida em dois treinos. Se a execução estiver confortável, considere o menor aumento de carga disponível.';
@@ -246,6 +246,16 @@ export function trainingInsight(exercises, plan) {
     hint = 'Melhor série igual em quatro treinos. Confira se a meta continua adequada.';
   }
   let comparison = '';
+  const falling = recent.length >= 3 && recent.slice(0,3).every(row=>row.comparable)
+    && recent.slice(0,2).every(({best:a},i)=>{
+      const b=recent[i+1].best;
+      return isCanonicalLoadMode(a.mode) && a.mode===b.mode &&
+        a.canonicalLoad<=b.canonicalLoad && a.reps<=b.reps &&
+        (a.reps<b.reps || a.canonicalLoad<b.canonicalLoad);
+    });
+  if (falling) goal = null;
+  if (falling) hint = 'Queda em dois treinos seguidos. Revise a dificuldade e a recuperação.';
+
   if (prior) {
     const a = last.best, b = prior.best;
     let delta, unit;
@@ -265,6 +275,11 @@ export function trainingInsight(exercises, plan) {
       unit = 'rep.';
     }
     if (delta) comparison = (delta > 0 ? '+' : '') + formatNumber(delta) + ' ' + unit;
+  }
+  if (prior && isCanonicalLoadMode(mode) && prior.best.mode === mode) {
+    const load = last.best.canonicalLoad - prior.best.canonicalLoad;
+    const reps = last.best.reps - prior.best.reps;
+    if (load * reps < 0) comparison = 'Mudança de intensidade · ' + comparison + ' · ' + (reps>0?'+':'') + reps + ' rep.';
   }
   return { goal, hint, comparison, recent: recent.map(row => ({
     date: row.date, summary: formatPerformanceSet(row.best.set, row.best.exercise),

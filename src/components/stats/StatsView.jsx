@@ -1,3 +1,4 @@
+import Weekly from '../../features/Weekly';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Search } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -109,6 +110,7 @@ const StatsView = ({ bodyHistory, history, workoutData, setIsModalOpen, gender }
 
   return (
     <main className="relative space-y-6 pb-24 font-sans">
+      <Weekly history={history} plan={workoutData} />
       <section className="rounded-2xl border border-border bg-card p-4">
         <h2 className="text-base font-semibold text-main">Últimos 30 dias</h2>
         <div className="mt-4 grid grid-cols-[1fr_1.4fr_1fr] gap-2">

@@ -1,3 +1,4 @@
+import Motion from "../../features/Motion";
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -8,13 +9,21 @@ import {
   Wind,
   X,
 } from 'lucide-react';
-import { getExerciseInstructions } from '../../data/exerciseInstructions';
+import { catalogItem, equipment, exerciseAliases } from '../../data/exerciseCatalog';
+import { getBestCompletedSet, formatPerformanceSet } from '../../utils/performanceModel';
+import { isSameExercise } from '../../utils/workoutUtils';
+import { getExerciseInstructions, suggestedAlternatives } from '../../data/exerciseInstructions';
 
-const ExerciseGuide = ({ exerciseName, onClose }) => {
+const ExerciseGuide = ({ exerciseName, onClose, history=[] }) => {
   const closeButtonRef = useRef(null);
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const guide = getExerciseInstructions(exerciseName);
+  const item = catalogItem(exerciseName);
+  const alternatives = suggestedAlternatives(exerciseName);
+  const past = history.flatMap(row=>(row.exercises || []).filter(ex=>!ex.skipped && isSameExercise(exerciseName,ex.performedName || ex.name)).map(ex=>({
+    date:row.dateKey,best:getBestCompletedSet(ex),
+  }))).filter(row=>row.best);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -98,10 +107,19 @@ const ExerciseGuide = ({ exerciseName, onClose }) => {
         </header>
 
         <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+          {item && <div className="text-sm text-muted">
+            <p>{equipment(item)} · Principal · {guide.muscles[0]}{guide.muscles.length>1 && ' · Também trabalha ' + guide.muscles.slice(1).join(', ')}</p>
+            {exerciseAliases(item.id).length>0 && <p>Também conhecido como {exerciseAliases(item.id).join(', ')}</p>}
+            {alternatives.length>0 && <p>Alternativas · {alternatives.map(ex=>ex.name).join(' / ')}</p>}
+          </div>}
+          <details><summary>Histórico individual · {past.length}</summary>
+            {past.map(({date,best},i)=><p key={i}>{date?.split('-').reverse().join('/')} · {formatPerformanceSet(best.set,best.exercise)}</p>)}
+          </details>
           <section aria-labelledby="exercise-guide-steps">
             <h3 id="exercise-guide-steps" className="flex items-center gap-2 text-sm font-black text-main">
               <Move3D size={17} className="text-primary" aria-hidden="true" /> Sequência visual
             </h3>
+            <Motion family={guide.family}/>
             <ol className="mt-3 grid gap-2 min-[430px]:grid-cols-3">
               {guide.cues.map((cue, index) => (
                 <li key={cue} className="relative overflow-hidden rounded-2xl border border-primary/25 bg-primary/5 p-3">

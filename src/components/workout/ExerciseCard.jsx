@@ -117,7 +117,7 @@ const ExerciseCard = ({
   const insight = useMemo(() => expanded ? trainingInsight(performance.exercises, effectiveExercise) : null,
     [expanded, performance, effectiveExercise]);
   const offerGoal = canApplyGoal(insight?.goal, exerciseProgress, expectedSets);
-  const showHint = insight?.hint && !insight.goal;
+  const showHint = insight?.hint && insight.goal?.kind !== 'load';
   const suggestions = showSwap ? suggestedAlternatives(displayName,
     [ex.name, ...(ex.alternatives || []).map(getAlternativeName)]) : [];
   const volume = calculateCompletedVolume(activeSets, effectiveExercise);
@@ -431,7 +431,7 @@ const ExerciseCard = ({
       )}
 
       {showGuide && (
-        <ExerciseGuide exerciseName={displayName} onClose={() => setShowGuide(false)} />
+        <ExerciseGuide history={history} exerciseName={displayName} onClose={() => setShowGuide(false)} />
       )}
     </article>
   );

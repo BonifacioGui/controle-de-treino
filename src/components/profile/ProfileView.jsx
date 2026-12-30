@@ -1,3 +1,7 @@
+import {identities} from '../../features/identity';
+import Circle from "../../features/Circle";
+import DevicePanel from '../../features/DevicePanel';
+import Collection from '../../features/Collection';
 import DataCenter from './DataCenter';
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -34,6 +38,9 @@ import QuestBoard from '../rpg/QuestBoard';
 const ProfileView = ({ dataCenter, userId, userMetadata, stats, history, bodyHistory = [], deleteEntry }) => {
   
   // ================= ESTADOS =================
+  const paths = useMemo(() => identities(history || []), [history]);
+  const [preferred, setPreferred] = useState(() => userId ? readUserStoredText(userId, 'identity', '') : '');
+  const activeClass = paths.find(([name, n, t]) => preferred === name && n >= t);
   const [avatarUrl, setAvatarUrl] = useState(() => userMetadata?.avatar_url || userMetadata?.picture || userMetadata?.photo || (userId ? readUserStoredText(userId, STORAGE_KEYS.avatar, '') : '') || null);
   const [isEditing, setIsEditing] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false); 
@@ -247,8 +254,8 @@ const ProfileView = ({ dataCenter, userId, userMetadata, stats, history, bodyHis
       <ProfileHeader 
         userMetadata={userMetadata} avatarUrl={avatarUrl} handleImageUpload={handleImageUpload} 
         setIsEditing={setIsEditing} goalProgress={goalProgress} isGoalMet={isGoalMet} 
-        classLabel={profileIdentity.classLabel}
-        classDescription={profileIdentity.classDescription}
+        classLabel={activeClass?.[0] || profileIdentity.classLabel}
+        classDescription={activeClass ? activeClass[1] + ' ' + activeClass[3] : profileIdentity.classDescription}
         goalLabels={profileIdentity.goalLabels}
         focusLabel={profileIdentity.focusLabel}
         stats={levelStats}
@@ -275,9 +282,16 @@ const ProfileView = ({ dataCenter, userId, userMetadata, stats, history, bodyHis
         handleEditBio={handleEditBio} requestDelete={requestDelete}
       />
 
-      <CharacterSheet history={history} stats={stats} rpgData={rpgData} />
+      <DevicePanel key={userId} userId={userId} />
+      {dataCenter && <Circle key={`circle-${userId}`} history={history} plan={dataCenter.plan} dataCenter={dataCenter} />}
+      <details className="v2-panel"><summary>Conheça o SOLO PRO</summary><p className="text-sm">Proposta em estudo · R$ 9,90 por mês. Nenhuma cobrança ativa.</p><p className="my-3">Grátis · treino, histórico, recordes, sincronização, backup, recuperação e gamificação básica.</p><p>PRO · progressão avançada, relatórios, personalização, chefes exclusivos e mais análises por IA.</p></details>
+      <Collection paths={paths} active={activeClass?.[0]} history={history || []} onSelect={name => {
+        setPreferred(name);
+        if (userId) writeUserStoredText(userId, 'identity', name);
+      }} />
+      <details className="v2-panel"><summary>Atributos, conquistas e missões</summary><CharacterSheet history={history} stats={stats} rpgData={rpgData} />
       <BadgeList history={history} stats={stats} rpgData={rpgData} />
-      <QuestBoard userId={userId} />
+      <QuestBoard userId={userId} /></details>
 
       <ProfileSettingsModal 
         isEditing={isEditing} setIsEditing={setIsEditing} editForm={editForm} setEditForm={setEditForm} 

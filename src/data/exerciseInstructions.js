@@ -444,6 +444,7 @@ export const EXERCISE_INSTRUCTIONS = Object.freeze(Object.fromEntries(
     exerciseName,
     category: getCatalogCategory(exerciseName),
     source: 'catalog',
+    family: catalogItem(exerciseName)?.guide || CATALOG_GUIDE_KEYS[exerciseName],
     ...getLibraryGuide(catalogItem(exerciseName)?.guide || CATALOG_GUIDE_KEYS[exerciseName]),
   })]),
 ));

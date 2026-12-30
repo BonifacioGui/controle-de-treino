@@ -29,8 +29,8 @@ export function inspectBackup(text) {
   return { workouts: getVisibleHistory(history).length, measurements: bodyHistory.length, plan };
 }
 
-export function downloadBackup(userId) {
-  const data = JSON.stringify(getSoloBackup(userId), null, 2);
+export function downloadBackup(userId, snapshot = getSoloBackup(userId)) {
+  const data = JSON.stringify(snapshot, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;

@@ -1,3 +1,4 @@
+import { readChanges, diagnose } from '../features/device';
 import { changeGoal } from '../utils/doubleProgression';
 import { draftStorage } from '../utils/draftStorage';
 import { dataStatus, summarizeQueue, writeHistoryChecked } from '../utils/dataCenter';
@@ -24,7 +25,6 @@ import {
   getVisibleHistory,
   guardHistoryWrite,
   resolveDeleteTarget,
-  readHistoryPages,
   retryDelay,
   HISTORY_SYNC_STATUS,
   isPendingHistoryEntry,
@@ -66,6 +66,7 @@ import {
   shouldStartRestTimer,
 } from '../utils/restTimerModel';
 import { dailyGoals } from '../utils/questSystem';
+import { consistency } from '../features/identity';
 import { scoreDay } from '../utils/dailyRewards';
 import {
   migrateLegacyStorage,
@@ -156,6 +157,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
   const [syncError, setSyncError] = useState('');
   const reportSyncError = useCallback((error) => {
     if (activeUserRef.current !== userId) return;
+    diagnose(userId,'Sincronização');
     setSyncError(isExtendedHistorySchemaError(error) || isPlanVersioningSchemaError(error)
       ? 'O servidor precisa de atualização. Baixe um backup antes de sair.'
       : isPlanConflictError(error) || error?.code === 'PGRST116'
@@ -395,10 +397,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       setSyncStatus(navigator.onLine ? 'syncing' : 'offline');
       const [bodyResult, historyResult] = await Promise.all([
         supabase.from('body_stats').select('*').eq('user_id', userId).order('date', { ascending: false }),
-        readHistoryPages((from, to) => supabase.from('workout_history')
-          .select('*', { count: 'exact' }).eq('user_id', userId)
-          .order('workout_date', { ascending: false }).order('id', { ascending: false })
-          .range(from, to).abortSignal(signal)),
+        readChanges(supabase,userId,signal),
       ]);
       if (activeUserRef.current !== userId) return;
       if (bodyResult.error) throw bodyResult.error;
@@ -928,14 +927,15 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
     const exercisesSwapped = exercises
       .filter(exercise => exercise.name !== exercise.plannedName).length;
     const partial = completion.incompleteSets > 0 || completion.skippedExercises > 0;
-    const scoringVersion = existingEntry ? existingEntry.reportSnapshot?.scoringVersion || 2 : 4;
+    const scoringVersion = existingEntry ? existingEntry.reportSnapshot?.scoringVersion || 2 : 5;
+    const priorDays = consistency(historyForMetrics,sessionDateKey);
     const dailyGoal = existingEntry ? existingEntry.reportSnapshot?.dailyGoal
       : isSameLocalDay(sessionDateKey, getLocalDateKey()) ? dailyGoals(sessionDateKey, workout, historyForMetrics) : null;
     const priorDayState = historyForMetrics.find(row =>
       row.dateKey === sessionDateKey && row.reportSnapshot?.dailyState)?.reportSnapshot.dailyState;
-    const daily = scoringVersion === 4 ? scoreDay(score, {
+    const daily = [4,5].includes(scoringVersion) ? scoreDay(score, {
       note: sessionNote, partial,
-      reportSnapshot: { dailyGoal, totalSets: completion.totalSets, completedSets: completion.completedSets },
+      reportSnapshot: { scoringVersion, priorDays, dailyGoal, totalSets: completion.totalSets, completedSets: completion.completedSets },
     }, priorDayState) : null;
     const bonusXp = daily?.bonusXp ?? existingEntry?.bonusXp ?? 0;
     const xpGained = daily?.earnedXp ?? (scoringVersion === 3 ? earnedSessionXp(score, bonusXp) : calculateSessionXp({
@@ -964,7 +964,7 @@ export const useWorkout = (userId, { hapticFeedback = true } = {}) => {
       : null;
     const reportSnapshot = {
       version: 2,
-      scoringVersion,
+      scoringVersion, priorDays,
       ...(daily && { dailyGoal, totalSets: completion.totalSets, claimedQuests: daily.claimedQuests }),
       revisionToken: createSessionId(),
       records,

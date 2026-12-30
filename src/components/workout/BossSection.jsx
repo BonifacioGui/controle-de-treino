@@ -89,7 +89,7 @@ const BossSection = ({ encounter, theme = 'dark', experienceMode = 'balanced', u
               alt={`Retrato de ${encounter.bossName}`}
               loading="lazy"
               className="h-full w-full object-cover opacity-80 transition-transform duration-500"
-              style={{ transform: `scale(${stageVisual.scale})`, filter: `saturate(${stageVisual.saturation})` }}
+              style={{ transform: `scale(${stageVisual.scale + (progress >= 75 ? .12 : progress >= 40 ? .06 : 0)})`, filter: `saturate(${stageVisual.saturation}) hue-rotate(${progress >= 75 ? 32 : 0}deg)` }}
             />
             <div className="absolute inset-0 bg-gradient-to-r from-transparent to-card" />
           </div>
@@ -113,6 +113,7 @@ const BossSection = ({ encounter, theme = 'dark', experienceMode = 'balanced', u
             </div>
           </div>
 
+          {!discreet && <p className="mt-2 text-xs text-muted">{encounter.muscle || 'Treino'} · {progress >= 100 ? 'Vitória' : progress >= 75 ? 'Fase final' : progress >= 40 ? 'Fase 2' : 'Fase 1'}</p>}
           <div className="mt-3 h-2.5 overflow-hidden rounded-full border border-border bg-input" role="progressbar" aria-label="Progresso da meta de performance" aria-valuemin="0" aria-valuemax={encounter.maxHp} aria-valuenow={Math.min(encounter.damage, encounter.maxHp)}>
             <div className={`h-full transition-[width] duration-500 ${encounter.defeated ? 'bg-success' : 'bg-gradient-to-r from-secondary to-primary'}`} style={{ width: `${progress}%` }} />
           </div>

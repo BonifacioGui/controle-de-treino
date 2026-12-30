@@ -1,3 +1,4 @@
+import { catalogItem } from '../data/exerciseCatalog';
 import { evaluatePerformance } from './achievementRules';
 import { getExpectedSetCount } from './sessionModel';
 import { calculateSetCanonicalVolume, getCanonicalLoad, getSetLoadMode, isCanonicalLoadMode } from './loadModel';
@@ -70,7 +71,14 @@ export const calculateBossMaxHp = (history = [], workoutName) => {
 
 export const createBossEncounter = ({ sessionId, workoutName, workout, history = [], relative = false, dateKey }) => {
   if (!sessionId || !workout?.exercises?.length || (!relative && !isBossEligibleWorkout(workout))) return null;
-  const boss = selectBoss({ workoutName, workoutTitle: workout?.title });
+  const counts = new Map();
+  for (const exercise of workout.exercises) {
+    const group = catalogItem(exercise.name)?.group;
+    if (group) counts.set(group,(counts.get(group)||0)+getExpectedSetCount(exercise));
+  }
+  const muscle = [...counts].sort((a,b)=>b[1]-a[1])[0]?.[0];
+  const slot = { Peito:0, Costas:1, Pernas:2, Ombros:3, Braços:4, Core:3, Cardio:1 }[muscle];
+  const boss = relative && slot != null ? BOSS_CATALOG[slot] : selectBoss({ workoutName, workoutTitle: workout?.title });
 
   const previousDefeats = history.filter((entry) => (
     entry.workoutName === workoutName && entry.bossEncounter?.defeated === true
@@ -81,6 +89,7 @@ export const createBossEncounter = ({ sessionId, workoutName, workout, history =
   return {
     encounterId: `${sessionId}:boss`,
     sessionId,
+    ...(relative && muscle && {muscle}),
     bossId: boss.id,
     bossName: boss.name,
     bossTier: boss.tier,

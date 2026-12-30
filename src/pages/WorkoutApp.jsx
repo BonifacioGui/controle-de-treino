@@ -385,11 +385,11 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
   if (!state.isHydrated) return <LoadingScreen logo={logoSolo} />;
 
   return (
-    <div className="solo-shell relative min-h-screen overflow-x-hidden bg-page pb-28 font-sans text-main transition-colors duration-300 cyber-grid">
+    <div className="solo-shell solo-v2 relative min-h-screen overflow-x-hidden bg-page pb-28 font-sans text-main transition-colors duration-300 cyber-grid">
       <header className="sticky top-0 z-40 mb-4 flex h-16 items-center justify-between border-b border-border bg-page/92 px-3 shadow-lg backdrop-blur-md sm:px-4">
         <SoloWordmark />
         <div className="flex items-center gap-2">
-          <div className={`hidden min-[400px]:flex h-11 items-center gap-1.5 rounded-xl border px-2.5 ${flameStyle.shadow}`} aria-label={`Sequência de ${formatDayCount(stats?.streak || 0)}`}>
+          <div className={`hidden ${experienceMode === 'immersive' ? 'min-[400px]:flex' : ''} h-11 items-center gap-1.5 rounded-xl border px-2.5 ${flameStyle.shadow}`} aria-label={`Sequência de ${formatDayCount(stats?.streak || 0)}`}>
             <Flame size={18} className={flameStyle.iconClass} />
             <span className={`whitespace-nowrap text-xs font-black ${flameStyle.color}`}>{formatDayCount(stats?.streak || 0)}</span>
           </div>
@@ -436,6 +436,8 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
       )}
 
       {state.view === 'workout' && !sessionActive && state.workoutData && (
+        <details className="v2-switch mx-auto mb-2 max-w-2xl px-4">
+          <summary>Trocar treino · {state.activeDay}</summary>
         <WorkoutSelector
           workoutData={state.workoutData}
           activeDay={state.activeDay}
@@ -446,6 +448,7 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
             else setters.setActiveDay(day);
           }}
         />
+        </details>
       )}
 
       {sessionActive && state.view !== 'workout' && (
@@ -462,6 +465,11 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
           {state.view === 'workout' && state.activeWorkout && (
             <WorkoutView
               {...state}
+              chooseDay={day => {
+                const status=workoutStatuses[day];
+                if(status?.recent) setWarningModal({isOpen:true, day, days:status.days, dateKey:status.dateKey,userId});
+                else setters.setActiveDay(day);
+              }}
               openPlan={() => setters.setView('manage')}
               history={state.referenceHistory}
               calendarHistory={state.history}
@@ -502,7 +510,7 @@ const WorkoutApp = ({ onUpdateBlocked }) => {
           {state.view === 'stats' && <StatsView bodyHistory={state.bodyHistory} history={state.history} workoutData={state.workoutData} setView={setters.setView} gender={authSession.user?.user_metadata?.gender} />}
           {state.view === 'profile' && <ProfileView dataCenter={{
             status: state.syncStatus, queue: state.queue, lastSync: state.lastSync, error: state.syncError,
-            sessionActive, onSync: actions.refreshCloud, setWorkoutData: setters.setWorkoutData,
+            plan: state.workoutData, sessionActive, onSync: actions.refreshCloud, setWorkoutData: setters.setWorkoutData,
           }} key={userId} userId={userId} userMetadata={authSession.user?.user_metadata} setView={setters.setView} stats={stats} history={state.history} quests={readUserStoredJSON(userId, STORAGE_KEYS.quests, [])} bodyHistory={state.bodyHistory} deleteEntry={actions.deleteEntry} />}
         </Suspense>
       </div>
