@@ -1,3 +1,5 @@
+import { battle, openingHP, strike } from './battle';
+export { battle } from './battle';
 import { progress, exerciseId, displayName, stamp, offset } from './model';
 
 export const muscles = {
@@ -50,23 +52,6 @@ export const countByGroup = (entries) => {
     }
   return out;
 };
-export const bosses = ['Vigia do Eclipse', 'Vigia Carmesim', 'Vigia do Vazio'];
-export function battle(damage) {
-  let wins = 0;
-  while (damage >= 500 + 100 * Math.min(wins, 5)) {
-    damage -= 500 + 100 * Math.min(wins, 5);
-    wins++;
-  }
-  const max = 500 + 100 * Math.min(wins, 5);
-  return {
-    wins,
-    max,
-    health: max - damage,
-    name: bosses[wins % 3],
-    phase: damage / max >= 0.7 ? 'Fúria' : damage / max >= 0.35 ? 'Desperto' : 'Vigília',
-  };
-}
-
 export function journey(history, goal, now = new Date()) {
   const days = new Set(),
     months = new Map(),
@@ -85,6 +70,13 @@ export function journey(history, goal, now = new Date()) {
     weekly = [];
   const groups = countByGroup(history);
   const budgets = new Map();
+  const frames = new Map();
+  const results = [];
+  const completedDamage = new Map();
+  function startMonth(date) {
+    const previous = season(new Date(date.getFullYear(), date.getMonth() - 1, 1));
+    return { total: 0, base: openingHP(completedDamage.get(previous)), hits: 0, bonus: 0 };
+  }
   for (const entry of [...history].reverse().sort((a, b) => a.at - b.at)) {
     const date = new Date(entry.at),
       day = stamp(date),
@@ -112,11 +104,42 @@ export function journey(history, goal, now = new Date()) {
     const budget = budgets.get(day) ?? { xp: 200, hp: 200 };
     const credited = Math.min(18, count);
     const bonus = Math.min(new Set(prs.map((p) => p.name)).size * 5, 30);
-    const damage = Math.min(budget.hp, credited * 4 + (complete ? 28 : 0));
+    const arena = months.get(key) ?? startMonth(date);
+    // A season already under way before v2 keeps its original HP.
+    if (!months.has(key) && entry.battleVersion !== 2) arena.base = 500;
+    const hit = strike({
+      prior: arena.total,
+      base: arena.base,
+      remaining: budget.hp,
+      count,
+      complete,
+      groups: countByGroup([entry]),
+      version: entry.battleVersion,
+    });
+    const { damage, target, after, victory, bonusDamage } = hit;
+    if (complete) {
+      const samples = completedDamage.get(key) ?? [];
+      samples.push(credited * 4 + 28);
+      completedDamage.set(key, samples);
+    }
     const earned = Math.min(budget.xp, daily + credited * 3 + (complete ? 26 : 0) + bonus);
     budgets.set(day, { xp: budget.xp - earned, hp: budget.hp - damage });
-    const before = months.get(key) || 0;
-    months.set(key, before + damage);
+    arena.total += damage;
+    arena.bonus += bonusDamage;
+    if (damage) arena.hits++;
+    months.set(key, arena);
+    const reward = victory && !frames.has(target.frame) ? target.frame : null;
+    if (victory) {
+      frames.set(target.frame, target);
+      results.push({
+        at: entry.at,
+        name: target.name,
+        frame: target.frame,
+        max: target.max,
+        carry: hit.carry,
+        demo: !!entry.demo,
+      });
+    }
     log.set(entry, {
       earned,
       damage,
@@ -124,7 +147,16 @@ export function journey(history, goal, now = new Date()) {
       newForm:
         stageOf(level(xp + earned)) > stageOf(level(xp)) ? forms[stageOf(level(xp + earned))].name : null,
       levelUp: level(xp + earned) > level(xp),
-      victory: battle(before).wins < battle(before + damage).wins ? battle(before).name : null,
+      victory,
+      reward,
+      bonusDamage,
+      carry: hit.carry,
+      clipped: hit.clipped,
+      opponent: target.name,
+      healthBefore: target.health,
+      healthAfter: Math.max(0, target.health - damage),
+      nextOpponent: after.name,
+      phaseChange: !victory && after.phase !== target.phase ? after.phase : null,
     });
     xp += earned;
     days.add(day);
@@ -144,14 +176,15 @@ export function journey(history, goal, now = new Date()) {
   let streak = 0;
   const start = activeWeeks.has(week) ? 0 : 1;
   while (activeWeeks.has(weekStart(offset(-7 * (start + streak), now)))) streak++;
-  const boss = battle(months.get(month) || 0);
+  const arena = months.get(month) ?? startMonth(now);
+  const boss = battle(arena.total, arena.base);
   const seasonRows = history.filter((x) => season(new Date(x.at)) === month && x.rows.some((r) => r.done));
   const seasonGoal = [
     ['Órbita', new Set(seasonRows.map((x) => x.id)).size, 3, 'fichas diferentes'],
     ['Horizonte', new Set(seasonRows.map((x) => stamp(new Date(x.at)))).size, 8, 'dias de treino'],
     ['Eclipse', boss.wins, 2, 'chefes derrotados'],
   ][now.getMonth() % 3];
-  const wins = [...months.values()].reduce((n, d) => n + battle(d).wins, 0);
+  const wins = results.length;
   const paths = [
     ['Atleta', 1, 1, 'classe inicial'],
     ['Guardião', days.size, 5, 'dias treinados'],
@@ -189,6 +222,9 @@ export function journey(history, goal, now = new Date()) {
     weekDays: weekDays.size,
     month,
     boss,
+    arena,
+    results: results.reverse(),
+    frames: [...frames.values()],
     wins,
     missions,
     paths,

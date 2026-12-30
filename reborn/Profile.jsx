@@ -1,3 +1,4 @@
+import { rivals, equippedFrame } from './battle';
 import React, { useState } from 'react';
 import { Check, Lock, ChevronRight } from 'lucide-react';
 import { forms, stageOf, levelMeter, fighterArt } from './ascent';
@@ -66,6 +67,7 @@ export function Profile({ data, game, update, nav }) {
     i = preview ?? actual;
   const active = equipped(data, game);
   const meter = levelMeter(game.xp);
+  const frame = equippedFrame(data, game);
   const wearing = active !== 'Atleta' && data.look !== 'level' && preview === null;
   const chooseLook = (look) => {
     show(null);
@@ -90,7 +92,11 @@ export function Profile({ data, game, update, nav }) {
               className="heroPortrait"
               role="img"
               aria-label={'Avatar · ' + (wearing ? active : forms[i].name)}
-              style={preview === null ? portrait(data, game) : fighterArt(data.fighter, i)}
+              data-frame={frame?.frame}
+              style={{
+                ...(preview === null ? portrait(data, game) : fighterArt(data.fighter, i)),
+                '--rim': frame?.color,
+              }}
             >
               <Crest name={active} />
             </div>
@@ -194,6 +200,33 @@ export function Profile({ data, game, update, nav }) {
               <button className="soft">Salvar nome</button>
             </form>
             <FighterChoice fighter={data.fighter} update={update} />
+            {data.rpg && (
+              <fieldset className="trophies">
+                <legend>Moldura do perfil</legend>
+                <button className="soft" aria-pressed={!frame} onClick={() => update({ frame: null })}>
+                  Sem moldura
+                </button>
+                {rivals.map((r) => {
+                  const locked = !game.frames.some((f) => f.frame === r.frame);
+                  return (
+                    <button
+                      className="soft"
+                      key={r.frame}
+                      disabled={locked}
+                      aria-pressed={frame?.frame === r.frame}
+                      onClick={() => update({ frame: r.frame })}
+                    >
+                      {locked ? <Lock size={14} /> : <i style={{ borderColor: r.color }} />}
+                      {r.frame}
+                    </button>
+                  );
+                })}
+                <small>
+                  Vença o chefe correspondente para liberar cada moldura. As vitórias de exemplo contam
+                  enquanto estiverem no histórico.
+                </small>
+              </fieldset>
+            )}
           </details>
         </section>
       </div>

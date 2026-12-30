@@ -765,3 +765,67 @@
     font-size: 0.76rem;
   }
 }
+.affinity {
+  font-size: 0.84rem;
+  display: inline-block;
+  background: #090d11d9;
+  color: #fafcff;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+.heroPortrait[data-frame]::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  pointer-events: none;
+  border: 2px solid var(--rim);
+  border-radius: 16px;
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--rim) 38%, transparent);
+}
+.heroPortrait[data-frame='Carmesim']::after {
+  border-width: 4px 1px;
+  border-radius: 32px 3px;
+}
+.heroPortrait[data-frame='Vazio']::after {
+  border: 5px double var(--rim);
+  border-radius: 24% 5%;
+}
+.avatar[data-framed='true'] {
+  outline: 2px solid;
+  outline-offset: 2px;
+}
+.trophies {
+  border: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.trophies legend {
+  margin-bottom: 12px;
+}
+.trophies button {
+  font-size: 0.8rem;
+  padding: 8px 12px;
+}
+.trophies button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+.trophies i {
+  display: inline-block;
+  border: 2px solid;
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+}
+.trophies small {
+  width: 100%;
+  margin-top: 8px;
+}
+.reward .hitSummary {
+  font-size: 0.85rem;
+  color: var(--gray);
+}

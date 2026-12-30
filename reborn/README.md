@@ -12,3 +12,5 @@ O histórico de exemplo pode ser removido no Perfil. Os dados desta demonstraç�
 - Medidas e datas são opcionais e armazenadas no navegador. Não determinam XP, classe ou forma do avatar. A comparação usa apenas os campos presentes nos dois registros.
 - As quatro transformações de retrato, em ambos os avatares, são distintas. O mapa muscular oferece anatomia neutra ou avatar ilustrado, sem inferir composição corporal.
 - Ainda não há sincronização real, migração de dados da produção nem validação com usuários. Não substituir o SOLO original por esta demonstração.
+- Novos treinos guardam a versão da batalha. Fichas completas com afinidade rendem até 12 pontos de dano extra dentro do teto diário. Temporadas iniciadas com as regras anteriores mantêm a vida inicial de 500 HP.
+- A primeira vitória contra cada tipo de chefe libera uma moldura opcional, vinculada ao histórico local. Remover registros de exemplo recalcula as conquistas e pode retirar a moldura.

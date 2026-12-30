@@ -105,7 +105,19 @@ export function Rewards({ result }) {
       {result.levelUp && (
         <p>Você subiu de nível! {result.newForm && 'Nova forma desbloqueada · ' + result.newForm}</p>
       )}
-      {result.victory && <p>Vitória sobre {result.victory}!</p>}
+      <div className="hitSummary">
+        {result.opponent} · {result.healthBefore} → {result.healthAfter} HP
+      </div>
+      {result.bonusDamage > 0 && <small>Inclui {result.bonusDamage} de dano por afinidade.</small>}
+      {result.clipped && <p>Limite diário de dano atingido. Todas as séries foram registradas.</p>}
+      {result.phaseChange && <p>O chefe entrou em {result.phaseChange}.</p>}
+      {result.victory && (
+        <p>
+          Vitória sobre {result.victory}!{' '}
+          {result.carry > 0 && result.nextOpponent + ' recebeu ' + result.carry + ' de dano excedente.'}
+        </p>
+      )}
+      {result.reward && <p>Moldura {result.reward} desbloqueada em Perfil → Personalizar perfil.</p>}
       {result.prs.map((pr) => (
         <div key={pr.name + pr.kind}>
           <Trophy /> {pr.name} · Recorde de {pr.kind.toLowerCase()}
@@ -178,6 +190,7 @@ export function Ascension({ data, update, game }) {
               <p>
                 {boss.phase} · {boss.wins} {boss.wins === 1 ? 'vitória' : 'vitórias'}
               </p>
+              <span className="affinity">Afinidade · {boss.focus}</span>
               <div className="meter">
                 <div className="row">
                   <b>
@@ -189,6 +202,34 @@ export function Ascension({ data, update, game }) {
               </div>
             </section>
           </div>
+          <details className="panel fold">
+            <summary>Batalha do mês · {game.arena.total} de dano</summary>
+            <p>
+              Qualquer ficha causa dano. Uma ficha completa com {boss.focus.toLowerCase()} soma até 12 de dano
+              extra contra {boss.name}. Mantenha a ordem do seu plano.
+            </p>
+            <div className="row task">
+              <span>Treinos com dano</span>
+              <b>{game.arena.hits}</b>
+            </div>
+            <div className="row task">
+              <span>Bônus incluído no total</span>
+              <b>{game.arena.bonus}</b>
+            </div>
+            <div className="row task">
+              <span>Vida inicial da temporada</span>
+              <b>{game.arena.base} HP</b>
+            </div>
+            <p>
+              A partir de seis fichas completas no mês anterior, o primeiro chefe usa cinco vezes a mediana do
+              dano básico dessas fichas, arredondada para dezenas, entre 300 e 500 HP. Sem essa referência ou
+              em uma temporada iniciada nas regras anteriores, são 500 HP.
+            </p>
+            <p>
+              O chefe desperta após perder 35% da vida e entra em Fúria aos 70%. A primeira vitória contra
+              cada tipo libera uma moldura. O dano que sobra passa ao próximo chefe.
+            </p>
+          </details>
           <section className="panel quests">
             <ClassGoal game={game} active={active} />
             <div className="row">
@@ -290,15 +331,19 @@ export function Ascension({ data, update, game }) {
           </section>
           <section className="panel">
             <h3>Chefes derrotados · {game.wins}</h3>
-            {data.history
-              .filter((x) => game.log.get(x)?.victory)
-              .map((x, i) => (
-                <div className="row task" key={i}>
-                  <Trophy />
-                  <span>{game.log.get(x).victory}</span>
-                  <small>{new Date(x.at).toLocaleDateString('pt-BR')}</small>
-                </div>
-              ))}
+            {game.results.map((win, i) => (
+              <div className="row task" key={i}>
+                <Trophy />
+                <span>
+                  {win.name}
+                  <small style={{ display: 'block' }}>
+                    {win.max} HP · {win.frame}
+                    {win.demo ? ' · Exemplo' : ''}
+                  </small>
+                </span>
+                <small>{new Date(win.at).toLocaleDateString('pt-BR')}</small>
+              </div>
+            ))}
             {!game.wins && <p>Registre suas séries para reduzir a vida do primeiro chefe.</p>}
           </section>
         </>

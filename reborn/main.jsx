@@ -1,3 +1,4 @@
+import { equippedFrame } from './battle';
 import { Profile } from './Profile';
 import { Body } from './Body';
 
@@ -230,7 +231,8 @@ export default function App() {
               <button
                 aria-label="Meu perfil"
                 className="avatar"
-                style={portrait(data, game)}
+                style={{ ...portrait(data, game), outlineColor: equippedFrame(data, game)?.color }}
+                data-framed={!!equippedFrame(data, game)}
                 onClick={() => nav(4)}
               >
                 GB

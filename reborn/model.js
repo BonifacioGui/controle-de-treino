@@ -116,6 +116,7 @@ export function finish(state, now) {
   const entry = {
     id: s.id,
     planned: s.rows.map(slot),
+    battleVersion: 2,
     rows,
     seconds: Math.max(1, Math.floor((now - s.start) / 1000)),
     at: now,
