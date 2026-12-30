@@ -30,7 +30,7 @@ import {
   getSetLoadMode,
   LOAD_MODES,
 } from '../../utils/loadModel';
-import { getExercisePerformance, suggestSet, trainingInsight } from '../../utils/performanceModel';
+import { getExercisePerformance, suggestRow, trainingInsight } from '../../utils/performanceModel';
 import {
   getAlternativeName,
   getEffectiveExercise,
@@ -118,13 +118,7 @@ const ExerciseCard = ({
   const volume = calculateCompletedVolume(activeSets, effectiveExercise);
   const hasRecordedSets = hasRecordedExerciseData(exerciseProgress);
 
-  const previousSets = lastExercise?.sets || [];
-  const rowValues = (index) => {
-    const previous = previousSets[index];
-    return suggestSet(exerciseProgress.sets?.[index] || {}, previous && {
-      ...previous, barWeight: previous.barWeight ?? lastExercise.barWeight,
-    }, effectiveExercise);
-  };
+  const rowValues = index => suggestRow(activeSets, index, lastExercise, effectiveExercise);
   const bar = parseDecimalInput(effectiveExercise.barWeight) ?? 20;
   const total = focusedRow === null ? null : getCanonicalLoad(rowValues(focusedRow), effectiveExercise);
   const unitHint = loadMode === LOAD_MODES.perHand ? 'Peso de um halter'

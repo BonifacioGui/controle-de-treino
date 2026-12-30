@@ -4,9 +4,11 @@ import {
   getSetLoadMode,
   getPerformanceLoadMode,
   isCanonicalLoadMode,
+  isValidSet,
   LOAD_MODES,
 } from './loadModel';
 import { parseDecimalInput, parsePositiveInteger } from './numberUtils';
+import { recordedAt } from './sessionRules';
 import { isSameExercise } from './workoutUtils';
 
 const formatNumber = (value) => (parseDecimalInput(value) ?? 0).toLocaleString('pt-BR');
@@ -151,13 +153,17 @@ export const getExercisePerformance = (history = [], exerciseName, plannedExerci
       sets: (exercise.sets || []).filter((set) => getPerformanceLoadMode(set, exercise) === requiredMode),
     }))
     .filter((exercise) => exercise.sets.length > 0)
-    .sort((left, right) => String(right.dateKey || '').localeCompare(String(left.dateKey || '')));
-  const lastExercise = exercises.find((exercise) => getBestCompletedSet(exercise)) || null;
+    .sort((a, b) => String(b.dateKey || '').localeCompare(String(a.dateKey || ''))
+      || recordedAt(history[b.sessionIndex]) - recordedAt(history[a.sessionIndex]));
+  const latest = exercises.find(exercise => getBestCompletedSet(exercise));
+  const lastBestRecord = latest
+    ? getBestPerformanceRecord(exercises.filter(row => row.sessionIndex === latest.sessionIndex))
+    : null;
+  const lastExercise = lastBestRecord?.exercise || null;
   const lastSets = (lastExercise?.sets || [])
     .filter((set) => set.completed === true && set.technique !== 'warmup')
     .map((set) => formatPerformanceSet(set, lastExercise))
     .filter(Boolean);
-  const lastBestRecord = getBestCompletedSet(lastExercise || {});
   const lastBestSummary = lastBestRecord
     ? formatPerformanceSet(lastBestRecord.set, lastBestRecord.exercise)
     : null;
@@ -184,25 +190,44 @@ export const suggestSet = (stored = {}, previous, exercise) => {
   if (!previous?.completed || previous.technique === 'warmup' || stored.technique === 'warmup' || stored.completed || stored.rpe ||
       fields.some((key) => (stored[key] ?? '') !== '')) return stored;
   const mode = getSetLoadMode({}, exercise);
+  if (!isValidSet(previous, exercise)) return stored;
   if (previous.loadMode && getPerformanceLoadMode(previous, exercise) !== mode) return stored;
   if (mode === LOAD_MODES.perSide &&
-      Number(previous.barWeight ?? 20) !== Number(exercise.barWeight ?? 20)) return stored;
+      parseDecimalInput(previous.barWeight ?? 20) !== parseDecimalInput(exercise.barWeight ?? 20)) return stored;
   const keys = mode === LOAD_MODES.duration ? ['duration']
     : mode === LOAD_MODES.distance ? ['distance']
       : [LOAD_MODES.bodyweight, LOAD_MODES.repsOnly].includes(mode) ? ['reps'] : ['weight', 'reps'];
   return { ...stored, ...Object.fromEntries(keys.map((key) => [key, previous[key] ?? ''])) };
 };
 
+// Match the ordinal within a technique. A warm-up must not shift working sets.
+export function suggestRow(current, index, lastExercise, exercise) {
+  const stored = current[index] || {};
+  if (!lastExercise || stored.technique === 'warmup') return stored;
+  const matches = row => (row?.technique || 'normal') === (stored.technique || 'normal');
+  let ordinal = 0;
+  for (let i = 0; i < index; i++) if (matches(current[i])) ordinal++;
+  const previous = lastExercise.sets.filter(matches)[ordinal];
+  return suggestSet(stored, previous && {
+    ...previous, barWeight: previous.barWeight ?? lastExercise.barWeight,
+  }, exercise);
+}
+
 // Compare sessions, not individual sets. Never silently change a planned load.
 export function trainingInsight(exercises, plan) {
   const recent = [];
   const sessions = new Set();
   for (const exercise of exercises) {
-    if (sessions.has(exercise.sessionIndex)) continue;
-    const best = getBestCompletedSet(exercise);
+    if (exercise.skipped || sessions.has(exercise.sessionIndex)) continue;
+    const rows = exercise.sessionIndex == null ? [exercise]
+      : exercises.filter(row => !row.skipped && row.sessionIndex === exercise.sessionIndex);
+    const best = getBestPerformanceRecord(rows);
     if (!best) continue;
     if (exercise.sessionIndex != null) sessions.add(exercise.sessionIndex);
-    recent.push({ date: exercise.dateKey, best, sets: getCompletedSets(exercise) });
+    recent.push({ date: exercise.dateKey, best, sets: getCompletedSets(exercise),
+      comparable: rows.length === 1 && !(Number(exercise.actualSets) > exercise.sets.length)
+        && exercise.sets.every(set =>
+          set.technique === 'warmup' || (set.completed === true && isValidSet(set, exercise))) });
     if (recent.length === 4) break;
   }
   const [last, prior] = recent;
@@ -212,13 +237,13 @@ export function trainingInsight(exercises, plan) {
   let hint = '';
   if (prior && target && isCanonicalLoadMode(mode) && last.best.canonicalLoad > 0
     && last.best.canonicalLoad === prior.best.canonicalLoad
-    && Number(target[1]) > 0 && Number(target[3] || target[2]) > 0
-    && [last, prior].every(row => row.sets.length >= Number(target[1])
+    && Number(target[1]) > 0 && Number(target[2]) > 0 && Number(target[3] || target[2]) >= Number(target[2])
+    && [last, prior].every(row => row.comparable && row.sets.length >= Number(target[1])
       && row.sets.every(set => set.technique !== 'drop' && parsePositiveInteger(set.reps) >= Number(target[3] || target[2])
         && getCanonicalLoad(set, row.best.exercise) === last.best.canonicalLoad
         && (set.rpe == null || set.rpe === '' || (parseDecimalInput(set.rpe) > 0 && parseDecimalInput(set.rpe) <= 8))))) {
     hint = 'Meta cumprida em dois treinos. Se a execução estiver confortável, considere o menor aumento de carga disponível.';
-  } else if (recent.length === 4 && recent.every(row => isSamePerformanceRecord(last.best, row.best))) {
+  } else if (recent.length === 4 && recent.every(row => row.comparable && isSamePerformanceRecord(last.best, row.best))) {
     hint = 'Melhor série igual em quatro treinos. Confira se a meta continua adequada.';
   }
   let comparison = '';

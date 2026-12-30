@@ -97,6 +97,7 @@ const StatsView = ({ bodyHistory, history, workoutData, setIsModalOpen, gender }
   const loadData = useMemo(() => {
     if (!selectedExercise) return [];
     return getSemanticLoadSeries(history, selectedExercise, workoutData)
+      .reverse() // History arrives newest first, including sessions on the same day.
       .map((entry) => ({
         date: formatLocalDate(entry.dateKey, { day: '2-digit', month: '2-digit' }),
         carga: entry.canonicalLoad,

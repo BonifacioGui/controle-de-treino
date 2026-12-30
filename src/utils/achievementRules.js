@@ -13,16 +13,20 @@ function metrics(exercises) {
       const load = isCanonicalLoadMode(mode) ? getCanonicalLoad(set, { ...exercise, loadMode: mode }) : null;
       if (isCanonicalLoadMode(mode) && !(load > 0)) continue;
       const key = JSON.stringify([identity, mode]);
-      const group = groups.get(key) || { name: exercise.name, mode, values: new Map(), count: 0 };
+      const group = groups.get(key) || { name: exercise.name, mode, values: new Map(), owners: new Map(), count: 0 };
       groups.set(key, group);
       group.count++;
-      group.lastIndex = index;
       const values = group.values;
-      const best = (type, value) => values.set(type, Math.max(values.get(type) ?? -Infinity, value));
+      const best = (type, value) => {
+        if (value <= (values.get(type) ?? -Infinity)) return;
+        values.set(type, value);
+        group.owners.set(type, index);
+      };
       const reps = parseDecimalInput(set.reps);
       if (isCanonicalLoadMode(mode)) {
         best('Carga', load);
         best(`Repetições@${load}`, reps);
+        group.owners.set('Volume', index);
         values.set('Volume', (values.get('Volume') || 0) + load * reps);
         const estimate = calculate1RM(load, reps);
         if (estimate !== null) best('1RM estimado', estimate);
@@ -56,7 +60,7 @@ export function buildBenchmarks(history, references = new Map()) {
   return references;
 }
 
-// Repeated exercises share a single reward. Show it on the last contributing card.
+// Repeated exercises share a single reward. Each metric belongs to its contributing card.
 export function liveRecordTypes(exercises, references) {
   const byIndex = new Map();
   comparePerformance(exercises, references, byIndex);
@@ -79,7 +83,16 @@ function comparePerformance(exercises, references, byIndex) {
       const benchmark = prior.get(type);
       // Equal fractional totals may differ by a few floating point units.
       const tolerance = 1e-10 * Math.max(1, Math.abs(benchmark));
-      if (value - benchmark > tolerance) types.add(type.split('@')[0]);
+      if (value - benchmark > tolerance) {
+        const label = type.split('@')[0];
+        types.add(label);
+        if (byIndex) {
+          const owner = group.owners.get(type);
+          const labels = byIndex.get(owner) || [];
+          if (!labels.includes(label)) labels.push(label);
+          byIndex.set(owner, labels);
+        }
+      }
       const fraction = benchmark > 0 ? value / benchmark : (1 - benchmark) / (1 - value);
       ratio = Math.max(ratio, Math.min(1, fraction));
     }
@@ -87,7 +100,6 @@ function comparePerformance(exercises, references, byIndex) {
     if (types.size) {
       const record = { name: group.name, mode: group.mode, types: [...types] };
       records.push(record);
-      byIndex?.set(group.lastIndex, record.types);
       progress++;
     }
   }
