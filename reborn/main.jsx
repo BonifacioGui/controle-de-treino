@@ -1,0 +1,744 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { createRoot } from 'react-dom/client';
+import {
+  House,
+  Dumbbell,
+  ChartNoAxesCombined,
+  UserRound,
+  Play,
+  Clock3,
+  List,
+  Check,
+  ChevronRight,
+  ChevronLeft,
+  X,
+  Timer,
+  Trophy,
+  Flame,
+  CalendarDays,
+  Layers,
+  SlidersHorizontal,
+  Download,
+  RotateCcw,
+  Medal,
+  Repeat2,
+} from 'lucide-react';
+import { plans, start, finish, offset, stamp, clock, total, demo } from './model';
+import './style.css';
+const labels = ['Hoje', 'Treinos', 'Evolução', 'Perfil'];
+const icons = [House, Dumbbell, ChartNoAxesCombined, UserRound];
+const key = 'solo.reborn.1';
+const fmt = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const form = (d, opts = { day: 'numeric', month: 'short' }) =>
+  new Date(d).toLocaleDateString('pt-BR', opts).replaceAll('.', '');
+function Logo() {
+  return (
+    <strong className="logo">
+      <svg viewBox="0 0 42 36">
+        <path fill="currentColor" d="M11 2H42L36 10H5ZM4 14H32L26 22H0ZM6 26H30L24 34H0Z" />
+      </svg>
+      SOLO
+    </strong>
+  );
+}
+function Sheet({ close, children }) {
+  const ref = useRef();
+  useEffect(() => {
+    const node = ref.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <article>
+        <button className="circle exit" aria-label="Fechar" onClick={close}>
+          <X />
+        </button>
+        {children}
+      </article>
+    </dialog>
+  );
+}
+export default function App() {
+  const [data, set] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(key)) || demo();
+    } catch {
+      return demo();
+    }
+  });
+  const [page, go] = useState(0),
+    [sheet, show] = useState(''),
+    [selected, choose] = useState(0),
+    [range, period] = useState(4),
+    [error, fail] = useState('');
+  const { id, history: h, session: s, goal, rest, rpg } = data,
+    p = plans[id],
+    next = (id + 1) % 3;
+  function save(newState) {
+    set(newState);
+    try {
+      localStorage.setItem(key, JSON.stringify(newState));
+      fail('');
+    } catch {
+      fail('Sem espaço para salvar neste navegador.');
+    }
+  }
+  const update = (patch) => save({ ...data, ...patch });
+  const close = () => show('');
+  function nav(i) {
+    go(i);
+    close();
+    window.scrollTo(0, 0);
+  }
+  function pick(i) {
+    choose(i);
+    show('detail');
+  }
+  const today = new Date(),
+    monday = offset(-((today.getDay() + 6) % 7)),
+    week = Array.from({ length: 7 }, (_, i) => offset(i, monday));
+  const trained = new Set(h.map((x) => stamp(new Date(x.at))));
+  const count = week.filter((d) => trained.has(stamp(d))).length;
+  const days = trained.size;
+  const mins = (i) => {
+    const log = h.filter((x) => x.id === i && x.rows.length === plans[i].moves.length * 3).slice(0, 5);
+    return log.length
+      ? Math.round(log.reduce((n, r) => n + r.seconds, 0) / 60 / log.length)
+      : plans[i].moves.length * 8;
+  };
+  function open(i) {
+    update({ id: i, session: start(i, h, data.templates[i]) });
+    nav(0);
+  }
+  function complete() {
+    save(finish(data, Date.now()));
+    show('result');
+  }
+  const stats = (n) => {
+    const a = offset(-7 * n, monday);
+    a.setHours(0, 0, 0, 0);
+    return h.filter((x) => x.at >= +a && x.at < +offset(7, a));
+  };
+  const volumes = Array.from({ length: range }, (_, i) =>
+    stats(range - 1 - i).reduce((n, x) => n + total(x.rows), 0),
+  );
+  const current = volumes.at(-1),
+    prev = volumes.at(-2),
+    best = Math.max(1, ...volumes);
+  const [entry, setEntry] = useState(null);
+  function review(x) {
+    setEntry(x);
+    show('entry');
+  }
+  const preview = selected != null ? plans[selected] : p;
+  function planRow(i) {
+    const a = plans[i];
+    return (
+      <button className="line" key={i} onClick={() => pick(i)}>
+        <img alt="" src={'/' + a.art + '.webp'} />
+        <span>
+          <small>Treino {a.letter}</small>
+          <b>{a.name}</b>
+        </span>
+        <ChevronRight />
+      </button>
+    );
+  }
+  const intro = (
+    <>
+      <small className="tag">SOLO Reborn</small>
+      <h2>Seu espaço de teste</h2>
+      <p>
+        Você começou com três fichas, cargas ilustrativas e um histórico de exemplo. Ajuste os valores antes
+        de treinar.
+      </p>
+      <p>
+        Seus registros ficam só neste navegador. Nenhum dado da sua conta SOLO é alterado. Limpar os dados do
+        site apaga os registros locais.
+      </p>
+      <button className="primary" onClick={close}>
+        Entendi
+      </button>
+    </>
+  );
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      {!s && (
+        <header>
+          <div className="top">
+            <button aria-label="Início" onClick={() => nav(0)}>
+              <Logo />
+            </button>
+            <nav>
+              {labels.map((l, i) => {
+                const Icon = icons[i];
+                return (
+                  <button key={l} aria-current={page === i ? 'page' : undefined} onClick={() => nav(i)}>
+                    <Icon />
+                    {l}
+                  </button>
+                );
+              })}
+            </nav>
+            <div className="account">
+              <button className="demo" onClick={() => show('info')}>
+                Demo
+              </button>
+              <button aria-label="Meu perfil" className="avatar" onClick={() => nav(3)}>
+                GB
+              </button>
+            </div>
+          </div>
+        </header>
+      )}
+      {s ? (
+        <Session
+          key={s.start}
+          s={s}
+          rest={rest}
+          change={(patch) => update({ session: { ...s, ...patch } })}
+          done={() => show('finish')}
+          cancel={() => show('discard')}
+        />
+      ) : (
+        <main key={page}>
+          {page === 0 && (
+            <>
+              <div className="greet">
+                <h2>
+                  Olá, Guilherme<span>.</span>
+                </h2>
+                <button onClick={() => show('calendar')}>
+                  <CalendarDays />
+                  {form(today, { weekday: 'long', day: 'numeric', month: 'long' })}
+                </button>
+              </div>
+              <section className={'hero ' + p.art} style={{ '--art': 'url(/' + p.art + '.webp)' }}>
+                <div className="caption">
+                  <small className="tag">
+                    <i />
+                    Treino de hoje <em>/</em> {p.letter}
+                  </small>
+                  <h1>
+                    {p.name.split(' & ')[0]} <span>&</span>
+                    <br />
+                    {p.name.split(' & ')[1]}
+                  </h1>
+                  <div className="meta">
+                    <span>
+                      <Dumbbell />
+                      {p.moves.length} exercícios
+                    </span>
+                    <em />
+                    <span>
+                      <Clock3 />~{mins(id)} min
+                    </span>
+                  </div>
+                  <div className="actions">
+                    <button className="primary" onClick={() => open(id)}>
+                      <Play fill="currentColor" />
+                      Iniciar treino
+                    </button>
+                    <button
+                      className="circle"
+                      title="Ver exercícios"
+                      aria-label="Ver exercícios"
+                      onClick={() => pick(id)}
+                    >
+                      <List />
+                    </button>
+                  </div>
+                </div>
+                <button className="swap" onClick={() => show('swap')}>
+                  <Repeat2 />
+                  Trocar treino
+                </button>
+              </section>
+              <div className="below">
+                <section className="panel frequency">
+                  <div className="row">
+                    <h3>Sua semana</h3>
+                    <button className="counter" onClick={() => show('goal')}>
+                      {count} <span>/ {goal} dias</span>
+                      <SlidersHorizontal />
+                    </button>
+                  </div>
+                  <div className="days">
+                    {week.map((d, i) => {
+                      const yes = trained.has(stamp(d)),
+                        now = stamp(today) === stamp(d);
+                      return (
+                        <button
+                          key={i}
+                          onClick={() => {
+                            const log = h.find((r) => stamp(new Date(r.at)) === stamp(d));
+                            if (log) review(log);
+                            else show('calendar');
+                          }}
+                          className={now ? 'now' : ''}
+                        >
+                          <small>{['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'][i]}</small>
+                          <b className={yes ? 'yes' : ''}>{yes ? <Check /> : d.getDate()}</b>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+                <section className="panel">
+                  <div className="row">
+                    <h3>Próximo treino</h3>
+                    <button className="link" onClick={() => nav(1)}>
+                      Ver todos
+                    </button>
+                  </div>
+                  {planRow(next)}
+                </section>
+              </div>
+            </>
+          )}
+          {page === 1 && (
+            <>
+              <small className="tag">Minha rotina</small>
+              <h2>Treinos</h2>
+              <section className="panel">{[id, next, (id + 2) % 3].map(planRow)}</section>
+              <p>Abra uma ficha para ajustar as cargas e repetições ou escolher o treino de hoje.</p>
+            </>
+          )}
+          {page === 2 && (
+            <>
+              <div className="row">
+                <h2>Evolução</h2>
+                <button className="soft" onClick={() => period(range === 4 ? 8 : 4)}>
+                  {range} semanas <Repeat2 />
+                </button>
+              </div>
+              <section className="panel">
+                <small className="tag">Volume semanal</small>
+                <h1>
+                  {fmt(current)} <span>kg</span>
+                </h1>
+                <p>
+                  {prev ? 'Semana anterior completa · ' + fmt(prev) + ' kg' : 'Sem treino na semana anterior'}
+                </p>
+                <div className="chart">
+                  {volumes.map((n, i) => (
+                    <div key={i}>
+                      <small>{fmt(n)}</small>
+                      <div style={{ height: Math.max(1, (125 * n) / best) }} />
+                      <small>{i === range - 1 ? 'Atual' : form(offset(-7 * (range - i - 1), monday))}</small>
+                    </div>
+                  ))}
+                </div>
+              </section>
+              <h3>Histórico</h3>
+              <section className="panel">
+                {h.length === 0 && <p>Seu primeiro treino vai aparecer aqui.</p>}
+                {h.map((x, i) => (
+                  <button key={i} className="line" onClick={() => review(x)}>
+                    <span>
+                      <small>
+                        {form(x.at)}
+                        {x.demo ? ' · Exemplo' : ''}
+                      </small>
+                      <b>{plans[x.id].name}</b>
+                    </span>
+                    <span>{fmt(total(x.rows))} kg</span>
+                    <ChevronRight />
+                  </button>
+                ))}
+              </section>
+            </>
+          )}
+          {page === 3 && (
+            <>
+              <small className="tag">Perfil</small>
+              <h2>Guilherme Bonifácio</h2>
+              {rpg && (
+                <section className="panel rank">
+                  <Medal />
+                  <small className="tag">Trajetória · Nível {1 + Math.floor(days / 5)}</small>
+                  <h1>{days >= 15 ? 'Guardião' : days >= 5 ? 'Atleta' : 'Iniciante'}</h1>
+                  <progress max={5} value={days % 5} />
+                  <p>
+                    {days} dias treinados · mais {5 - (days % 5)} para o próximo nível
+                  </p>
+                </section>
+              )}
+              <section className="panel options">
+                <button onClick={() => show('goal')}>
+                  <Flame />
+                  Meta semanal <b>{goal} dias</b>
+                </button>
+                <button onClick={() => show('rest')}>
+                  <Clock3 />
+                  Descanso <b>{rest ? clock(rest) : 'Desligado'}</b>
+                </button>
+                <button onClick={() => update({ rpg: !rpg })}>
+                  <Trophy />
+                  Progressão de nível <b>{rpg ? 'Ativa' : 'Desativada'}</b>
+                </button>
+                <button onClick={() => show('info')}>
+                  <Layers />
+                  Sobre a demonstração
+                </button>
+                <button
+                  onClick={() => {
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(
+                      new Blob([JSON.stringify(data)], { type: 'application/json' }),
+                    );
+                    a.download = 'solo-reborn.json';
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                  }}
+                >
+                  <Download />
+                  Exportar dados locais
+                </button>
+                {h.some((x) => x.demo) && (
+                  <button onClick={() => show('clear')}>
+                    <RotateCcw />
+                    Remover histórico de exemplo
+                  </button>
+                )}
+              </section>
+            </>
+          )}
+        </main>
+      )}
+      {sheet && (
+        <Sheet close={close}>
+          {sheet === 'info' && intro}
+          {sheet === 'swap' && (
+            <>
+              <h2>Trocar treino</h2>
+              {plans.map((_, i) => planRow(i))}
+            </>
+          )}
+          {sheet === 'detail' && (
+            <>
+              <small className="tag">
+                Treino {preview.letter} · {mins(selected)} min
+              </small>
+              <h2>{preview.name}</h2>
+              {preview.moves.map(([m]) => (
+                <div key={m} className="exercise">
+                  <span>{m}</span>
+                  <small>3 séries</small>
+                </div>
+              ))}
+              <button className="primary" onClick={() => open(selected)}>
+                <Play fill="currentColor" />
+                Iniciar treino
+              </button>
+              {selected !== id && (
+                <button
+                  className="flat"
+                  onClick={() => {
+                    update({ id: selected });
+                    nav(0);
+                  }}
+                >
+                  Escolher para hoje
+                </button>
+              )}
+              <button className="flat" onClick={() => show('edit')}>
+                Editar cargas e repetições
+              </button>
+            </>
+          )}
+          {sheet === 'edit' && (
+            <Edit
+              rows={start(selected, h, data.templates[selected]).rows}
+              submit={(rows) => {
+                update({ templates: { ...data.templates, [selected]: rows } });
+                show('detail');
+              }}
+            />
+          )}
+          {sheet === 'calendar' && (
+            <>
+              <h2>Esta semana</h2>
+              {week.map((d, i) => (
+                <div className="exercise" key={i}>
+                  <span>{form(d, { weekday: 'short', day: 'numeric' })}</span>
+                  {h
+                    .filter((x) => stamp(new Date(x.at)) === stamp(d))
+                    .map((x) => plans[x.id].name)
+                    .join(', ') || '—'}
+                </div>
+              ))}
+              <button className="flat" onClick={() => nav(2)}>
+                Ver histórico
+              </button>
+            </>
+          )}
+          {['rest', 'goal'].includes(sheet) && (
+            <>
+              <h2>{sheet === 'rest' ? 'Descanso' : 'Meta semanal'}</h2>
+              {(sheet === 'rest' ? [0, 30, 45, 60, 75, 90, 120, 180] : [1, 2, 3, 4, 5, 6, 7]).map((n) => (
+                <button
+                  key={n}
+                  className="line"
+                  onClick={() => {
+                    update({ [sheet]: n });
+                    close();
+                  }}
+                >
+                  {sheet === 'rest' ? (n ? clock(n) : 'Desligado') : n + ' ' + (n === 1 ? 'dia' : 'dias')}
+                  {data[sheet] === n && <Check />}
+                </button>
+              ))}
+            </>
+          )}
+          {sheet === 'clear' && (
+            <>
+              <h2>Remover exemplos?</h2>
+              <p>Os treinos que você registrou ficam salvos. O nível será recalculado.</p>
+              <button
+                className="primary"
+                onClick={() => {
+                  update({ history: h.filter((x) => !x.demo) });
+                  close();
+                }}
+              >
+                Remover exemplos
+              </button>
+            </>
+          )}
+          {sheet === 'discard' && (
+            <>
+              <h2>Descartar treino?</h2>
+              <p>As séries desta sessão serão apagadas.</p>
+              <button className="primary" onClick={close}>
+                Continuar treino
+              </button>
+              <button
+                className="flat"
+                onClick={() => {
+                  update({ session: null });
+                  nav(0);
+                }}
+              >
+                Descartar sessão
+              </button>
+            </>
+          )}
+          {sheet === 'finish' && (
+            <>
+              <h2>Finalizar treino?</h2>
+              <p>
+                {s.rows.filter((x) => x.done).length} de {s.rows.length} séries concluídas. Só as séries
+                marcadas vão para o histórico.
+              </p>
+              <button className="primary" onClick={complete}>
+                Salvar treino
+              </button>
+              <button className="flat" onClick={close}>
+                Continuar treino
+              </button>
+            </>
+          )}
+          {['entry', 'result'].includes(sheet) && (
+            <Summary x={sheet === 'entry' ? entry : h[0]} done={sheet === 'result'} close={() => nav(0)} />
+          )}
+        </Sheet>
+      )}
+    </>
+  );
+}
+function Summary({ x, done, close }) {
+  return (
+    <>
+      {done && <Trophy className="accent" />}
+      <small className="tag">{done ? 'Treino concluído' : form(x.at) + (x.demo ? ' · Exemplo' : '')}</small>
+      <h2>{plans[x.id].name}</h2>
+      <p>
+        {clock(x.seconds)} · {x.rows.length} {x.rows.length === 1 ? 'série' : 'séries'} · {fmt(total(x.rows))}{' '}
+        kg de volume
+      </p>
+      {[...new Set(x.rows.map((r) => r.name))].map((name) => (
+        <div className="exercise" key={name}>
+          <span>{name}</span>
+          <small>
+            {x.rows
+              .filter((r) => r.name === name)
+              .map((r) => fmt(r.kg) + ' kg × ' + r.reps)
+              .join(' · ')}
+          </small>
+        </div>
+      ))}
+      {done && (
+        <button className="primary" onClick={close}>
+          Voltar ao início
+        </button>
+      )}
+    </>
+  );
+}
+function valid(r) {
+  return /^\d{1,4}([.,]\d{1,2})?$/.test(String(r.kg)) && /^\d{1,3}$/.test(String(r.reps)) && +r.reps > 0;
+}
+const numbers = (r) => ({ ...r, kg: Number(String(r.kg).replace(',', '.')), reps: Number(r.reps) });
+function Inputs({ r, edit }) {
+  return ['kg', 'reps'].map((k) => (
+    <input
+      key={k}
+      aria-label={r.name + ' série ' + (r.n + 1) + ' ' + k}
+      inputMode={k === 'kg' ? 'decimal' : 'numeric'}
+      disabled={r.done}
+      value={r[k]}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => edit({ ...r, [k]: e.target.value })}
+    />
+  ));
+}
+function Edit({ rows, submit }) {
+  const [temp, set] = useState(rows);
+  return (
+    <>
+      <h2>Editar ficha</h2>
+      <p>Carga total em kg e repetições por série</p>
+      {temp.map((r, i) => (
+        <React.Fragment key={i}>
+          {r.n === 0 && <h3>{r.name}</h3>}
+          <div className="set">
+            {r.n + 1}
+            <Inputs r={r} edit={(v) => set(temp.map((a, j) => (i === j ? v : a)))} />
+          </div>
+        </React.Fragment>
+      ))}
+      <button disabled={!temp.every(valid)} className="primary" onClick={() => submit(temp.map(numbers))}>
+        Salvar ficha
+      </button>
+    </>
+  );
+}
+function Session({ s, rest, change, cancel, done }) {
+  const [now, tick] = useState(Date.now),
+    [menu, list] = useState(false);
+  useEffect(() => {
+    const t = setInterval(() => tick(Date.now()), 500);
+    return () => clearInterval(t);
+  }, []);
+  const p = plans[s.id],
+    moves = p.moves,
+    i = s.index,
+    checked = s.rows.filter((r) => r.done).length;
+  const left = Math.max(0, Math.ceil((s.rest - now) / 1000));
+  function set(v, patch = {}) {
+    change({ rows: s.rows.map((r) => (r.index === v.index && r.n === v.n ? v : r)), ...patch });
+  }
+  return (
+    <main className="session">
+      <div className="row">
+        <button className="circle" aria-label="Sair do treino" onClick={cancel}>
+          <X />
+        </button>
+        <b>
+          <Timer /> {clock(Math.max(0, Math.floor((now - s.start) / 1000)))}
+        </b>
+        <button className="link" disabled={!checked} onClick={done}>
+          Finalizar
+        </button>
+      </div>
+      <progress value={checked} max={s.rows.length} />
+      <div className="row">
+        <small className="tag">
+          Exercício {i + 1} de {moves.length}
+        </small>
+        <button className="soft" onClick={() => list(true)}>
+          <List />
+          {checked}/{s.rows.length} séries
+        </button>
+      </div>
+      <h2>{moves[i][0]}</h2>
+      <p>Confira a carga total e marque cada série.</p>
+      <div className="set">
+        <small>Série</small>
+        <small>Kg total</small>
+        <small>Reps</small>
+        <Check />
+      </div>
+      {s.rows
+        .filter((r) => r.index === i)
+        .map((r) => (
+          <div key={r.n} className={'set ' + (r.done ? 'checked' : '')}>
+            <b>{r.n + 1}</b>
+            <Inputs r={r} edit={set} />
+            <button
+              className="circle"
+              disabled={!valid(r)}
+              aria-label={(r.done ? 'Desmarcar' : 'Concluir') + ' série ' + (r.n + 1)}
+              aria-pressed={r.done}
+              onClick={() => {
+                const t = Date.now();
+                tick(t);
+                set(
+                  { ...numbers(r), done: !r.done },
+                  { rest: r.done || checked + 1 === s.rows.length ? 0 : t + 1000 * rest },
+                );
+              }}
+            >
+              <Check />
+            </button>
+          </div>
+        ))}
+      {left > 0 && (
+        <div className="rest">
+          <b>Descanso {clock(left)}</b>
+          <button aria-label="Adicionar quinze segundos" onClick={() => change({ rest: s.rest + 15000 })}>
+            +15 s
+          </button>
+          <button onClick={() => change({ rest: 0 })}>Pular</button>
+        </div>
+      )}
+      <div className="actions">
+        <button
+          className="circle"
+          aria-label="Exercício anterior"
+          disabled={!i}
+          onClick={() => change({ index: i - 1 })}
+        >
+          <ChevronLeft />
+        </button>
+        {i < moves.length - 1 ? (
+          <button className="primary" onClick={() => change({ index: i + 1 })}>
+            Próximo exercício
+          </button>
+        ) : (
+          <button className="primary" disabled={!checked} onClick={done}>
+            Finalizar treino
+          </button>
+        )}
+      </div>
+      {menu && (
+        <Sheet close={() => list(false)}>
+          <h2>{p.name}</h2>
+          {moves.map(([name], j) => (
+            <button
+              key={name}
+              className="line"
+              onClick={() => {
+                change({ index: j });
+                list(false);
+              }}
+            >
+              {name}
+              <small>{s.rows.filter((r) => r.done && r.index === j).length}/3</small>
+            </button>
+          ))}
+        </Sheet>
+      )}
+    </main>
+  );
+}
+createRoot(document.getElementById('root')).render(<App />);

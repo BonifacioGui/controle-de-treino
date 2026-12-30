@@ -1,0 +1,15 @@
+import { it, expect } from 'vitest';
+import { start, finish, demo, total } from './model';
+it('retoma um treino parcial e avança só depois de salvar uma série', () => {
+  const state = demo();
+  state.session = start(0, state.history);
+  expect(finish(state, Date.now())).toBe(state);
+  state.session.rows[2] = { ...state.session.rows[2], kg: 47.5, reps: 8, done: true };
+  const saved = finish(JSON.parse(JSON.stringify(state)), Date.now());
+  expect(total(saved.history[0].rows)).toBe(380);
+  expect(saved.id).toBe(1);
+  expect(saved.session).toBe(null);
+  const resumed = start(0, saved.history);
+  expect(resumed.rows[0].kg).toBe(40);
+  expect(resumed.rows[2].kg).toBe(47.5);
+});
