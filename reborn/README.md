@@ -20,9 +20,18 @@ O histórico de exemplo pode ser removido no Perfil. Os dados desta demonstraç�
 
 ## Progressão dupla opcional
 
-Em Treinos, abra uma ficha e escolha **Editar séries e progressão**. Ative a progressão nos exercícios desejados e informe a faixa de repetições e o menor incremento de carga total disponível. A sugestão aparece no exercício e exige confirmação. É possível desfazer o preenchimento antes de editar ou concluir uma série.
+Em Fichas, abra uma ficha e escolha **Editar exercícios e progressão**. Ative a progressão nos exercícios desejados e informe a faixa de repetições e o menor incremento de carga total disponível. A sugestão aparece no exercício e exige confirmação. É possível desfazer o preenchimento antes de editar ou concluir uma série.
 
 - O histórico só serve de referência para a mesma ficha e exercício, com todas as séries previstas, carga uniforme positiva e sem exemplos. Uma edição da ficha tem precedência sobre o preenchimento pela sessão anterior.
 - Ao concluir as séries do exercício, o registro de esforço é opcional. Sem ele, ou com esforço no limite, não há aumento sugerido. O esforço não altera XP nem recordes.
 - Com folga e dentro da faixa, a proposta acrescenta uma repetição à primeira série com menos repetições. Duas sessões consecutivas com folga no topo da faixa e mesma carga permitem sugerir um passo de carga e reiniciar no mínimo.
 - Quatro resultados iguais geram um sinal de repetição. Duas quedas consecutivas de repetições totais com carga constante suspendem o aumento sugerido. São regras experimentais locais, sem serviço de IA.
+
+## Biblioteca e substituições
+
+A biblioteca em Fichas reutiliza os 300 itens de exerciseCatalog e os guias por família de exerciseInstructions. Os guias são referências textuais compartilhadas entre variações. A busca consulta também músculos, equipamentos e apelidos. Os resultados de busca nunca são usados para associar recordes por semelhança.
+
+- No editor, salve a troca para alterar a ficha. Durante o treino, a mudança vale apenas na sessão atual e só está disponível antes da primeira série registrada do exercício.
+- A substituição preserva a quantidade de séries, exige a mesma família e grupo e exclui exercícios já presentes. Nem todo item da biblioteca tem uma alternativa compatível com as três fichas atuais.
+- Carga e repetições vêm do último registro real da própria variação. Sem referência, os campos ficam vazios. A meta da variação anterior não é copiada.
+- Os 17 movimentos iniciais preservam seus identificadores locais. A correspondência usa barra para os supinos reto e inclinado, a rosca direta e o tríceps na polia, e halteres para o crucifixo. Registros antigos genéricos não informam o equipamento usado. O ID local pullover continua sendo Pull-down de costas. O Pullover de peito recebe catalog:pullover.

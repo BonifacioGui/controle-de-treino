@@ -878,3 +878,41 @@ article h3 {
 .goalEditor [role='status'], .guidance summary { color: var(--accent); }
 .guidance summary { padding-block: 12px; cursor: pointer; font-weight: 700; }
 .guidance, .effort { margin: 0 0 15px; }
+
+.library input, .library select, .moveGuide select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 9px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid #737478;
+  border-radius: 10px;
+}
+.libraryFilters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.library .line {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 56px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.library .line small { display: block; margin-top: 4px; }
+.library summary, .moveGuide summary {
+  font-size: .92rem;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 13px 0;
+}
+.moveGuide[open] { padding-bottom: 15px; border-bottom: 1px solid var(--line); }
+.moveGuide .soft { height: auto; padding-block: 12px; }
+.guideBody { line-height: 1.55; }
+.guideBody h4 { margin: 16px 0 4px; }
+.guideBody p, .moveGuide p { margin: 8px 0 12px; }
+.guideBody ul { padding-inline-start: 22px; }
+.session .moveGuide + .pastSets { margin-top: 0; }

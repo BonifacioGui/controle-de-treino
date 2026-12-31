@@ -1,3 +1,5 @@
+import { ExerciseLibrary, MoveGuide } from './ExerciseLibrary';
+import { replaceMove } from './replacement';
 import { GoalEditor, Guidance } from './Guidance';
 import { parseGoal, prepareSession } from './progression';
 import { visibleHistory, recent, comparison, nextPending } from './coaching';
@@ -358,7 +360,10 @@ export default function App() {
           {page === 1 && (
             <>
               <small className="tag">Minha rotina</small>
-              <h2>Fichas</h2>
+              <div className="row">
+                <h2>Fichas</h2>
+                <button className="soft" onClick={() => show('library')}>Biblioteca</button>
+              </div>
               <section className="panel">{[id, next, (id + 2) % 3].map(planRow)}</section>
               <p>Abra uma ficha para ajustar as cargas e repetições ou escolher o treino de hoje.</p>
             </>
@@ -498,6 +503,7 @@ export default function App() {
       {sheet && (
         <Sheet close={close}>
           {sheet === 'info' && intro}
+          {sheet === 'library' && <ExerciseLibrary history={h} />}
           {sheet === 'swap' && (
             <>
               <h2>Trocar treino</h2>
@@ -512,7 +518,7 @@ export default function App() {
               <h2>{preview.name}</h2>
               {preview.moves.map(([m], j) => (
                 <div key={m} className="exercise">
-                  <span>{m}</span>
+                  <span>{data.templates[selected]?.find((r) => r.index === j)?.name ?? m}</span>
                   <small>{data.templates[selected]?.filter((r) => r.index === j).length ?? 3} série(s)</small>
                 </div>
               ))}
@@ -532,12 +538,13 @@ export default function App() {
                 </button>
               )}
               <button className="flat" onClick={() => show('edit')}>
-                Editar séries e progressão
+                Editar exercícios e progressão
               </button>
             </>
           )}
           {sheet === 'edit' && (
             <Edit
+              history={h}
               rows={start(selected, h, data.templates[selected]).rows}
               goals={data.goals?.[selected]}
               submit={(rows, goals) => {
@@ -721,7 +728,7 @@ function Inputs({ r, edit }) {
     />
   ));
 }
-function Edit({ rows, goals, submit }) {
+function Edit({ rows, goals, submit, history }) {
   const [draft, setDraft] = useState(goals ?? {});
   const parsed = Object.entries(draft).filter(([, goal]) => goal).map(([id, goal]) => [id, parseGoal(goal)]);
   const ready = parsed.every(([, goal]) => goal);
@@ -729,7 +736,7 @@ function Edit({ rows, goals, submit }) {
   return (
     <>
       <h2>Editar ficha</h2>
-      <p>Carga total em kg e repetições por série</p>
+      <p>Informe carga total em kg e repetições por série. Em exercícios sem carga externa, use 0 kg.</p>
       {temp.map((r, i) => (
         <React.Fragment key={i}>
           {r.n === 0 && (
@@ -762,6 +769,13 @@ function Edit({ rows, goals, submit }) {
             </div>
           )}
           {r.n === 0 && (
+            <MoveGuide key={exerciseId(r)} rows={temp} index={r.index} history={history}
+              onSwap={(id) => {
+                set(replaceMove(temp, r.index, id, history, Date.now()));
+                setDraft({ ...draft, [exerciseId(r)]: null });
+              }} />
+          )}
+          {r.n === 0 && (
             <GoalEditor name={r.name} goal={draft[exerciseId(r)]}
               setGoal={(goal) => setDraft({ ...draft, [exerciseId(r)]: goal })} />
           )}
@@ -786,7 +800,7 @@ function Session({ history, s, rest, change, cancel, done }) {
     return () => clearInterval(t);
   }, []);
   const p = plans[s.id],
-    moves = p.moves,
+    moves = p.moves.map(([name], j) => [s.rows.find((r) => r.index === j)?.name ?? name]),
     i = s.index,
     checked = s.rows.filter((r) => r.done).length;
   const moveId = exerciseId(s.rows.find((r) => r.index === i));
@@ -845,6 +859,12 @@ function Session({ history, s, rest, change, cancel, done }) {
         </button>
       </div>
       <h2>{moves[i][0]}</h2>
+      <MoveGuide key={'guide-' + moveId} rows={s.rows} index={i} history={history} live
+        onSwap={(id) => change({
+          rows: replaceMove(s.rows, i, id, history, s.start),
+          beforeSuggestion: { ...s.beforeSuggestion, [moveId]: null },
+          effort: { ...s.effort, [moveId]: null },
+        })} />
       {records.length ? (
         <details className="pastSets" key={moveId}>
           <summary>

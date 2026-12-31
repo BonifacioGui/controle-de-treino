@@ -1,3 +1,4 @@
+import { byExercise, resolveCatalogName } from './catalog';
 export const plans = [
   {
     name: 'Costas & Bíceps',
@@ -49,8 +50,8 @@ const moves = plans.flatMap((plan) => plan.moves);
 const byName = new Map(moves.map(([name, , , id]) => [canonical(name), id]));
 const byId = new Map(moves.map(([name, , , id]) => [id, name]));
 export const exerciseId = (row) =>
-  row.exerciseId || byName.get(canonical(row.name)) || 'legacy:' + canonical(row.name);
-export const displayName = (row) => byId.get(exerciseId(row)) || row.name;
+  row.exerciseId || byName.get(canonical(row.name)) || resolveCatalogName(canonical(row.name)) || 'legacy:' + canonical(row.name);
+export const displayName = (row) => byId.get(exerciseId(row)) || byExercise.get(exerciseId(row))?.name || row.name;
 const slot = (row) => exerciseId(row) + '/' + row.n;
 export function progress(entry) {
   const expected = new Set(

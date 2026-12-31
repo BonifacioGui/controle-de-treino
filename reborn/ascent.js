@@ -1,3 +1,4 @@
+import { byExercise } from './catalog';
 import { battle, openingHP, strike } from './battle';
 export { battle } from './battle';
 import { progress, exerciseId, displayName, stamp, offset } from './model';
@@ -46,7 +47,7 @@ export const countByGroup = (entries) => {
   const out = {};
   for (const e of entries)
     for (const row of e.rows) {
-      const group = muscles[displayName(row)];
+      const group = byExercise.get(exerciseId(row))?.region ?? muscles[displayName(row)];
       if (!group || !row.done) continue;
       (out[group] ??= []).push(row);
     }
