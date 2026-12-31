@@ -839,3 +839,42 @@ article h3 {
  .stamp .soft{padding:0 12px}
 }
 @media(prefers-reduced-motion:reduce){.gallery button:hover svg{transform:none}}
+
+.goalEditor {
+  margin-top: 8px;
+  font-size: .9rem;
+}
+.goalEditor > label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  cursor: pointer;
+}
+.goalEditor input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--action);
+}
+.goalEditor > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.goalEditor > div input {
+  width: 100%;
+  border: 1px solid #757579;
+  background: var(--canvas);
+  padding: 10px 6px;
+  margin-top: 5px;
+  border-radius: 10px;
+  text-align: center;
+}
+.goalEditor small, .guidance small {
+  display: block;
+  margin-block: 8px;
+  line-height: 1.5;
+}
+.goalEditor [role='status'], .guidance summary { color: var(--accent); }
+.guidance summary { padding-block: 12px; cursor: pointer; font-weight: 700; }
+.guidance, .effort { margin: 0 0 15px; }

@@ -17,3 +17,12 @@ O histórico de exemplo pode ser removido no Perfil. Os dados desta demonstraç�
 - Após o primeiro treino próprio, os exemplos continuam armazenados até a remoção manual, mas saem do histórico exibido, dos recordes, do mapa muscular e dos cálculos de progressão. Os valores iniciais das fichas ainda são ilustrativos.
 - A comparação usa a série de maior carga total de cada sessão, com desempate por repetições. O histórico anterior à sessão consultada é a única referência. Uma mudança em sentidos opostos é descrita como mudança de intensidade.
 - Os graus de domínio de classe usam uma, duas e quatro vezes a meta original. Monarca acompanha o menor grau entre as cinco especialidades. Os graus não concedem XP.
+
+## Progressão dupla opcional
+
+Em Treinos, abra uma ficha e escolha **Editar séries e progressão**. Ative a progressão nos exercícios desejados e informe a faixa de repetições e o menor incremento de carga total disponível. A sugestão aparece no exercício e exige confirmação. É possível desfazer o preenchimento antes de editar ou concluir uma série.
+
+- O histórico só serve de referência para a mesma ficha e exercício, com todas as séries previstas, carga uniforme positiva e sem exemplos. Uma edição da ficha tem precedência sobre o preenchimento pela sessão anterior.
+- Ao concluir as séries do exercício, o registro de esforço é opcional. Sem ele, ou com esforço no limite, não há aumento sugerido. O esforço não altera XP nem recordes.
+- Com folga e dentro da faixa, a proposta acrescenta uma repetição à primeira série com menos repetições. Duas sessões consecutivas com folga no topo da faixa e mesma carga permitem sugerir um passo de carga e reiniciar no mínimo.
+- Quatro resultados iguais geram um sinal de repetição. Duas quedas consecutivas de repetições totais com carga constante suspendem o aumento sugerido. São regras experimentais locais, sem serviço de IA.

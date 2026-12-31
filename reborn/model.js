@@ -117,6 +117,8 @@ export function finish(state, now) {
     id: s.id,
     planned: s.rows.map(slot),
     battleVersion: 2,
+    goals: s.goals,
+    effort: s.effort,
     rows,
     seconds: Math.max(1, Math.floor((now - s.start) / 1000)),
     at: now,

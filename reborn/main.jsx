@@ -1,3 +1,5 @@
+import { GoalEditor, Guidance } from './Guidance';
+import { parseGoal, prepareSession } from './progression';
 import { visibleHistory, recent, comparison, nextPending } from './coaching';
 import { Profile } from './Profile';
 import { Body } from './Body';
@@ -149,7 +151,7 @@ export default function App() {
       : plans[i].moves.length * 8;
   };
   function open(i) {
-    update({ id: i, session: start(i, h, data.templates[i]) });
+    update({ id: i, session: prepareSession(i, h, data.templates[i], data.goals?.[i]) });
     nav(0);
   }
   function complete() {
@@ -530,16 +532,19 @@ export default function App() {
                 </button>
               )}
               <button className="flat" onClick={() => show('edit')}>
-                Editar cargas e repetições
+                Editar séries e progressão
               </button>
             </>
           )}
           {sheet === 'edit' && (
             <Edit
               rows={start(selected, h, data.templates[selected]).rows}
-              submit={(rows) => {
-                update({ templates: { ...data.templates, [selected]: rows } });
-                show('detail');
+              goals={data.goals?.[selected]}
+              submit={(rows, goals) => {
+                if (update({
+                  templates: { ...data.templates, [selected]: rows },
+                  goals: { ...data.goals, [selected]: goals },
+                })) show('detail');
               }}
             />
           )}
@@ -683,6 +688,9 @@ function Summary({ history, fighter, x, done, close, game, rpg }) {
                   </span>
                 )),
               )}
+              {x.effort?.[id] && (
+                <span className="delta">{x.effort[id] === 'reserve' ? 'Com folga' : 'No limite'}</span>
+              )}
               {!marks.length && delta && <span className="delta">Melhor série · {delta}</span>}
             </small>
           </div>
@@ -713,7 +721,10 @@ function Inputs({ r, edit }) {
     />
   ));
 }
-function Edit({ rows, submit }) {
+function Edit({ rows, goals, submit }) {
+  const [draft, setDraft] = useState(goals ?? {});
+  const parsed = Object.entries(draft).filter(([, goal]) => goal).map(([id, goal]) => [id, parseGoal(goal)]);
+  const ready = parsed.every(([, goal]) => goal);
   const [temp, set] = useState(rows);
   return (
     <>
@@ -750,13 +761,18 @@ function Edit({ rows, submit }) {
               </div>
             </div>
           )}
+          {r.n === 0 && (
+            <GoalEditor name={r.name} goal={draft[exerciseId(r)]}
+              setGoal={(goal) => setDraft({ ...draft, [exerciseId(r)]: goal })} />
+          )}
           <div className="set">
             {r.n + 1}
             <Inputs r={r} edit={(v) => set(temp.map((a, j) => (i === j ? v : a)))} />
           </div>
         </React.Fragment>
       ))}
-      <button disabled={!temp.every(valid)} className="primary" onClick={() => submit(temp.map(numbers))}>
+      <button disabled={!ready || !temp.every(valid)} className="primary"
+        onClick={() => submit(temp.map(numbers), Object.fromEntries(parsed))}>
         Salvar ficha
       </button>
     </>
@@ -778,7 +794,15 @@ function Session({ history, s, rest, change, cancel, done }) {
   const next = nextPending(s.rows, i);
   const left = Math.max(0, Math.ceil((s.rest - now) / 1000));
   function set(v, patch = {}) {
-    change({ rows: s.rows.map((r) => (r.index === v.index && r.n === v.n ? v : r)), ...patch });
+    change({
+      rows: s.rows.map((r) => (r.index === v.index && r.n === v.n ? v : r)),
+      ...(s.goals?.[moveId] && {
+        edited: { ...s.edited, [moveId]: true },
+        beforeSuggestion: { ...s.beforeSuggestion, [moveId]: null },
+      }),
+      ...(s.effort?.[moveId] && { effort: { ...s.effort, [moveId]: null } }),
+      ...patch,
+    });
   }
   return (
     <main className="session">
@@ -838,6 +862,9 @@ function Session({ history, s, rest, change, cancel, done }) {
         </details>
       ) : (
         <p>Confira a carga total e marque cada série.</p>
+      )}
+      {s.goals?.[moveId] && (
+        <Guidance key={moveId} history={history} session={s} id={moveId} change={change} />
       )}
       <div className="set">
         <small>Série</small>
