@@ -802,7 +802,13 @@ function Session({ history, s, rest, change, cancel, done }) {
         aria-valuemax={s.rows.length}
       >
         {s.rows.map((r, j) => (
-          <i key={j} className={r.done ? 'filled' : r.index === i ? 'active' : ''} />
+          <i
+            key={j}
+            className={[
+              r.done ? 'filled' : r.index === i ? 'active' : '',
+              s.rows[j + 1]?.index !== r.index ? 'endMove' : '',
+            ].join(' ')}
+          />
         ))}
       </div>
       <div className="row">

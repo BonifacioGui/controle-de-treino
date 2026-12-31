@@ -1,26 +1,11 @@
-:root {
-  --amber: #51c6c1;
-  --gold: #61d6d1;
-  --red: #fb7185;
-}
 .hero:before {
   filter: grayscale(1) contrast(1.08);
 }
 .hero .current {
-  stroke: #61d6d1;
-}
-.primary {
-  color: #141619;
-  background: linear-gradient(115deg, #83e6df, #52cdc9);
-  box-shadow: inset 0 1px #ffffff26;
-}
-.primary:hover {
-  color: #141619;
-  background: #98f2ea;
+  stroke-opacity: .48;
 }
 .avatar {
   background: #202327 url(/male.webp) 19% 0/590% auto;
-  box-shadow: 0 0 0 2px #51c6c15c;
   color: transparent;
 }
 .avatar:hover {
@@ -40,7 +25,7 @@
 }
 .gold,
 .gold svg,
-.reward div:not(.row) {
+.newInsignia {
   color: var(--gold);
 }
 .switcher {
@@ -48,7 +33,7 @@
   gap: 4px;
   margin-block: 12px;
   border-radius: 14px;
-  background: #0f1216;
+  background: var(--canvas);
   padding: 4px;
   max-width: 420px;
 }
@@ -61,8 +46,8 @@
   border-radius: 10px;
 }
 .switcher button[aria-pressed='true'] {
-  background: #174143;
-  color: #a4f4ed;
+  background: var(--selected);
+  color: var(--accent);
 }
 .sections {
   margin-top: 18px;
@@ -202,7 +187,7 @@
   gap: 10px;
 }
 .fold input {
-  background: #0f1216;
+  background: var(--canvas);
   border: 1px solid #ffffff24;
   border-radius: 12px;
   padding: 12px;
@@ -256,7 +241,7 @@
   max-width: 520px;
   overflow: hidden;
   border-radius: 20px;
-  background: #070a0e;
+  background: var(--canvas);
   width: 100%;
 }
 .anatomy img,
@@ -278,8 +263,8 @@
   cursor: pointer;
 }
 .anatomy g.trained {
-  fill: #ff6614b8;
-  stroke: #61d6d1;
+  fill: #ff642eb8;
+  stroke: var(--accent);
   stroke-width: 1.8;
 }
 .anatomy g.chosen {
@@ -288,7 +273,7 @@
   stroke-width: 3;
 }
 .anatomy g.chosen.trained {
-  fill: #ff7619cf;
+  fill: #ff642ed9;
 }
 .anatomy g:hover,
 .anatomy g:focus-visible {
@@ -318,12 +303,12 @@
   padding: 0 11px;
 }
 .groupList svg {
-  color: var(--accent);
+  color: var(--success);
   width: 16px;
 }
 .groupList button[aria-pressed='true'] {
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .compact .maplayout {
   display: block;
@@ -486,7 +471,7 @@
   display: grid;
   place-content: center;
   padding: 7px 0;
-  background: #21262b;
+  background: #242529;
   font-size: clamp(0.63rem, 2.7vw, 0.83rem);
   border-radius: 10px;
   min-height: 55px;
@@ -494,7 +479,7 @@
 .forms button[aria-pressed='true'] {
   color: var(--accent);
   box-shadow: inset 0 0 0 1px;
-  background: #133a3c;
+  background: var(--selected);
 }
 .forms small {
   font-size: 0.72rem;
@@ -521,17 +506,17 @@
 .panel.identity {
   padding: 0;
   overflow: hidden;
-  background: #10151b;
+  background: var(--panel);
 }
 .heroPortrait {
   width: min(100%, 400px);
   aspect-ratio: 1;
   margin: auto;
   position: relative;
-  box-shadow: inset 0 -45px 35px -20px #10151b;
+  box-shadow: inset 0 -45px 35px -20px var(--panel);
 }
 .identity:has(.heroPortrait) {
-  background: linear-gradient(black 50%, #10151b 65%);
+  background: linear-gradient(black 50%, var(--panel) 65%);
 }
 .bioInfo {
   padding: 20px 24px 24px;
@@ -562,7 +547,7 @@
 .measures summary {
   cursor: pointer;
   padding: 16px 0;
-  color: var(--accent);
+  color: var(--ink);
   font-weight: 700;
 }
 .profileSide details,
@@ -606,9 +591,9 @@
   min-width: 0;
   width: 100%;
   border-radius: 10px;
-  background: #0b0f13;
+  background: var(--canvas);
   color: white;
-  border: 1px solid #455865;
+  border: 1px solid #68696d;
   padding: 10px;
   font: inherit;
   min-height: 46px;
@@ -666,11 +651,11 @@
   filter: none;
 }
 .anatomy.neutral .trained {
-  fill: #61d6d15c;
-  stroke: #61d6d1;
+  fill: #ff642e75;
+  stroke: var(--accent);
 }
 .anatomy.neutral .chosen.trained {
-  fill: #61d6d1ac;
+  fill: #ff642ec4;
   stroke: white;
 }
 .uniforms {
@@ -684,7 +669,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  background: #0b1015;
+  background: var(--canvas);
   border: 1px solid #ffffff21;
   border-radius: 16px;
   padding: 0;
@@ -712,7 +697,7 @@
   padding: 4px;
   border-radius: 50%;
   background: var(--accent);
-  color: #10151b;
+  color: var(--panel);
 }
 .uniforms b {
   padding: 9px 8px 4px;
@@ -767,7 +752,7 @@
 }
 .pastSets {
   margin: 12px 0 20px;
-  color: #bdd0d1;
+  color: #c9c6c4;
   font-size: 0.92rem;
 }
 .pastSets summary {
@@ -780,7 +765,7 @@
 .exercise .delta {
   display: block;
   margin-top: 4px;
-  color: #bdd0d1;
+  color: #c9c6c4;
 }
 .bioInfo h2, .newInsignia {
   display: flex;
@@ -820,6 +805,6 @@
 .exercise .recordGain {
   display: block;
   margin-top: 5px;
-  color: var(--accent);
+  color: var(--gold);
   font-variant-numeric: tabular-nums;
 }

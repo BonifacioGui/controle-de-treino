@@ -15,10 +15,17 @@
 }
 :root {
   color-scheme: dark;
-  --accent: #61d6d1;
-  --gray: #adb9c5;
+  --canvas: #0d0e10;
+  --ink: #f3f3f1;
+  --action: #ff642e;
+  --accent: #ff9364;
+  --selected: #42241a;
+  --success: #52c98b;
+  --gold: #ebc36b;
+  --red: #fb7185;
+  --gray: #a0a3aa;
   --line: #ffffff14;
-  --panel: #171a1e;
+  --panel: #17191d;
 }
 body,
 input,
@@ -26,11 +33,11 @@ button {
   font:
     16px Manrope,
     system-ui;
-  color: #f1f5f7;
+  color: var(--ink);
 }
 body {
   min-height: 100dvh;
-  background: radial-gradient(ellipse at 42% 0%, #10151b, transparent 64%) !important;
+  background: radial-gradient(ellipse at 42% 0%, #201b19, transparent 58%), var(--canvas);
 }
 button,
 nav,
@@ -108,7 +115,7 @@ small {
 }
 header {
   border-bottom: 1px solid var(--line);
-  background: #0c0f13;
+  background: var(--canvas);
 }
 .top,
 main {
@@ -135,7 +142,7 @@ main {
 .logo svg {
   height: 32px;
   width: 37px;
-  color: var(--accent);
+  color: var(--action);
   transform: skew(-6deg);
 }
 nav {
@@ -144,18 +151,16 @@ nav {
 }
 nav button {
   height: 100%;
-  color: #a3aaad;
+  color: var(--gray);
   font-size: 0.94rem;
   position: relative;
 }
 nav [aria-current],
 .accent,
-.greet h2 span,
 .counter,
 .link,
 .now small,
 .options b,
-.session .checked b,
 .rest b {
   color: var(--accent);
 }
@@ -165,7 +170,7 @@ nav [aria-current]:after {
   inset: auto 0 -1px;
   height: 3px;
   border-radius: 3px;
-  background: var(--accent);
+  background: var(--action);
 }
 .account {
   gap: 20px;
@@ -179,7 +184,7 @@ nav [aria-current]:after {
 .avatar {
   background: #303337;
   color: #eceff3;
-  border: 1px solid #508584;
+  border: 1px solid var(--line);
   width: 44px;
   border-radius: 50%;
   font-size: 0.88rem;
@@ -233,12 +238,18 @@ main > * + * {
   gap: 12px;
   text-transform: uppercase;
   letter-spacing: 0.155em;
-  color: var(--accent);
+  color: #c4c4c6;
   font-weight: 800;
   font-size: 0.8rem;
 }
+.hero .tag svg, .session .tag svg, h1 span {
+  color: var(--action);
+}
+.exercise .tag {
+  color: var(--gold);
+}
 .tag em {
-  opacity: 0.55;
+  color: var(--gray);
 }
 h1 {
   font: 800 clamp(4rem, 7.65vw, 6.8rem)/0.96 Sport;
@@ -246,9 +257,7 @@ h1 {
   letter-spacing: -0.023em;
   margin: 20px 0 24px;
 }
-h1 span {
-  color: var(--accent);
-}
+
 .meta {
   gap: 18px;
   color: #e3e7e6;
@@ -275,18 +284,25 @@ h1 span {
   border-radius: 16px;
 }
 .primary {
-  background: var(--accent);
-  color: #13161a;
+  background: linear-gradient(115deg, #ff8050, var(--action) 80%);
+  box-shadow: inset 0 1px #ffffff26;
+  color: var(--canvas);
   padding: 0 32px;
   font-size: 1.075rem;
   font-weight: 800;
   letter-spacing: -0.025em;
 }
-.primary:hover,
-.yes,
-.checked button {
-  background: #dee1e5;
-  color: #13161a;
+.primary:hover {
+  background: var(--accent);
+  color: var(--canvas);
+}
+.session .checked b {
+  color: var(--success);
+}
+.set.checked button,
+.days .yes {
+  background: var(--success);
+  color: var(--canvas);
 }
 .primary svg {
   width: 18px;
@@ -359,10 +375,7 @@ h1 span {
   background: #24272b;
   font-size: 0.95rem;
 }
-.days .yes {
-  background: var(--accent);
-  color: #121519;
-}
+
 .yes svg {
   stroke-width: 3;
 }
@@ -371,7 +384,8 @@ h1 span {
   color: var(--accent);
 }
 .now .yes {
-  color: #121519;
+  color: var(--canvas);
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent);
 }
 .link {
   font-size: 0.9rem;
@@ -413,7 +427,7 @@ dialog {
   border: 1px solid var(--line);
   border-radius: 24px;
   padding: 0;
-  background: #19212a;
+  background: var(--panel);
   max-height: 86dvh;
   color: white;
 }
@@ -539,7 +553,7 @@ progress {
 }
 .set input {
   min-width: 0;
-  border: 1px solid var(--line);
+  border: 1px solid #68696d;
   background: var(--panel);
   border-radius: 14px;
   padding: 12px 0;
@@ -548,12 +562,18 @@ progress {
   font-size: 1.2rem;
   text-align: center;
 }
+.set input:disabled {
+  opacity: 1;
+  color: var(--gray);
+  -webkit-text-fill-color: var(--gray);
+  border-color: var(--line);
+}
 .session .primary {
   flex: 1;
 }
 .rest {
   padding: 10px 16px;
-  background: #2d3034;
+  background: #26272b;
   border-radius: 14px;
   gap: 16px;
 }
@@ -614,7 +634,7 @@ article h3 {
     right: 0;
     height: auto;
     padding: 12px 4% calc(12px + env(safe-area-inset-bottom));
-    background: #101317f7;
+    background: #101113fa;
     backdrop-filter: blur(12px);
     z-index: 3;
     justify-content: space-around;
@@ -683,7 +703,7 @@ article h3 {
     bottom: auto;
     font-size: 0.8rem;
     gap: 6px;
-    background: #101317ab;
+    background: #101113ca;
   }
   .actions {
     margin-top: 24px;
@@ -772,12 +792,12 @@ article h3 {
   left:28%;
   top:0;
   fill:none;
-  stroke:var(--accent);
+  stroke:var(--action);
   mask-image:linear-gradient(100deg,transparent 4%, #0008 30%,black 85%);
 }
 .caption,.rank>*:not(.current){position:relative}
-.hero:after{background:linear-gradient(90deg,#13161a 0%,#13161a 22%,#10151bb5 37%,transparent 66%),linear-gradient(0deg,#080d0c88,transparent 33%)}
-.hero h1{text-shadow:0 1px 24px #0f1216}
+.hero:after{background:linear-gradient(90deg,#17191d 0%,#17191d 22%,#191819b5 37%,transparent 66%),linear-gradient(0deg,#080d0c88,transparent 33%)}
+.hero h1{text-shadow:0 1px 24px #101113}
 .primary{border-radius:16px 4px 16px 4px}
 .rank{position:relative;overflow:hidden}
 .rank>.current{left:48%;width:60%;height:100%;opacity:.82}
@@ -786,12 +806,12 @@ article h3 {
 .print{display:block;width:100%;height:auto}
 .smallPrint{width:52px;height:52px}
 .gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:10px 0}
-.gallery button{display:block;min-width:0;padding-bottom:12px;border-radius:16px;background:#111418}
+.gallery button{display:block;min-width:0;padding-bottom:12px;border-radius:16px;background:#151619}
 .gallery button:hover{background:#2d3034}
 .gallery svg{transition:transform .25s}
 .gallery button:hover svg{transform:rotate(7deg)}
 .guide{max-width:630px;margin-top:6px;font-size:.94rem}
-.stamp{border-radius:18px;background:radial-gradient(ellipse at 50% 35%,#2d3034,#0e1115 68%);padding:0 16px 18px;margin-block:18px}
+.stamp{border-radius:18px;background:radial-gradient(ellipse at 50% 35%,#2d3034,#101113 68%);padding:0 16px 18px;margin-block:18px}
 .stamp .print{max-height:clamp(165px,32vh,300px)}
 .stamp .row{gap:8px;flex-wrap:wrap}
 .stamp .row>div{margin-right:auto}
@@ -799,17 +819,17 @@ article h3 {
 .stamp .tag{margin:0 0 3px}
 .tracks{display:flex;gap:3px;height:8px;transform:skew(-19deg)}
 .tracks i{flex:1;background:#272a2e;border-radius:1px}
-.tracks i:nth-child(3n):not(:last-child){margin-right:6px}
-.tracks .filled{background:var(--accent)}
-.tracks .active{background:#677582}
+.tracks i.endMove:not(:last-child){margin-right:6px}
+.tracks .filled{background:var(--success)}
+.tracks .active{background:var(--action)}
 @media(max-width:940px){
- .hero:after{background:linear-gradient(90deg,#0e1115ef,#10151b50 55%,transparent)}
+ .hero:after{background:linear-gradient(90deg,#101113ef,#19181950 55%,transparent)}
  .current{left:32%;opacity:.7}
 }
 @media(max-width:740px){
- .hero:after{background:linear-gradient(0deg,#0e1115 1%,#0f1216dd 18%,transparent 81%),linear-gradient(90deg,#05070892,transparent 90%)}
+ .hero:after{background:linear-gradient(0deg,#101113 1%,#101113dd 18%,transparent 81%),linear-gradient(90deg,#05070892,transparent 90%)}
  .hero .current{width:90%;height:95%;left:22%;top:27%;transform:rotate(61deg);opacity:.92;mask-image:linear-gradient(180deg,black 20%,#0007 49%,transparent 78%)}
- .hero .caption{background:linear-gradient(40deg,#0f121673,transparent 70%)}
+ .hero .caption{background:linear-gradient(40deg,#10111373,transparent 70%)}
  .gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
  .rank>.current{left:56%;width:70%;opacity:.45}
  .rank p{max-width:75%}

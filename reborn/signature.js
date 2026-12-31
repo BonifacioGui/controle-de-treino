@@ -13,7 +13,7 @@ export function contours(entry) {
     const d = 'M 0 -'+reach+' C 46 -'+reach+' 100 -70 80 -22 C 69 6 29 7 44 46 '+
       'C 64 99 -18 '+(depth+33)+' -64 '+(depth-20)+' C -107 22 -60 3 -64 -23 '+
       'C -72 -66 -45 -'+reach+' 0 -'+reach+' Z';
-    return { d, angle, r, color: 'hsl('+Math.round(174+22*t)+' 88% '+Math.round(82-10*t)+'%)' };
+    return { d, angle, r, color: 'hsl('+Math.round(26-12*t)+' 100% '+Math.round(79-20*t)+'%)' };
   });
 }
 

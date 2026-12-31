@@ -148,7 +148,7 @@ export function Atlas({ history, weekly, level, solo = false, fighter, update })
             ))}
           </div>
           <small>
-            {charged ? 'Laranja' : 'Turquesa'} indica os grupos treinados. O contorno branco indica a seleção.
+            O laranja indica os grupos treinados. O contorno branco indica a seleção.
             Cada série conta para o grupo principal do exercício.
           </small>
         </div>
