@@ -91,19 +91,25 @@ export function journey(history, goal, now = new Date()) {
       const best = bests.get(keyId) || { max: -1, reps: new Map() };
       const peak = Math.max(...work.map((r) => r.kg));
       const heavier = best.max >= 0 && peak > best.max;
-      const longer = work.some((r) => best.reps.has(r.kg) && best.reps.get(r.kg) < r.reps);
+      // Group by load so a second improvement in the same workout updates the
+      // mark without granting another reward.
+      const reps = new Map();
+      for (const r of work) reps.set(r.kg, Math.max(reps.get(r.kg) || 0, r.reps));
+      const gains = [...reps]
+        .filter(([kg, n]) => best.reps.has(kg) && best.reps.get(kg) < n)
+        .map(([kg, n]) => ({ kg, from: best.reps.get(kg), to: n }));
       const name = displayName(work[0]);
-      if (heavier) prs.push({ name, kind: 'Carga' });
-      if (longer) prs.push({ name, kind: 'Repetições' });
+      if (heavier) prs.push({ id: keyId, name, kind: 'Carga', from: best.max, to: peak });
+      if (gains.length) prs.push({ id: keyId, name, kind: 'Repetições', gains });
       if (heavier) strength++;
       best.max = Math.max(best.max, peak);
-      for (const r of work) best.reps.set(r.kg, Math.max(best.reps.get(r.kg) || 0, r.reps));
+      for (const [kg, n] of reps) best.reps.set(kg, Math.max(best.reps.get(kg) || 0, n));
       bests.set(keyId, best);
     }
     const daily = days.has(day) ? 0 : 30;
     const budget = budgets.get(day) ?? { xp: 200, hp: 200 };
     const credited = Math.min(18, count);
-    const bonus = Math.min(new Set(prs.map((p) => p.name)).size * 5, 30);
+    const bonus = Math.min(new Set(prs.map((p) => p.id)).size * 5, 30);
     const arena = months.get(key) ?? startMonth(date);
     // A season already under way before v2 keeps its original HP.
     if (!months.has(key) && entry.battleVersion !== 2) arena.base = 500;

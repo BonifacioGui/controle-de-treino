@@ -1,4 +1,5 @@
-import { rivals, equippedFrame } from './battle';
+import { Insignia, TrophyCase } from './Insignia';
+import { equippedFrame } from './battle';
 import React, { useState } from 'react';
 import { Check, Lock, ChevronRight } from 'lucide-react';
 import { forms, stageOf, levelMeter, fighterArt } from './ascent';
@@ -95,18 +96,19 @@ export function Profile({ data, game, update, nav }) {
               className="heroPortrait"
               role="img"
               aria-label={'Avatar · ' + (wearing ? active : forms[i].name)}
-              data-frame={frame?.frame}
-              style={{
-                ...(preview === null ? portrait(data, game) : fighterArt(data.fighter, i)),
-                '--rim': frame?.color,
-              }}
-            >
-              <Crest name={active} rank={mastery(active, game)?.rank} />
-            </div>
+              style={preview === null ? portrait(data, game) : fighterArt(data.fighter, i)}
+            />
           )}
           <div className="bioInfo">
             <small className="tag">{data.rpg ? active + ' · Nível ' + game.level : 'Atleta'}</small>
-            <h2>{name}</h2>
+            <h2>
+              <span>{name}</span>
+              {frame && (
+                <span role="img" aria-label={'Insígnia ' + frame.frame} title={frame.name}>
+                  <Insignia id={frame.frame} />
+                </span>
+              )}
+            </h2>
             {data.rpg && (
               <>
                 <div className="row">
@@ -172,9 +174,10 @@ export function Profile({ data, game, update, nav }) {
             <>
               <ClassGoal game={game} active={active} />
               <details className="classPicker" open={active === 'Atleta'}>
-                <summary>{active === 'Atleta' ? 'Escolher classe' : 'Classe · ' + active}</summary>
+                <summary><Crest name={active} rank={mastery(active, game)?.rank} />{active === 'Atleta' ? 'Escolher classe' : 'Classe · ' + active}</summary>
                 <Classes {...{ data, game, update }} onChoose={() => show(null)} />
               </details>
+              <TrophyCase game={game} selected={frame?.frame} update={update} />
               <button className="line" onClick={() => nav(3)}>
                 <span>
                   Ascensão<small>Chefes, missões e conquistas</small>
@@ -205,33 +208,6 @@ export function Profile({ data, game, update, nav }) {
               <button className="soft">Salvar nome</button>
             </form>
             <FighterChoice fighter={data.fighter} update={update} />
-            {data.rpg && (
-              <fieldset className="trophies">
-                <legend>Moldura do perfil</legend>
-                <button className="soft" aria-pressed={!frame} onClick={() => update({ frame: null })}>
-                  Sem moldura
-                </button>
-                {rivals.map((r) => {
-                  const locked = !game.frames.some((f) => f.frame === r.frame);
-                  return (
-                    <button
-                      className="soft"
-                      key={r.frame}
-                      disabled={locked}
-                      aria-pressed={frame?.frame === r.frame}
-                      onClick={() => update({ frame: r.frame })}
-                    >
-                      {locked ? <Lock size={14} /> : <i style={{ borderColor: r.color }} />}
-                      {r.frame}
-                    </button>
-                  );
-                })}
-                <small>
-                  Vença o chefe correspondente para liberar cada moldura. As vitórias de exemplo contam
-                  enquanto estiverem no histórico.
-                </small>
-              </fieldset>
-            )}
           </details>
         </section>
       </div>

@@ -1,9 +1,10 @@
+import { Insignia } from './Insignia';
 import { Classes, ClassGoal } from './Profile';
 import { levelMeter } from './ascent';
 import { portrait } from './classes';
 import { stageOf } from './ascent';
 import React, { useState } from 'react';
-import { Check, Trophy, Swords, Shield, Star, Crown, Flame, Lock, Copy, Trash2 } from 'lucide-react';
+import { Check, Swords, Shield, Star, Crown, Flame, Lock, Copy, Trash2 } from 'lucide-react';
 import { Atlas } from './Atlas';
 import { readScore } from './ascent';
 
@@ -117,12 +118,10 @@ export function Rewards({ result }) {
           {result.carry > 0 && result.nextOpponent + ' recebeu ' + result.carry + ' de dano excedente.'}
         </p>
       )}
-      {result.reward && <p>Moldura {result.reward} desbloqueada em Perfil → Personalizar perfil.</p>}
-      {result.prs.map((pr) => (
-        <div key={pr.name + pr.kind}>
-          <Trophy /> {pr.name} · Recorde de {pr.kind.toLowerCase()}
-        </div>
-      ))}
+      {result.reward && <p className="newInsignia">
+          <Insignia id={result.reward} />
+          Insígnia {result.reward} desbloqueada. Equipe em Perfil.
+        </p>}
     </div>
   );
 }
@@ -209,6 +208,11 @@ export function Ascension({ data, update, game }) {
               extra contra {boss.name}. Mantenha a ordem do seu plano.
             </p>
             <div className="row task">
+              <Insignia id={boss.frame} />
+              <span>Insígnia {boss.frame}</span>
+              <small>{game.frames.some((f) => f.frame === boss.frame) ? 'Conquistada' : 'Ao vencer'}</small>
+            </div>
+            <div className="row task">
               <span>Treinos com dano</span>
               <b>{game.arena.hits}</b>
             </div>
@@ -227,7 +231,7 @@ export function Ascension({ data, update, game }) {
             </p>
             <p>
               O chefe desperta após perder 35% da vida e entra em Fúria aos 70%. A primeira vitória contra
-              cada tipo libera uma moldura. O dano que sobra passa ao próximo chefe.
+              cada tipo libera uma insígnia. O dano que sobra passa ao próximo chefe.
             </p>
           </details>
           <section className="panel quests">
@@ -333,11 +337,11 @@ export function Ascension({ data, update, game }) {
             <h3>Chefes derrotados · {game.wins}</h3>
             {game.results.map((win, i) => (
               <div className="row task" key={i}>
-                <Trophy />
+                <Insignia id={win.frame} />
                 <span>
                   {win.name}
                   <small style={{ display: 'block' }}>
-                    {win.max} HP · {win.frame}
+                    {win.max} HP{win.carry > 0 && ' · ' + win.carry + ' de dano excedente'}
                     {win.demo ? ' · Exemplo' : ''}
                   </small>
                 </span>

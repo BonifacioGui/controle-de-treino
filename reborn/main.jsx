@@ -1,5 +1,4 @@
 import { visibleHistory, recent, comparison, nextPending } from './coaching';
-import { equippedFrame } from './battle';
 import { Profile } from './Profile';
 import { Body } from './Body';
 
@@ -39,7 +38,7 @@ import { Atlas } from './Atlas';
 const labels = ['Hoje', 'Fichas', 'Evolução', 'Perfil'];
 const icons = [House, Dumbbell, ChartNoAxesCombined, UserRound];
 const key = 'solo.reborn.1';
-const fmt = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const fmt = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const form = (d, opts = { day: 'numeric', month: 'short' }) =>
   new Date(d).toLocaleDateString('pt-BR', opts).replaceAll('.', '');
 function Logo() {
@@ -234,8 +233,7 @@ export default function App() {
               <button
                 aria-label="Meu perfil"
                 className="avatar"
-                style={{ ...portrait(data, game), outlineColor: equippedFrame(data, game)?.color }}
-                data-framed={!!equippedFrame(data, game)}
+                style={portrait(data, game)}
                 onClick={() => nav(4)}
               >
                 GB
@@ -660,20 +658,32 @@ function Summary({ history, fighter, x, done, close, game, rpg }) {
         <Atlas fighter={fighter} history={[x]} weekly={[x]} level={rpg ? game.level : undefined} solo />
       </details>
       {[...new Set(x.rows.map(exerciseId))].map((id) => {
+        const marks = game.log.get(x)?.prs.filter((pr) => pr.id === id) ?? [];
         const delta = comparison(history, x, id);
         const name = displayName(x.rows.find((r) => exerciseId(r) === id));
         return (
           <div className="exercise" key={id}>
             <span>
               {name}{' '}
-              {game.log.get(x)?.prs.some((pr) => pr.name === name) && <small className="tag">PR</small>}
+              {marks.length > 0 && <small className="tag">PR</small>}
             </span>
             <small>
               {x.rows
                 .filter((r) => exerciseId(r) === id)
                 .map((r) => fmt(r.kg) + ' kg × ' + r.reps)
                 .join(' · ')}
-              {delta && <span className="delta">Melhor série · {delta}</span>}
+              {marks.map((pr) =>
+                pr.kind === 'Carga' ? (
+                  <span className="recordGain" key={pr.kind}>
+                    Recorde de carga · {fmt(pr.from)} → {fmt(pr.to)} kg
+                  </span>
+                ) : pr.gains.map((gain) => (
+                  <span className="recordGain" key={gain.kg}>
+                    Recorde com {fmt(gain.kg)} kg · {gain.from} → {gain.to} reps
+                  </span>
+                )),
+              )}
+              {!marks.length && delta && <span className="delta">Melhor série · {delta}</span>}
             </small>
           </div>
         );

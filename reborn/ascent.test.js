@@ -114,3 +114,22 @@ it('libera classes básicas e reserva Monarca para o domínio das cinco', () => 
   expect(j.unlocked).toContain('Titã');
   expect(j.unlocked).not.toContain('Monarca');
 });
+
+it('mantém a melhor marca por carga com um único PR de repetições por exercício', () => {
+  const entry = (at, sets) => ({
+    id: 0, at, rows: sets.map(([kg, reps], n) => ({
+      name: 'Puxada frontal', exerciseId: 'lat-pull', kg, reps, done: true, n,
+    })),
+  });
+  const prior = entry(1, [[40, 7], [42, 6]]);
+  const next = entry(2, [[40, 8], [40, 10], [42, 9], [42.25, 4]]);
+  const game = journey([next, prior], 3, date);
+  expect(game.log.get(next).prs).toMatchObject([
+    { id: 'lat-pull', kind: 'Carga', from: 42, to: 42.25 },
+    { id: 'lat-pull', kind: 'Repetições', gains: [
+      { kg: 40, from: 7, to: 10 },
+      { kg: 42, from: 6, to: 9 },
+    ] },
+  ]);
+  expect(game.records).toBe(2);
+});

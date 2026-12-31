@@ -587,18 +587,6 @@
   flex: none;
   mix-blend-mode: screen;
 }
-.heroPortrait .crest {
-  position: absolute;
-  bottom: 6%;
-  right: 6%;
-  width: 22%;
-  border-radius: 50%;
-  background-color: black;
-  mix-blend-mode: normal;
-  box-shadow:
-    0 0 0 1px #61d6d169,
-    0 8px 20px #0009;
-}
 .measureFields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -773,58 +761,6 @@
   padding: 7px 10px;
   border-radius: 8px;
 }
-.heroPortrait[data-frame]::after {
-  content: '';
-  position: absolute;
-  inset: 8px;
-  pointer-events: none;
-  border: 2px solid var(--rim);
-  border-radius: 16px;
-  box-shadow: inset 0 0 18px color-mix(in srgb, var(--rim) 38%, transparent);
-}
-.heroPortrait[data-frame='Carmesim']::after {
-  border-width: 4px 1px;
-  border-radius: 32px 3px;
-}
-.heroPortrait[data-frame='Vazio']::after {
-  border: 5px double var(--rim);
-  border-radius: 24% 5%;
-}
-.avatar[data-framed='true'] {
-  outline: 2px solid;
-  outline-offset: 2px;
-}
-.trophies {
-  border: none;
-  margin: 20px 0 0;
-  padding: 0;
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-.trophies legend {
-  margin-bottom: 12px;
-}
-.trophies button {
-  font-size: 0.8rem;
-  padding: 8px 12px;
-}
-.trophies button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--accent);
-}
-.trophies i {
-  display: inline-block;
-  border: 2px solid;
-  width: 13px;
-  height: 13px;
-  border-radius: 4px;
-}
-.trophies small {
-  width: 100%;
-  margin-top: 8px;
-}
 .reward .hitSummary {
   font-size: 0.85rem;
   color: var(--gray);
@@ -846,13 +782,44 @@
   margin-top: 4px;
   color: #bdd0d1;
 }
-.heroPortrait .crest[data-rank='1'] {
-  outline: 2px solid #bc8966;
+.bioInfo h2, .newInsignia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-.heroPortrait .crest[data-rank='2'] {
-  outline: 3px double #d6e6ed;
+.bioInfo h2 > span:first-child { min-width: 0; }
+.insignia {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: none;
 }
-.heroPortrait .crest[data-rank='3'] {
-  outline: 3px double #ffda73;
-  box-shadow: 0 0 16px #ffcb4680;
+.classPicker .crest {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 8px;
+  width: 34px;
+}
+.classPicker .crest[data-rank='0'] { filter: saturate(.25); }
+.classPicker .crest[data-rank='2'] { filter: brightness(1.18); }
+.classPicker .crest[data-rank='3'] { filter: brightness(1.25) drop-shadow(0 1px 4px #ffd58066); }
+.trophies button {
+  width: 100%;
+  min-height: 54px;
+  justify-content: flex-start;
+  padding: 10px 4px;
+  gap: 14px;
+  text-align: left;
+}
+.trophies button span { flex: 1; }
+.trophies small { display: block; margin-top: 4px; }
+.trophies button:disabled { opacity: 1; color: var(--gray); }
+.trophies button:disabled .insignia { filter: grayscale(1); opacity: .55; }
+.trophies button[aria-pressed='true'] { color: var(--accent); }
+.trophies button.link { justify-content: center; }
+.exercise .recordGain {
+  display: block;
+  margin-top: 5px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }

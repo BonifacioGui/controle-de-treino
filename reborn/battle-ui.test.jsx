@@ -5,7 +5,7 @@ import { Ascension, Rewards } from './Ascension';
 import { Profile } from './Profile';
 import { demo, start, finish } from './model';
 import { journey } from './ascent';
-it('integra vitória, afinidade e moldura em uma jornada salva', () => {
+it('integra vitória, afinidade e insígnia em uma jornada salva', () => {
   vi.stubGlobal('location', { hash: '#ascensao' });
   try {
     let data = { ...demo(), history: [], frame: 'Eclipse' };
@@ -18,7 +18,14 @@ it('integra vitória, afinidade e moldura em uma jornada salva', () => {
     const props = { data, game, update: vi.fn(), nav: vi.fn() };
     expect(renderToStaticMarkup(<Ascension {...props} />)).toContain('Vigia Carmesim');
     expect(renderToStaticMarkup(<Rewards result={game.log.get(data.history[0])} />)).toContain('60 de dano excedente');
-    expect(renderToStaticMarkup(<Profile {...props} />)).toContain('data-frame="Eclipse"');
+    const html = renderToStaticMarkup(<Profile {...props} />);
+    expect(html).toContain('aria-label="Insígnia Eclipse"');
+    expect(html).toContain('1 vitória');
+    expect(html).toContain('Derrote o Vigia Carmesim');
+    expect(html).not.toContain('data-frame');
+    expect(renderToStaticMarkup(<Profile {...props} data={{...data, rpg:false}} />)).not.toContain('Insígnia');
+    expect(renderToStaticMarkup(<Profile {...props} data={{...data, frame:'Vazio'}} />))
+      .not.toContain('aria-label="Insígnia Vazio"');
   } finally {
     vi.unstubAllGlobals();
   }
