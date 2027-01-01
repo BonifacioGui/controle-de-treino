@@ -37,7 +37,8 @@ import { SymbolMark, Current, Print, Stamp } from './Identity';
 import styles from './style.css?inline';
 import theme from './violet.css?inline';
 import { journey } from './ascent';
-import { Ascension, Rewards } from './Ascension';
+import { WeeklyReport } from './WeeklyReport';
+import { Ascension, BossLink, Rewards } from './Ascension';
 import { Atlas } from './Atlas';
 const labels = ['Hoje', 'Fichas', 'Evolução', 'Perfil'];
 const icons = [House, Dumbbell, ChartNoAxesCombined, UserRound];
@@ -314,6 +315,14 @@ export default function App() {
                   Trocar treino
                 </button>
               </section>
+              {rpg && <BossLink boss={game.boss} onOpen={() => {
+                nav(3);
+                requestAnimationFrame(() => {
+                  const boss = document.getElementById('boss');
+                  boss?.focus({ preventScroll: true });
+                  boss?.scrollIntoView({ block: 'center' });
+                });
+              }} />}
               <div className="below">
                 <section className="panel frequency">
                   <div className="row">
@@ -370,19 +379,20 @@ export default function App() {
           )}
           {page === 2 && (
             <>
-              <div className="row">
-                <h2>Evolução</h2>
-                <button className="soft" onClick={() => period(range === 4 ? 8 : 4)}>
-                  {range} semanas <Repeat2 />
-                </button>
-              </div>
+              <h2>Evolução</h2>
+              <WeeklyReport history={h} log={game.log} today={today} goal={goal} />
               <section className="panel">
-                <small className="tag">Volume semanal</small>
+                <div className="row">
+                  <small className="tag">Volume semanal</small>
+                  <button className="soft" onClick={() => period(range === 4 ? 8 : 4)}>
+                    {range} semanas <Repeat2 />
+                  </button>
+                </div>
                 <h1>
                   {fmt(current)} <span>kg</span>
                 </h1>
                 <p>
-                  {prev ? 'Semana anterior completa · ' + fmt(prev) + ' kg' : 'Sem treino na semana anterior'}
+                  {stats(1).length ? 'Semana anterior completa · ' + fmt(prev) + ' kg' : 'Sem treino na semana anterior'}
                 </p>
                 <div className="chart">
                   {volumes.map((n, i) => (
@@ -663,7 +673,7 @@ function Summary({ history, fighter, x, done, close, game, rpg }) {
         {clock(x.seconds)} · {x.rows.length} {x.rows.length === 1 ? 'série' : 'séries'} · {fmt(total(x.rows))}{' '}
         kg de volume
       </p>
-      {rpg && <Rewards result={game.log.get(x)} />}
+      {rpg && <Rewards result={game.log.get(x)} animate={done} />}
       <Stamp entry={x} />
       <details className="fold">
         <summary>Grupos trabalhados</summary>

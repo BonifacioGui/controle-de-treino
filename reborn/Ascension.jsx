@@ -4,7 +4,7 @@ import { levelMeter } from './ascent';
 import { portrait } from './classes';
 import { stageOf } from './ascent';
 import React, { useState } from 'react';
-import { Check, Swords, Shield, Star, Crown, Flame, Lock, Copy, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, Swords, Shield, Star, Crown, Flame, Lock, Copy, Trash2 } from 'lucide-react';
 import { Atlas } from './Atlas';
 import { readScore } from './ascent';
 
@@ -93,7 +93,22 @@ function Circle({ game, data, update }) {
   );
 }
 
-export function Rewards({ result }) {
+export function BossLink({ boss, onOpen }) {
+  return (
+    <button className="bossLink" onClick={onOpen}>
+      <span className="bossPortrait" aria-hidden="true" />
+      <span className="bossData">
+        <span className="bossTitle"><b>Boss · {boss.name}</b><small>{boss.health} / {boss.max} HP</small></span>
+        <span className="bossTrack" aria-hidden="true">
+          <span style={{ width: (100 * boss.health / boss.max) + '%' }} />
+        </span>
+      </span>
+      <ChevronRight />
+    </button>
+  );
+}
+
+export function Rewards({ result, animate = false }) {
   if (!result) return null;
   return (
     <div className="reward">
@@ -109,6 +124,13 @@ export function Rewards({ result }) {
       <div className="hitSummary">
         {result.opponent} · {result.healthBefore} → {result.healthAfter} HP
       </div>
+      {result.healthMax > 0 && (
+        <div className="bossTrack" aria-hidden="true">
+          <span className={animate && result.damage ? 'bossHit' : ''}
+            style={{ '--before': (100 * result.healthBefore / result.healthMax) + '%',
+              width: (100 * result.healthAfter / result.healthMax) + '%' }} />
+        </div>
+      )}
       {result.bonusDamage > 0 && <small>Inclui {result.bonusDamage} de dano por afinidade.</small>}
       {result.clipped && <p>Limite diário de dano atingido. Todas as séries foram registradas.</p>}
       {result.phaseChange && <p>O chefe entrou em {result.phaseChange}.</p>}
@@ -180,10 +202,10 @@ export function Ascension({ data, update, game }) {
                 <progress value={meter.value} max={meter.max} aria-label="Progresso no nível" />
               </div>
             </section>
-            <section data-phase={boss.phase} className={'panel enemy phase' + (boss.wins % 3)}>
+            <section id="boss" tabIndex={-1} aria-label={boss.name} data-phase={boss.phase} className={'panel enemy phase' + (boss.wins % 3)}>
               <small className="tag">
                 <Swords />
-                Temporada de {new Date().toLocaleDateString('pt-BR', { month: 'long' })}
+                Boss · {new Date().toLocaleDateString('pt-BR', { month: 'long' })}
               </small>
               <h1>{boss.name}</h1>
               <p>

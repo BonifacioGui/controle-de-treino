@@ -808,3 +808,61 @@
   color: var(--gold);
   font-variant-numeric: tabular-nums;
 }
+
+.bossLink {
+  display: flex;
+  width: 100%;
+  padding: 10px 14px 10px 10px;
+  gap: 14px;
+  border-radius: 16px;
+  background: var(--panel);
+  text-align: left;
+}
+.bossPortrait {
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: #120f10 url(/eclipse.webp) center 24% / cover no-repeat;
+}
+.bossData { flex: 1; min-width: 0; }
+.bossTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 10px;
+  font-size: .95rem;
+}
+.bossTitle small { font-variant-numeric: tabular-nums; }
+.bossTrack {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 8px;
+  background: #393337;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.bossTrack > span {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}
+#boss { scroll-margin-top: 24px; }
+@media (prefers-reduced-motion: no-preference) {
+  .bossHit { animation: loseHealth .7s .15s ease-out backwards; }
+  @keyframes loseHealth { from { width: var(--before); } }
+}
+.weeklyReport > p { margin: 8px 0 0; }
+.weeklyReport .gain { color: var(--ink); font-weight: 700; }
+.weeklyReport summary { padding: 14px 0 0; }
+.weeklyReport details[open] summary { padding-bottom: 10px; }
+.weeklyReport .weekChange { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.weeklyReport .weekChange small { margin-top: 3px; }
+.weeklyReport h4 { margin: 18px 0 8px; }
+.weeklyReport details .row { padding: 5px 0; }
+@media (max-width: 480px) {
+  .bossLink { gap: 10px; }
+  .bossTitle { flex-direction: column; }
+  .bossTitle small { font-size: .8rem; }
+}

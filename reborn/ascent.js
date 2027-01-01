@@ -160,6 +160,7 @@ export function journey(history, goal, now = new Date()) {
       carry: hit.carry,
       clipped: hit.clipped,
       opponent: target.name,
+      healthMax: target.max,
       healthBefore: target.health,
       healthAfter: Math.max(0, target.health - damage),
       nextOpponent: after.name,

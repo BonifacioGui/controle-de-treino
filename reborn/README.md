@@ -35,3 +35,9 @@ A biblioteca em Fichas reutiliza os 300 itens de exerciseCatalog e os guias por 
 - A substituição preserva a quantidade de séries, exige a mesma família e grupo e exclui exercícios já presentes. Nem todo item da biblioteca tem uma alternativa compatível com as três fichas atuais.
 - Carga e repetições vêm do último registro real da própria variação. Sem referência, os campos ficam vazios. A meta da variação anterior não é copiada.
 - Os 17 movimentos iniciais preservam seus identificadores locais. A correspondência usa barra para os supinos reto e inclinado, a rosca direta e o tríceps na polia, e halteres para o crucifixo. Registros antigos genéricos não informam o equipamento usado. O ID local pullover continua sendo Pull-down de costas. O Pullover de peito recebe catalog:pullover.
+
+## Batalha e evolução semanal
+
+Com a gamificação ativa, Hoje leva ao Boss atual em Ascensão. O resumo anima a perda de vida do adversário ao finalizar o treino, respeitando a preferência de movimento reduzido. O histórico é estático.
+
+Em Evolução, o relatório compara a semana desde segunda-feira até o dia atual com os mesmos dias da semana anterior. A opção de consultar a última semana fechada compara duas semanas completas. A melhor série por exercício usa o identificador da variação e a maior carga, com desempate por repetições. Ganhar carga e perder repetições é uma mudança de intensidade. Os recordes vêm do histórico completo e a frequência conta dias distintos.
