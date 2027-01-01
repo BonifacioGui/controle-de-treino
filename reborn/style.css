@@ -928,3 +928,17 @@ article h3 {
 .backupStats { margin: 14px 0; padding: 14px; background: var(--canvas); border-radius: 12px; }
 .saveWarning { position: sticky; top: 0; z-index: 20; background: var(--panel); text-align: center; padding: 12px; }
 .saveWarning .link { margin: auto; }
+
+.persisting {
+  position: fixed;
+  z-index: 22;
+  bottom: 12px;
+  right: 12px;
+  padding: 6px 12px;
+  background: var(--panel);
+  color: var(--gray);
+  font-size: .85rem;
+  pointer-events: none;
+  animation: persistHint .35s step-end;
+}
+@keyframes persistHint { from { opacity: 0; } to { opacity: 1; } }

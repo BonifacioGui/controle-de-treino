@@ -10,13 +10,13 @@ export function Body({ data, update }) {
   const a = rows.find((r) => r.date === pair[0]) || rows[0],
     b = rows.find((r) => r.date === pair[1]) || rows.at(-1);
   const diff = a && b ? differences(a, b) : [];
-  function save(e) {
+  async function save(e) {
     e.preventDefault();
     try {
       const record = measurement(Object.fromEntries(new FormData(e.currentTarget)));
       if (!editing.date && rows.some((r) => r.date === record.date))
         throw Error('Já existe um registro nesse dia. Abra o registro para editar.');
-      const saved = update({
+      const saved = await update({
         measurements: [...rows.filter((r) => r.date !== record.date), record].sort((x, y) =>
           x.date.localeCompare(y.date),
         ),
@@ -130,9 +130,9 @@ export function Body({ data, update }) {
                   </button>
                   <button
                     className="link"
-                    onClick={() => {
+                    onClick={async () => {
                       if (window.confirm('Excluir as medidas de ' + date(r.date) + '?')) {
-                        if (!update({ measurements: rows.filter((x) => x.date !== r.date) })) return;
+                        if (!await update({ measurements: rows.filter((x) => x.date !== r.date) })) return;
                         compare([]);
                         tell('Registro removido.');
                       }

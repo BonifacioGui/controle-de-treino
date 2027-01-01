@@ -71,7 +71,7 @@ function validateExerciseData(entry) {
   }
 }
 
-function validate(state) {
+export function validate(state) {
   check(object(state) && planId(state.id) && Array.isArray(state.history) && object(state.templates)
     && typeof state.rpg === 'boolean' && integer(state.goal, 1, 7) && integer(state.rest, 0, 3600)
     && (state.session === null || object(state.session)));
@@ -129,8 +129,8 @@ export function encode(data, at = Date.now()) {
   return JSON.stringify({ format, version: 1, at, data });
 }
 
-export function decode(raw) {
-  check(typeof raw === 'string' && raw.length <= limit);
+export function decode(raw, maxSize = limit) {
+  check(typeof raw === 'string' && raw.length <= maxSize);
   const file = JSON.parse(raw);
   if (object(file) && ('format' in file || 'version' in file)) {
     check(file.format === format && file.version === 1 && timestamp(file.at));

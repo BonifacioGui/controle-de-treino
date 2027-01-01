@@ -46,6 +46,13 @@ Em Evolução, o relatório compara a semana desde segunda-feira até o dia atua
 
 Em Perfil → Ajustes → Backup e recuperação, baixe o JSON versionado e guarde-o em local privado. O arquivo contém dados pessoais sem criptografia. Durante o treino, o mesmo painel está disponível no menu de saída. A importação também aceita o antigo JSON completo do Reborn. A revisão mostra o conteúdo antes de confirmar uma substituição integral.
 
-O registro ativo permanece na chave solo.reborn.1. Há um ponto anterior rotativo para mudanças no histórico, nas medidas e nas fichas, marcação de séries e descarte de sessão. Outra cópia guarda o estado anterior à última restauração. Uma leitura inválida bloqueia a abertura normal e permite baixar o original. A recuperação de dados ilegíveis guarda o conteúdo bruto separadamente.
+O banco IndexedDB solo.reborn guarda o estado ativo. A primeira abertura migra a chave solo.reborn.1 e as cópias antigas sem removê-las. Há um ponto anterior rotativo para mudanças no histórico, nas medidas e nas fichas, marcação de séries e descarte de sessão. Outra cópia guarda o estado anterior à última restauração. Uma leitura inválida bloqueia a abertura normal e permite baixar o original. A recuperação de dados ilegíveis guarda o conteúdo bruto separadamente.
 
-Essas cópias compartilham a cota e a vida útil do armazenamento do site. Limpar o navegador apaga todas elas. Os pontos podem incluir registros removidos depois. Uma verificação antes de gravar detecta cópias desatualizadas em outras abas, sem garantir exclusão mútua entre escritas simultâneas. Não há recuperação remota ou migração da produção nesta versão.
+Essas cópias compartilham a cota e a vida útil do armazenamento do site. Limpar o navegador apaga todas elas. Os pontos podem incluir registros removidos depois. A revisão é conferida na mesma transação que salva os dados. Em caso de conflito, exporte o rascunho antes de recarregar. Não há recuperação remota ou migração da produção nesta versão.
+
+
+## Persistência e preparação para sincronização
+
+O IndexedDB separa perfil e revisão, sessão ativa, treinos, fichas e metas, medidas, pontos de recuperação e fila de alterações. Uma sessão concluída acrescenta um registro sem regravar os treinos anteriores. A fila mantém no máximo um aviso por área alterada, com revisão e data. Não inclui valores de medidas, nomes ou séries. Os rascunhos de séries ficam apenas no armazenamento local.
+
+Não existe envio automático. Os avisos local-only não possuem conta associada. Uma integração futura precisará vincular a conta autenticada com consentimento, excluir exemplos e contatos, definir as revisões remotas iniciais e resolver conflitos antes de qualquer envio. Um restauro substitui o estado e reinicia os avisos locais, sem instruir exclusões remotas.

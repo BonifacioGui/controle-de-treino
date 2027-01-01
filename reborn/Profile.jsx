@@ -30,8 +30,8 @@ export function Classes({ data, update, game, onChoose }) {
               key={title}
               aria-pressed={active === title}
               disabled={locked}
-              onClick={() => {
-                if (update({ title, look: 'class' })) onChoose?.();
+              onClick={async () => {
+                if (await update({ title, look: 'class' })) onChoose?.();
               }}
             >
               <span className="miniArt" style={uniform(data.fighter, title)}>

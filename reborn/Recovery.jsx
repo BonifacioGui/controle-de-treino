@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { commit, damaged, decode, encode, limit, previous, undo } from './backup';
+import { damaged, decode, encode, limit, previous, undo } from './backup';
 import { plans } from './model';
 
 function download(raw, title) {
@@ -10,11 +10,11 @@ function download(raw, title) {
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
 }
 
-function copies() {
+function copies(database) {
   return [[previous, 'Ponto automático'], [undo, 'Antes da restauração']].flatMap(([key, label]) => {
     try {
-      const raw = localStorage.getItem(key);
-      return raw === null ? [] : [{ ...decode(raw), label }];
+      const raw = database?.saved[key];
+      return raw === null ? [] : [{ ...decode(raw, Infinity), label }];
     } catch { return []; }
   });
 }
@@ -28,11 +28,9 @@ function Details({ data }) {
   </div>;
 }
 
-export function Recovery({ data, raw }) {
-  const [saved] = useState(copies);
-  const [quarantined] = useState(() => {
-    try { return localStorage.getItem(damaged); } catch { return null; }
-  });
+export function Recovery({ data, raw, database, exportOnly = false }) {
+  const [saved] = useState(() => copies(database));
+  const quarantined = database?.saved[damaged] ?? null;
   const [candidate, preview] = useState(null);
   const [error, warn] = useState('');
   const [busy, wait] = useState(false);
@@ -49,11 +47,13 @@ export function Recovery({ data, raw }) {
       warn('Arquivo inválido ou incompatível. Escolha um JSON do Reborn de até 12 MB.');
     } finally { wait(false); }
   }
-  function restore() {
+  async function restore() {
+    wait(true);
     try {
-      commit(localStorage, raw, candidate.data, { restore: true });
+      await database.write(candidate.data, true);
       location.reload();
     } catch (err) {
+      wait(false);
       warn(err.name === 'Error' ? err.message : 'Não foi possível guardar a cópia de segurança e restaurar. Verifique o espaço disponível.');
     }
   }
@@ -71,8 +71,8 @@ export function Recovery({ data, raw }) {
           <Details data={data} />
           <p>A versão atual ficará disponível para desfazer até a próxima restauração.</p>
         </>}
-        <button className="primary" onClick={restore}>Substituir e reabrir</button>
-        <button className="flat" onClick={() => { preview(null); warn(''); }}>Cancelar</button>
+        <button className="primary" disabled={busy} onClick={restore}>Substituir e reabrir</button>
+        <button className="flat" disabled={busy} onClick={() => { preview(null); warn(''); }}>Cancelar</button>
       </> : <>
         {data ? <>
           <Details data={data} />
@@ -82,6 +82,7 @@ export function Recovery({ data, raw }) {
           <p>Não foi possível abrir seus dados. A gravação foi interrompida para preservar o conteúdo local.</p>
           {raw !== null && <button className="soft" onClick={() => download(raw, 'solo-original')}>Baixar conteúdo original</button>}
         </>}
+        {exportOnly ? <p>Esta cópia contém alterações sem confirmação. Baixe o arquivo antes de recarregar o aplicativo.</p> : <>
         {quarantined !== null && <button className="link" onClick={() => download(quarantined, 'solo-dados-nao-lidos')}>
           Baixar dados não lidos na última recuperação
         </button>}
@@ -100,6 +101,7 @@ export function Recovery({ data, raw }) {
             id: 0, templates: {}, history: [], session: null, rpg: true, goal: 4, rest: 75,
           } });
         }}>Revisar opção de começar do zero</button>}
+        </>}
         <small>As cópias locais também são apagadas se você limpar os dados do site. O Reborn ainda não sincroniza com a nuvem.</small>
       </>}
     </section>

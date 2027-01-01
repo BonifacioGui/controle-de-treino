@@ -15,13 +15,13 @@ function Circle({ game, data, update }) {
   const peers = (data.friends || []).filter((x) => x.week === game.week);
   const self = { alias: 'Você', days: game.weekDays, demo: game.weekly.some((x) => x.demo), me: true };
   const token = ['SOLO1', game.week, self.days, self.demo ? 'D' : 'R'].join('|');
-  function add(e) {
+  async function add(e) {
     e.preventDefault();
     try {
       const item = readScore(code, game.week);
       const label = alias.trim();
       if (!label || label.toLowerCase() === 'você') throw new Error('Escolha outro apelido.');
-      update({ friends: [...peers.filter((x) => x.alias !== label), { ...item, alias: label }] });
+      if (!await update({ friends: [...peers.filter((x) => x.alias !== label), { ...item, alias: label }] })) return;
       type('');
       name('');
       notify('Placar atualizado.');

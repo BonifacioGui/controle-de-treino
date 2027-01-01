@@ -1,4 +1,4 @@
-import { openStore, commit, checkpointNeeded } from './backup';
+import { connect } from './database';
 import { Recovery } from './Recovery';
 import { ExerciseLibrary, MoveGuide } from './ExerciseLibrary';
 import { replaceMove } from './replacement';
@@ -80,22 +80,38 @@ function Sheet({ close, children }) {
   );
 }
 export default function App() {
-  const [boot] = useState(() => {
-    try { return openStore(localStorage); }
-    catch { return { blocked: true }; }
-  });
+  const [boot, ready] = useState(null);
+  useEffect(() => {
+    let mounted = true;
+    let database;
+    Promise.resolve().then(() => connect(localStorage)).then((result) => {
+      database = result;
+      if (mounted) ready(result);
+      else result.close();
+    }).catch(() => { if (mounted) ready({ blocked: true }); });
+    return () => { mounted = false; database?.close(); };
+  }, []);
+  if (!boot) return <main role="status">Abrindo seus treinos…</main>;
   if (boot.blocked) return <main>
     <h2>Armazenamento indisponível</h2>
     <p>Libere o armazenamento do navegador para acessar os dados locais.</p>
     <button className="primary" onClick={() => location.reload()}>Tentar novamente</button>
   </main>;
-  if (boot.recovery) return <main><Recovery raw={boot.raw} /></main>;
+  if (boot.recovery) return <main><Recovery raw={boot.raw} database={boot} /></main>;
   return <Workspace boot={boot} />;
 }
 
 function Workspace({ boot }) {
   const [data, set] = useState(boot.data);
-  const [stored, setStored] = useState(boot.raw);
+  const [pending, countPending] = useState(0);
+  const [unsaved, preserve] = useState(null);
+  const busy = useRef(false);
+  useEffect(() => {
+    if (!pending && !unsaved) return;
+    const protect = (event) => { event.preventDefault(); event.returnValue = true; };
+    window.addEventListener('beforeunload', protect);
+    return () => window.removeEventListener('beforeunload', protect);
+  }, [pending, unsaved]);
   const [page, go] = useState(() =>
       ['#ascensao', '#corpo'].includes(location.hash)
         ? 3
@@ -114,18 +130,25 @@ function Workspace({ boot }) {
   const { id, session: s, goal, rest, rpg } = data,
     p = plans[id],
     next = (id + 1) % 3;
-  function save(newState) {
+  async function save(newState) {
+    if (busy.current || unsaved) return false;
+    // Session inputs stay responsive while the database serializes their writes.
+    const editing = Boolean(data.session && newState.session);
+    if (editing) set(newState);
+    else busy.current = true;
+    countPending((n) => n + 1);
     try {
-      const saved = commit(localStorage, stored, newState, {
-        checkpoint: checkpointNeeded(data, newState),
-      });
-      setStored(saved);
-      set(newState);
-      fail('');
+      await boot.write(newState);
+      if (!editing) set(newState);
       return true;
     } catch (err) {
-      fail(err.name === 'Error' ? err.message : 'Alteração não salva. Verifique o armazenamento e faça um backup.');
+      preserve(newState);
+      fail((message) => message || (err.name === 'Error' ? err.message :
+        'Alteração não salva. Verifique o armazenamento e faça um backup.'));
       return false;
+    } finally {
+      if (!editing) busy.current = false;
+      countPending((n) => n - 1);
     }
   }
   const update = (patch) => save({ ...data, ...patch });
@@ -159,11 +182,11 @@ function Workspace({ boot }) {
       ? Math.round(log.reduce((n, r) => n + r.seconds, 0) / 60 / log.length)
       : plans[i].moves.length * 8;
   };
-  function open(i) {
-    if (update({ id: i, session: prepareSession(i, h, data.templates[i], data.goals?.[i]) })) nav(0);
+  async function open(i) {
+    if (await update({ id: i, session: prepareSession(i, h, data.templates[i], data.goals?.[i]) })) nav(0);
   }
-  function complete() {
-    if (save(finish(data, Date.now()))) show('result');
+  async function complete() {
+    if (await save(finish(data, Date.now()))) show('result');
   }
   const stats = (n) => {
     const a = offset(-7 * n, monday);
@@ -214,9 +237,10 @@ function Workspace({ boot }) {
   );
   return (
     <>
+      {pending > 0 && <span role="status" className="persisting">Salvando…</span>}
       {error && !sheet && <div className="saveWarning" role="alert">
         {error}
-        <button className="link" onClick={() => show('backup')}>Abrir backup</button>
+        <button className="link" disabled={pending > 0} onClick={() => show('backup')}>Abrir backup</button>
       </div>}
       {!s && (
         <header>
@@ -493,7 +517,7 @@ function Workspace({ boot }) {
                   <Layers />
                   Sobre a demonstração
                 </button>
-                <button onClick={() => show('backup')}>
+                <button disabled={pending > 0} onClick={() => show('backup')}>
                   <Download />
                   Backup e recuperação
                 </button>
@@ -511,7 +535,8 @@ function Workspace({ boot }) {
       {sheet && (
         <Sheet close={close}>
           {error && <p role="alert">{error}</p>}
-          {sheet === 'backup' && <Recovery data={data} raw={stored} />}
+          {error && sheet !== 'backup' && <button className="link" disabled={pending > 0} onClick={() => show('backup')}>Salvar cópia do rascunho</button>}
+          {sheet === 'backup' && <Recovery data={unsaved ?? data} database={boot} exportOnly={!!unsaved} />}
           {sheet === 'info' && intro}
           {sheet === 'library' && <ExerciseLibrary history={h} />}
           {sheet === 'swap' && (
@@ -539,8 +564,8 @@ function Workspace({ boot }) {
               {selected !== id && (
                 <button
                   className="flat"
-                  onClick={() => {
-                    if (update({ id: selected })) nav(0);
+                  onClick={async () => {
+                    if (await update({ id: selected })) nav(0);
                   }}
                 >
                   Escolher para hoje
@@ -556,8 +581,8 @@ function Workspace({ boot }) {
               history={h}
               rows={start(selected, h, data.templates[selected]).rows}
               goals={data.goals?.[selected]}
-              submit={(rows, goals) => {
-                if (update({
+              submit={async (rows, goals) => {
+                if (await update({
                   templates: { ...data.templates, [selected]: rows },
                   goals: { ...data.goals, [selected]: goals },
                 })) show('detail');
@@ -588,8 +613,8 @@ function Workspace({ boot }) {
                 <button
                   key={n}
                   className="line"
-                  onClick={() => {
-                    if (update({ [sheet]: n })) close();
+                  onClick={async () => {
+                    if (await update({ [sheet]: n })) close();
                   }}
                 >
                   {sheet === 'rest' ? (n ? clock(n) : 'Desligado') : n + ' ' + (n === 1 ? 'dia' : 'dias')}
@@ -604,8 +629,8 @@ function Workspace({ boot }) {
               <p>Os treinos que você registrou ficam salvos. O nível será recalculado.</p>
               <button
                 className="primary"
-                onClick={() => {
-                  if (update({ history: h.filter((x) => !x.demo) })) close();
+                onClick={async () => {
+                  if (await update({ history: h.filter((x) => !x.demo) })) close();
                 }}
               >
                 Remover exemplos
@@ -615,15 +640,15 @@ function Workspace({ boot }) {
           {sheet === 'discard' && (
             <>
               <h2>Treino em andamento</h2>
-              <button className="link" onClick={() => show('backup')}>Backup e recuperação</button>
+              <button className="link" disabled={pending > 0} onClick={() => show('backup')}>Backup e recuperação</button>
               <p>Descartar remove as séries desta sessão.</p>
               <button className="primary" onClick={close}>
                 Continuar treino
               </button>
               <button
                 className="flat"
-                onClick={() => {
-                  if (update({ session: null })) nav(0);
+                onClick={async () => {
+                  if (await update({ session: null })) nav(0);
                 }}
               >
                 Descartar sessão
