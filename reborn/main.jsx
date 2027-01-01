@@ -1,3 +1,5 @@
+import { openStore, commit, checkpointNeeded } from './backup';
+import { Recovery } from './Recovery';
 import { ExerciseLibrary, MoveGuide } from './ExerciseLibrary';
 import { replaceMove } from './replacement';
 import { GoalEditor, Guidance } from './Guidance';
@@ -32,7 +34,7 @@ import {
   RotateCcw,
   Repeat2,
 } from 'lucide-react';
-import { plans, start, finish, offset, stamp, clock, total, demo } from './model';
+import { plans, start, finish, offset, stamp, clock, total } from './model';
 import { SymbolMark, Current, Print, Stamp } from './Identity';
 import styles from './style.css?inline';
 import theme from './violet.css?inline';
@@ -42,7 +44,6 @@ import { Ascension, BossLink, Rewards } from './Ascension';
 import { Atlas } from './Atlas';
 const labels = ['Hoje', 'Fichas', 'Evolução', 'Perfil'];
 const icons = [House, Dumbbell, ChartNoAxesCombined, UserRound];
-const key = 'solo.reborn.1';
 const fmt = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const form = (d, opts = { day: 'numeric', month: 'short' }) =>
   new Date(d).toLocaleDateString('pt-BR', opts).replaceAll('.', '');
@@ -79,13 +80,22 @@ function Sheet({ close, children }) {
   );
 }
 export default function App() {
-  const [data, set] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(key)) || demo();
-    } catch {
-      return demo();
-    }
+  const [boot] = useState(() => {
+    try { return openStore(localStorage); }
+    catch { return { blocked: true }; }
   });
+  if (boot.blocked) return <main>
+    <h2>Armazenamento indisponível</h2>
+    <p>Libere o armazenamento do navegador para acessar os dados locais.</p>
+    <button className="primary" onClick={() => location.reload()}>Tentar novamente</button>
+  </main>;
+  if (boot.recovery) return <main><Recovery raw={boot.raw} /></main>;
+  return <Workspace boot={boot} />;
+}
+
+function Workspace({ boot }) {
+  const [data, set] = useState(boot.data);
+  const [stored, setStored] = useState(boot.raw);
   const [page, go] = useState(() =>
       ['#ascensao', '#corpo'].includes(location.hash)
         ? 3
@@ -106,22 +116,18 @@ export default function App() {
     next = (id + 1) % 3;
   function save(newState) {
     try {
-      localStorage.setItem(key, JSON.stringify(newState));
+      const saved = commit(localStorage, stored, newState, {
+        checkpoint: checkpointNeeded(data, newState),
+      });
+      setStored(saved);
       set(newState);
       fail('');
       return true;
-    } catch {
-      fail('Não foi possível salvar neste navegador. Seus dados anteriores foram mantidos.');
+    } catch (err) {
+      fail(err.name === 'Error' ? err.message : 'Alteração não salva. Verifique o armazenamento e faça um backup.');
       return false;
     }
   }
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(data));
-    } catch {
-      /* Edits report storage failures via save. */
-    }
-  }, [data]);
   const update = (patch) => save({ ...data, ...patch });
   const close = () => show('');
   function nav(i) {
@@ -154,8 +160,7 @@ export default function App() {
       : plans[i].moves.length * 8;
   };
   function open(i) {
-    update({ id: i, session: prepareSession(i, h, data.templates[i], data.goals?.[i]) });
-    nav(0);
+    if (update({ id: i, session: prepareSession(i, h, data.templates[i], data.goals?.[i]) })) nav(0);
   }
   function complete() {
     if (save(finish(data, Date.now()))) show('result');
@@ -209,7 +214,10 @@ export default function App() {
   );
   return (
     <>
-      {error && <p role="alert">{error}</p>}
+      {error && !sheet && <div className="saveWarning" role="alert">
+        {error}
+        <button className="link" onClick={() => show('backup')}>Abrir backup</button>
+      </div>}
       {!s && (
         <header>
           <div className="top">
@@ -485,19 +493,9 @@ export default function App() {
                   <Layers />
                   Sobre a demonstração
                 </button>
-                <button
-                  onClick={() => {
-                    const a = document.createElement('a');
-                    a.href = URL.createObjectURL(
-                      new Blob([JSON.stringify(data)], { type: 'application/json' }),
-                    );
-                    a.download = 'solo-reborn.json';
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-                  }}
-                >
+                <button onClick={() => show('backup')}>
                   <Download />
-                  Exportar dados locais
+                  Backup e recuperação
                 </button>
                 {data.history.some((x) => x.demo) && (
                   <button onClick={() => show('clear')}>
@@ -512,6 +510,8 @@ export default function App() {
       )}
       {sheet && (
         <Sheet close={close}>
+          {error && <p role="alert">{error}</p>}
+          {sheet === 'backup' && <Recovery data={data} raw={stored} />}
           {sheet === 'info' && intro}
           {sheet === 'library' && <ExerciseLibrary history={h} />}
           {sheet === 'swap' && (
@@ -540,8 +540,7 @@ export default function App() {
                 <button
                   className="flat"
                   onClick={() => {
-                    update({ id: selected });
-                    nav(0);
+                    if (update({ id: selected })) nav(0);
                   }}
                 >
                   Escolher para hoje
@@ -590,8 +589,7 @@ export default function App() {
                   key={n}
                   className="line"
                   onClick={() => {
-                    update({ [sheet]: n });
-                    close();
+                    if (update({ [sheet]: n })) close();
                   }}
                 >
                   {sheet === 'rest' ? (n ? clock(n) : 'Desligado') : n + ' ' + (n === 1 ? 'dia' : 'dias')}
@@ -607,8 +605,7 @@ export default function App() {
               <button
                 className="primary"
                 onClick={() => {
-                  update({ history: h.filter((x) => !x.demo) });
-                  close();
+                  if (update({ history: h.filter((x) => !x.demo) })) close();
                 }}
               >
                 Remover exemplos
@@ -617,16 +614,16 @@ export default function App() {
           )}
           {sheet === 'discard' && (
             <>
-              <h2>Descartar treino?</h2>
-              <p>As séries desta sessão serão apagadas.</p>
+              <h2>Treino em andamento</h2>
+              <button className="link" onClick={() => show('backup')}>Backup e recuperação</button>
+              <p>Descartar remove as séries desta sessão.</p>
               <button className="primary" onClick={close}>
                 Continuar treino
               </button>
               <button
                 className="flat"
                 onClick={() => {
-                  update({ session: null });
-                  nav(0);
+                  if (update({ session: null })) nav(0);
                 }}
               >
                 Descartar sessão
@@ -731,6 +728,7 @@ function Inputs({ r, edit }) {
       key={k}
       aria-label={r.name + ' série ' + (r.n + 1) + ' ' + k}
       inputMode={k === 'kg' ? 'decimal' : 'numeric'}
+      maxLength={100}
       disabled={r.done}
       value={r[k]}
       onFocus={(e) => e.target.select()}

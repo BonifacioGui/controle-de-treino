@@ -41,3 +41,11 @@ A biblioteca em Fichas reutiliza os 300 itens de exerciseCatalog e os guias por 
 Com a gamificação ativa, Hoje leva ao Boss atual em Ascensão. O resumo anima a perda de vida do adversário ao finalizar o treino, respeitando a preferência de movimento reduzido. O histórico é estático.
 
 Em Evolução, o relatório compara a semana desde segunda-feira até o dia atual com os mesmos dias da semana anterior. A opção de consultar a última semana fechada compara duas semanas completas. A melhor série por exercício usa o identificador da variação e a maior carga, com desempate por repetições. Ganhar carga e perder repetições é uma mudança de intensidade. Os recordes vêm do histórico completo e a frequência conta dias distintos.
+
+## Backup e recuperação local
+
+Em Perfil → Ajustes → Backup e recuperação, baixe o JSON versionado e guarde-o em local privado. O arquivo contém dados pessoais sem criptografia. Durante o treino, o mesmo painel está disponível no menu de saída. A importação também aceita o antigo JSON completo do Reborn. A revisão mostra o conteúdo antes de confirmar uma substituição integral.
+
+O registro ativo permanece na chave solo.reborn.1. Há um ponto anterior rotativo para mudanças no histórico, nas medidas e nas fichas, marcação de séries e descarte de sessão. Outra cópia guarda o estado anterior à última restauração. Uma leitura inválida bloqueia a abertura normal e permite baixar o original. A recuperação de dados ilegíveis guarda o conteúdo bruto separadamente.
+
+Essas cópias compartilham a cota e a vida útil do armazenamento do site. Limpar o navegador apaga todas elas. Os pontos podem incluir registros removidos depois. Uma verificação antes de gravar detecta cópias desatualizadas em outras abas, sem garantir exclusão mútua entre escritas simultâneas. Não há recuperação remota ou migração da produção nesta versão.

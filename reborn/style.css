@@ -916,3 +916,15 @@ article h3 {
 .guideBody p, .moveGuide p { margin: 8px 0 12px; }
 .guideBody ul { padding-inline-start: 22px; }
 .session .moveGuide + .pastSets { margin-top: 0; }
+
+.recovery { max-width: 540px; margin: auto; overflow-wrap: anywhere; }
+.recovery small { display: block; margin: 6px 0; line-height: 1.5; }
+.recovery .primary, .recovery .flat { width: 100%; margin-top: 12px; }
+.recovery input { width: 100%; margin: 12px 0 20px; font-size: .88rem; }
+.recovery input::file-selector-button {
+  background: #303035; color: var(--ink); padding: 12px; min-height: 44px;
+  border: none; border-radius: 10px; margin-right: 10px;
+}
+.backupStats { margin: 14px 0; padding: 14px; background: var(--canvas); border-radius: 12px; }
+.saveWarning { position: sticky; top: 0; z-index: 20; background: var(--panel); text-align: center; padding: 12px; }
+.saveWarning .link { margin: auto; }
