@@ -2,7 +2,7 @@
 
 Demonstração local independente. Na raiz do repositório, instale com `npm ci` e execute `npx vite reborn`. Para gerar a versão estática, use `npx vite build reborn` e sirva `reborn/dist` na raiz de uma origem separada.
 
-O histórico de exemplo pode ser removido no Perfil. Os dados desta demonstração são locais e não são enviados ao Supabase. O JSON serve para exportação e não deve ser importado no SOLO original.
+O histórico de exemplo pode ser removido no Perfil. O armazenamento é local por padrão. A versão privada permite sincronização manual independente do Supabase. O JSON serve para exportação e não deve ser importado no SOLO original.
 
 ## Regras e escopo da versão experimental
 
@@ -11,7 +11,7 @@ O histórico de exemplo pode ser removido no Perfil. Os dados desta demonstraç�
 - Classes comuns podem ser escolhidas livremente. Monarca exige domínio das cinco especialidades. Cada classe tem um emblema, uma missão semanal e dois retratos próprios. O perfil permite alternar entre o traje da classe e a forma do nível. As missões de classe não alteram o XP.
 - Medidas e datas são opcionais e armazenadas no navegador. Não determinam XP, classe ou forma do avatar. A comparação usa apenas os campos presentes nos dois registros.
 - As quatro transformações de retrato, em ambos os avatares, são distintas. O mapa muscular oferece anatomia neutra ou avatar ilustrado, sem inferir composição corporal.
-- Ainda não há sincronização real, migração de dados da produção nem validação com usuários. Não substituir o SOLO original por esta demonstração.
+- Ainda não há migração de dados da produção nem validação com usuários. Não substituir o SOLO original por esta demonstração.
 - Novos treinos guardam a versão da batalha. Fichas completas com afinidade rendem até 12 pontos de dano extra dentro do teto diário. Temporadas iniciadas com as regras anteriores mantêm a vida inicial de 500 HP.
 - A primeira vitória contra cada tipo de chefe libera uma insígnia opcional junto ao nome. A seleção anterior de moldura é preservada com a mesma chave local. A coleção mostra a data da primeira vitória e a contagem por chefe.
 - Após o primeiro treino próprio, os exemplos continuam armazenados até a remoção manual, mas saem do histórico exibido, dos recordes, do mapa muscular e dos cálculos de progressão. Os valores iniciais das fichas ainda são ilustrativos.
@@ -51,8 +51,12 @@ O banco IndexedDB solo.reborn guarda o estado ativo. A primeira abertura migra a
 Essas cópias compartilham a cota e a vida útil do armazenamento do site. Limpar o navegador apaga todas elas. Os pontos podem incluir registros removidos depois. A revisão é conferida na mesma transação que salva os dados. Em caso de conflito, exporte o rascunho antes de recarregar. Não há recuperação remota ou migração da produção nesta versão.
 
 
-## Persistência e preparação para sincronização
+## Persistência e sincronização manual
 
 O IndexedDB separa perfil e revisão, sessão ativa, treinos, fichas e metas, medidas, pontos de recuperação e fila de alterações. Uma sessão concluída acrescenta um registro sem regravar os treinos anteriores. A fila mantém no máximo um aviso por área alterada, com revisão e data. Não inclui valores de medidas, nomes ou séries. Os rascunhos de séries ficam apenas no armazenamento local.
 
-Não existe envio automático. Os avisos local-only não possuem conta associada. Uma integração futura precisará vincular a conta autenticada com consentimento, excluir exemplos e contatos, definir as revisões remotas iniciais e resolver conflitos antes de qualquer envio. Um restauro substitui o estado e reinicia os avisos locais, sem instruir exclusões remotas.
+Em Perfil → Ajustes → Sincronizar dispositivos, confira os dados e confirme em cada aparelho com a mesma conta do ChatGPT. O envio é manual e integral, limitado a 12 MB. Não inclui exemplos, sessão ativa ou amigos. O histórico é aditivo, restaurar um backup local não apaga treinos da nuvem. Antes da substituição, o dispositivo preserva uma cópia para recuperação local. A vinculação impede sincronizar com outra conta nesse navegador, mas o armazenamento local continua acessível a quem usar o mesmo perfil do navegador.
+
+O endpoint /api/reborn-sync só deve ser instalado atrás do gateway autenticado do Sites que controla o cabeçalho oai-authenticated-user-id. Nunca exponha esse Worker diretamente. O bucket privado BUCKET usa escrita condicional por versão. Se a versão mudar, refaça a conferência. Fichas, medidas e perfil usam a última base compartilhada para detectar conflitos. A versão estática funciona localmente sem esse serviço.
+
+Para empacotar o Worker privado após gerar dist com Vite, execute no diretório reborn o comando node packageWorker.mjs <diretório-de-saída-separado>. O empacotamento inclui os recursos estáticos e a API em server/index.js.

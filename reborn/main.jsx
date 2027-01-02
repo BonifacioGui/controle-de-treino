@@ -1,3 +1,4 @@
+import { CloudSync } from './CloudSync';
 import { connect } from './database';
 import { Recovery } from './Recovery';
 import { ExerciseLibrary, MoveGuide } from './ExerciseLibrary';
@@ -13,6 +14,7 @@ import { portrait } from './classes';
 import React, { useState, useRef, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
+  Cloud,
   House,
   Dumbbell,
   ChartNoAxesCombined,
@@ -55,7 +57,7 @@ function Logo() {
     </strong>
   );
 }
-function Sheet({ close, children }) {
+function Sheet({ close, children, locked }) {
   const ref = useRef();
   useEffect(() => {
     const node = ref.current;
@@ -65,13 +67,13 @@ function Sheet({ close, children }) {
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      onCancel={(e) => locked ? e.preventDefault() : close()}
       onClick={(e) => {
-        if (e.target === ref.current) close();
+        if (!locked && e.target === ref.current) close();
       }}
     >
       <article>
-        <button className="circle exit" aria-label="Fechar" onClick={close}>
+        <button className="circle exit" aria-label="Fechar" disabled={locked} onClick={close}>
           <X />
         </button>
         {children}
@@ -102,6 +104,7 @@ export default function App() {
 }
 
 function Workspace({ boot }) {
+  const [syncing, lockSync] = useState(false);
   const [data, set] = useState(boot.data);
   const [pending, countPending] = useState(0);
   const [unsaved, preserve] = useState(null);
@@ -227,7 +230,7 @@ function Workspace({ boot }) {
         de treinar. Após o primeiro treino salvo, apenas os seus registros contam para o progresso.
       </p>
       <p>
-        Seus registros ficam só neste navegador. Nenhum dado da sua conta SOLO é alterado. Limpar os dados do
+        Seus registros ficam neste navegador até você optar por sincronizar. Nenhum dado da sua conta SOLO é alterado. Limpar os dados do
         site apaga os registros locais.
       </p>
       <button className="primary" onClick={close}>
@@ -517,6 +520,9 @@ function Workspace({ boot }) {
                   <Layers />
                   Sobre a demonstração
                 </button>
+                <button disabled={pending > 0 || !!unsaved || !!data.session} onClick={() => show('cloud')}>
+                  <Cloud /> Sincronizar dispositivos
+                </button>
                 <button disabled={pending > 0} onClick={() => show('backup')}>
                   <Download />
                   Backup e recuperação
@@ -533,9 +539,10 @@ function Workspace({ boot }) {
         </main>
       )}
       {sheet && (
-        <Sheet close={close}>
+        <Sheet locked={syncing} close={close}>
           {error && <p role="alert">{error}</p>}
           {error && sheet !== 'backup' && <button className="link" disabled={pending > 0} onClick={() => show('backup')}>Salvar cópia do rascunho</button>}
+          {sheet === 'cloud' && <CloudSync busy={syncing} lock={lockSync} data={data} database={boot} />}
           {sheet === 'backup' && <Recovery data={unsaved ?? data} database={boot} exportOnly={!!unsaved} />}
           {sheet === 'info' && intro}
           {sheet === 'library' && <ExerciseLibrary history={h} />}

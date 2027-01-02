@@ -148,3 +148,20 @@ it('recusa restauração inválida sem apagar os dados e sem bloquear nova tenta
   await repo.write(training(),true);
   expect((await boot()).data.session.rows[1].kg).toBe('42,');
 });
+
+it('vincula a conta e salva a cópia anterior na mesma transação', async () => {
+  const {boot,inspect} = fixture();
+  const a = await boot();
+  const b = await boot();
+  const link = {owner:'a',base:{goal:5}};
+  await a.write({...a.data,goal:5},true,link);
+  expect(await a.review('a')).toEqual(link.base);
+  expect(await (await inspect()).count('outbox')).toBe(0);
+  await expect(b.review('a')).rejects.toThrow(/aba/);
+  await expect(a.review('b')).rejects.toThrow(/conta/);
+  await a.write(decode(a.saved[undo]).data,true);
+  expect(await a.review('a')).toBeUndefined();
+  await expect(a.review('b')).rejects.toThrow(/conta/);
+  await a.write(training());
+  await expect(a.review('a')).rejects.toThrow(/treino/);
+});

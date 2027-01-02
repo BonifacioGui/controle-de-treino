@@ -102,7 +102,7 @@ export function Recovery({ data, raw, database, exportOnly = false }) {
           } });
         }}>Revisar opção de começar do zero</button>}
         </>}
-        <small>As cópias locais também são apagadas se você limpar os dados do site. O Reborn ainda não sincroniza com a nuvem.</small>
+        <small>As cópias locais também são apagadas se você limpar os dados do site. A sincronização manual, quando disponível, não inclui treinos em andamento.</small>
       </>}
     </section>
   );

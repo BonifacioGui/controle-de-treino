@@ -25,8 +25,7 @@ function split(data) {
   return { history, templates, goals, measurements, session, profile };
 }
 
-// Only metadata is queued. A future authenticated enrollment must establish
-// ownership and remote baselines before any records can leave the device.
+// Only metadata is queued. Sync requires a separate, explicit review.
 async function persist(tx, data, old, revision, reset = false) {
   const { history, templates, goals, measurements, session, profile } = split(data);
   const modified = [];
@@ -116,7 +115,18 @@ export async function connect(storage, name = 'solo.reborn') {
     let current = boot.data;
     let queue = Promise.resolve();
     let failed = false;
-    function write(data, restore = false) {
+    async function review(owner) {
+      await queue;
+      return transaction(db, async (tx) => {
+        const meta = tx.objectStore('meta');
+        if (failed || (await meta.get('head'))?.revision !== revision) throw Error(conflict);
+        if (current.session) throw Error('Finalize o treino antes de sincronizar.');
+        const link = await meta.get('cloud');
+        if (link && link.owner !== owner) throw Error('Este navegador já está vinculado a outra conta.');
+        return link?.base;
+      });
+    }
+    function write(data, restore = false, link = null) {
       const task = queue.then(async () => {
         if (failed) throw Error('Recarregue antes de tentar salvar novamente.');
         const next = revision + 1;
@@ -129,6 +139,15 @@ export async function connect(storage, name = 'solo.reborn') {
           if ((head?.revision ?? 0) !== revision) throw Error(conflict);
           if (snapshot != null) await tx.objectStore('copies').put(snapshot, slot);
           await persist(tx, data, restore ? null : current, next, restore);
+          if (restore) {
+            const meta = tx.objectStore('meta');
+            const old = await meta.get('cloud');
+            if (link) {
+              if (old && old.owner !== link.owner) throw Error(conflict);
+              await meta.put(link, 'cloud');
+              await tx.objectStore('outbox').clear();
+            } else if (old) await meta.put({ owner:old.owner }, 'cloud');
+          }
         });
         if (snapshot != null) boot.saved[slot] = snapshot;
         current = data;
@@ -138,7 +157,7 @@ export async function connect(storage, name = 'solo.reborn') {
       queue = task.catch(() => { if (!restore) failed = true; });
       return task;
     }
-    return { ...boot, write, close: () => db.close(), idle: () => queue };
+    return { ...boot, review, write, close: () => db.close(), idle: () => queue };
   } catch (err) {
     db.close();
     throw err;
