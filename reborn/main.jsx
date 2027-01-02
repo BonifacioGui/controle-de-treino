@@ -1,3 +1,4 @@
+import { liveRecords } from './records';
 import { CloudSync } from './CloudSync';
 import { connect } from './database';
 import { Recovery } from './Recovery';
@@ -845,6 +846,7 @@ function Session({ history, s, rest, change, cancel, done }) {
     checked = s.rows.filter((r) => r.done).length;
   const moveId = exerciseId(s.rows.find((r) => r.index === i));
   const records = React.useMemo(() => recent(history, moveId, s.start), [history, moveId, s.start]);
+  const personal = React.useMemo(() => liveRecords(history, s, moveId), [history, s, moveId]);
   const next = nextPending(s.rows, i);
   const left = Math.max(0, Math.ceil((s.rest - now) / 1000));
   function set(v, patch = {}) {
@@ -905,11 +907,22 @@ function Session({ history, s, rest, change, cancel, done }) {
           beforeSuggestion: { ...s.beforeSuggestion, [moveId]: null },
           effort: { ...s.effort, [moveId]: null },
         })} />
+      <div className="liveRecords" role="status" aria-live="polite">
+        {personal?.marks.map(mark => mark.kind === 'Carga' ?
+          <small className="gold" key={mark.kind}>PR de carga · {fmt(mark.to)} kg</small> :
+          mark.gains.map(gain => <small className="gold" key={gain.kg}>
+            PR com {fmt(gain.kg)} kg · {gain.from} → {gain.to} reps
+          </small>))}
+      </div>
       {records.length ? (
         <details className="pastSets" key={moveId}>
           <summary>
             Última melhor série · {fmt(records[0].row.kg)} kg × {records[0].row.reps}
           </summary>
+          {personal && <div className="row">
+            <small>Maior carga anterior</small>
+            <b>{fmt(personal.peak)} kg × {personal.reps}</b>
+          </div>}
           {records.map(({ at, row }, j) => (
             <div className="row" key={j}>
               <small>{form(at)}</small>

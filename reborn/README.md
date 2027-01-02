@@ -25,7 +25,9 @@ Em Fichas, abra uma ficha e escolha **Editar exercícios e progressão**. Ative 
 - O histórico só serve de referência para a mesma ficha e exercício, com todas as séries previstas, carga uniforme positiva e sem exemplos. Uma edição da ficha tem precedência sobre o preenchimento pela sessão anterior.
 - Ao concluir as séries do exercício, o registro de esforço é opcional. Sem ele, ou com esforço no limite, não há aumento sugerido. O esforço não altera XP nem recordes.
 - Com folga e dentro da faixa, a proposta acrescenta uma repetição à primeira série com menos repetições. Duas sessões consecutivas com folga no topo da faixa e mesma carga permitem sugerir um passo de carga e reiniciar no mínimo.
-- Quatro resultados iguais geram um sinal de repetição. Duas quedas consecutivas de repetições totais com carga constante suspendem o aumento sugerido. São regras experimentais locais, sem serviço de IA.
+- Quatro sessões com o mesmo total de repetições e esforço registrado igual (ou sempre ausente) geram um aviso de estabilidade. Duas quedas consecutivas no total suspendem o aumento sugerido. A comparação exige carga, ficha, faixa, incremento e séries planejadas iguais. Pular o exercício planejado ou mudar a meta interrompe a sequência. São regras experimentais locais, sem serviço de IA.
+
+Durante o treino, as séries concluídas são comparadas com o histórico real do exercício em todas as fichas. O primeiro registro estabelece a referência. Uma carga inédita acima da máxima ou mais repetições em uma carga conhecida aparecem como PR provisório. Desmarcar a série recalcula o aviso. Os pontos só entram ao finalizar. A maior carga histórica aparece nos detalhes das últimas séries.
 
 ## Biblioteca e substituições
 

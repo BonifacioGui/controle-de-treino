@@ -98,3 +98,29 @@ it('respeita edições e permite desfazer após reabrir o treino antes da primei
   session.edited = { [id]: true };
   expect(render()).toBe('');
 });
+
+it('reinicia a comparação depois de alterar faixa, passo ou ficha', () => {
+  for (const edit of [{min:7},{step:5},{baseline:'antiga'}]) {
+    const older = entry(1);
+    Object.assign(older.goals[id],edit);
+    expect(advice([older,entry(2)]).kg).toBeUndefined();
+    expect(advice([older,entry(2,[11,11,11]),entry(3,[10,10,10])]).reason).not.toContain('caiu');
+    expect(begin([older]).rows[0].reps).toBe(10);
+  }
+});
+it('não ignora um exercício planejado e pulado entre duas sessões completas', () => {
+  const skipped = entry(2);
+  skipped.rows = [{...template[3],done:true}];
+  expect(advice([entry(1),skipped,entry(3)]).kg).toBeUndefined();
+  expect(advice([entry(1),skipped]).reason).toContain('pulado');
+});
+it('avalia o total mesmo com repetições redistribuídas e respeita mudanças de esforço', () => {
+  const history = [1,2,3,4].map(n => entry(n,n%2 ? [10,9,11] : [11,10,9],'limit'));
+  expect(advice(history).reason).toContain('30 reps');
+  expect(advice(history).kg).toBeUndefined();
+  history[3].effort[id] = 'reserve';
+  expect(advice(history).reason).not.toContain('quatro');
+});
+it('não usa registros simultâneos como confirmação independente', () => {
+  expect(advice([entry(1),entry(1)]).kg).toBeUndefined();
+});

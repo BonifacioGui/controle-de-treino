@@ -65,3 +65,19 @@ it('calcula graus de classe sem somar XP nem antecipar o Monarca', () => {
   expect(mastery('Monarca', game)).toMatchObject({ rank: 2, value: 4, target: 5 });
   expect(game.xp).toBe(xp);
 });
+
+it('exibe os mesmos PRs durante a sessão e ao finalizar, inclusive em carga menor', async () => {
+  const {liveRecords} = await import('./records');
+  const history = [session(4,55,5),session(3,52),session(2,50),session(1,40,10)];
+  const current = {...session(6,40,12), start:5};
+  current.rows.push({...current.rows[0],kg:56,n:1});
+  const past = [...history, {...session(1,100),demo:true},session(7,90)];
+  const preview = liveRecords(past,current,'lat-pull');
+  expect(preview.peak).toBe(55);
+  expect(preview.marks).toEqual(journey([current,...history],4,new Date()).log.get(current).prs);
+  expect(preview.marks).toMatchObject([{kind:'Carga'},{gains:[{kg:40,from:10,to:12}]}]);
+  current.rows[1].done = false;
+  current.rows[0].reps = 10;
+  expect(liveRecords(past,current,'lat-pull').marks).toEqual([]);
+  expect(liveRecords([],current,'lat-pull')).toBeNull();
+});

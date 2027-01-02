@@ -1,3 +1,4 @@
+import { recordMarks } from './records';
 import { byExercise } from './catalog';
 import { battle, openingHP, strike } from './battle';
 export { battle } from './battle';
@@ -85,28 +86,8 @@ export function journey(history, goal, now = new Date()) {
     const rows = entry.rows.filter((r) => r.done);
     if (!rows.length) continue;
     const { complete, count } = progress(entry);
-    const prs = [];
-    const names = new Set(rows.map(exerciseId));
-    for (const keyId of names) {
-      const work = rows.filter((r) => exerciseId(r) === keyId);
-      const best = bests.get(keyId) || { max: -1, reps: new Map() };
-      const peak = Math.max(...work.map((r) => r.kg));
-      const heavier = best.max >= 0 && peak > best.max;
-      // Group by load so a second improvement in the same workout updates the
-      // mark without granting another reward.
-      const reps = new Map();
-      for (const r of work) reps.set(r.kg, Math.max(reps.get(r.kg) || 0, r.reps));
-      const gains = [...reps]
-        .filter(([kg, n]) => best.reps.has(kg) && best.reps.get(kg) < n)
-        .map(([kg, n]) => ({ kg, from: best.reps.get(kg), to: n }));
-      const name = displayName(work[0]);
-      if (heavier) prs.push({ id: keyId, name, kind: 'Carga', from: best.max, to: peak });
-      if (gains.length) prs.push({ id: keyId, name, kind: 'Repetições', gains });
-      if (heavier) strength++;
-      best.max = Math.max(best.max, peak);
-      for (const [kg, n] of reps) best.reps.set(kg, Math.max(best.reps.get(kg) || 0, n));
-      bests.set(keyId, best);
-    }
+    const prs = recordMarks(rows, bests);
+    strength += prs.filter((mark) => mark.kind === 'Carga').length;
     const daily = days.has(day) ? 0 : 30;
     const budget = budgets.get(day) ?? { xp: 200, hp: 200 };
     const credited = Math.min(18, count);
